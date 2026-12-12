@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.1.0"
+var VERSION = "1.1.1"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -345,3 +345,14 @@ function assemble(catalog, plugins, tr) {
   }
   return out
 }
+
+// The shell's language from its settings file (~/.config/omarchy/language) or, failing that, from $LANG.
+function systemLanguage(fileText, envLang) {
+  var a = typeof fileText === "string" ? fileText.trim().toLowerCase().split(/[-_.]/)[0] : ""
+  if (lang(a) !== "") return a
+  var b = typeof envLang === "string" ? envLang.trim().toLowerCase().split(/[-_.]/)[0] : ""
+  return lang(b) !== "" ? b : "en"
+}
+
+// A count as text. Plain digits: the same on every Omarchy version.
+function num(n) { return typeof n === "number" && isFinite(n) ? String(Math.max(0, Math.floor(n))) : "0" }

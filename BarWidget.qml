@@ -57,11 +57,14 @@ BarWidget {
     root.bar.shell.updateEntryInline(root.moduleName, entry)
   }
 
-  // The language: the shell's own, or one picked in the widget's Settings (saved like the look).
+  // The language: the shell's own, or one picked in the widget's Settings (saved like the look). The widget reads
+  // its own word lists, so it works the same on every Omarchy version.
   property string chosenLang: "-"
   readonly property string lang: Model.lang(chosenLang !== "-" ? chosenLang : (settings ? settings.lang : ""))
-  readonly property string language: lang !== "" ? lang : strings.baseLanguage
+  property string systemLang: Model.systemLanguage("", Quickshell.env("LANG"))
+  readonly property string language: lang !== "" ? lang : systemLang
   property var words: ({})
+  property var english: ({})
 
   function setLang(code) {
     var next = Model.lang(code)
@@ -73,20 +76,26 @@ BarWidget {
     root.bar.shell.updateEntryInline(root.moduleName, entry)
   }
 
-  function tr(key) { return (lang !== "" ? Model.word(words, key) : "") || strings.t(key) }
-  function trn(key, n) { return (lang !== "" ? Model.wordFor(words, lang, key, n) : "") || strings.tn(key, n) }
-  onLangChanged: if (lang === "") words = ({})
+  function tr(key) { return Model.word(words, key) || Model.word(english, key) || key }
+  function trn(key, n) { return Model.wordFor(words, language, key, n) || Model.wordFor(english, "en", key, n) || key }
 
-  Loader {
-    active: root.lang !== ""
-    sourceComponent: Component {
-      FileView {
-        path: Qt.resolvedUrl("i18n/" + root.lang + ".json").toString().replace(/^file:\/\//, "")
-        printErrors: false
-        onLoaded: root.words = Model.parseStrings(text())
-        onLoadFailed: root.words = ({})
-      }
-    }
+  FileView {
+    path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/language"
+    printErrors: false
+    onLoaded: root.systemLang = Model.systemLanguage(text(), Quickshell.env("LANG"))
+  }
+
+  FileView {
+    path: Qt.resolvedUrl("i18n/en.json").toString().replace(/^file:\/\//, "")
+    printErrors: false
+    onLoaded: root.english = Model.parseStrings(text())
+  }
+
+  FileView {
+    path: Qt.resolvedUrl("i18n/" + root.language + ".json").toString().replace(/^file:\/\//, "")
+    printErrors: false
+    onLoaded: root.words = Model.parseStrings(text())
+    onLoadFailed: root.words = ({})
   }
 
   function countUpdates() {
@@ -100,7 +109,6 @@ BarWidget {
   onOpenedChanged: if (opened) countUpdates()
   Component.onCompleted: countUpdates()
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   Process {
     id: updatesProcess
@@ -137,12 +145,12 @@ BarWidget {
     // The slot is kept by an empty item; the store icon is drawn over it below, larger than a line glyph would be.
     iconComponent: Component {
       Item {
-        width: Style.bar.iconSize
-        height: Style.bar.iconSize
+        width: Style.space(12)
+        height: Style.space(12)
       }
     }
     // No number on the bar: the count is in the tooltip and inside the mini store.
-    tooltipText: root.opened ? "" : (root.count > 0 ? root.trn("pending", root.count).arg(Commons.I18n.formatNumber(root.count)) : "Omarchy Store")
+    tooltipText: root.opened ? "" : (root.count > 0 ? root.trn("pending", root.count).arg(Model.num(root.count)) : "Omarchy Store")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.launch("store")
       else root.toggle()

@@ -41,12 +41,12 @@ Panel {
   readonly property var updates: hostWidget ? hostWidget.updates : []
   readonly property bool front: !listing && !entry && !showUpdates && !showSettings
   readonly property var sections: catalog ? (group === "plugins" ? catalog.pluginSections : catalog.sections) : []
-  readonly property string language: hostWidget ? hostWidget.language : strings.baseLanguage
+  readonly property string language: hostWidget ? hostWidget.language : "en"
   readonly property string translationFile: Model.translationFile(language)
   onTranslationFileChanged: { translations = null; assemble() }
 
-  function tr(key) { return hostWidget ? hostWidget.tr(key) : strings.t(key) }
-  function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : strings.tn(key, n) }
+  function tr(key) { return hostWidget ? hostWidget.tr(key) : key }
+  function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : key }
   readonly property bool listing: query !== "" || section !== ""
   readonly property var shown: query !== "" ? Model.search(catalog ? catalog.items : [], query, 60) : sectionList
   // The store app's own catalog when the app is installed and has one; otherwise the copy shipped with this plugin.
@@ -176,7 +176,6 @@ Panel {
     return out.filter(function(s) { return s !== "" }).join("  ·  ")
   }
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   Loader {
     active: root.opened && !root.useShipped
@@ -424,14 +423,22 @@ Panel {
             font.pixelSize: Style.font.icon
           }
 
-          FilterInput {
+          // The search line: typing only ever adds to the end, and every key is offered to the handler above first.
+          TextInput {
             id: filterInput
+            focus: true
+            clip: true
+            Keys.priority: Keys.BeforeItem
+            Keys.forwardTo: [keys]
+            Keys.onPressed: function(event) { if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true }
+            cursorDelegate: Item {}
+            onCursorPositionChanged: if (cursorPosition !== length) cursorPosition = length
+            onSelectedTextChanged: if (selectedText) deselect()
             anchors.left: searchIcon.right
             anchors.leftMargin: Style.space(8)
             anchors.right: parent.right
             anchors.rightMargin: Style.space(12)
             anchors.verticalCenter: parent.verticalCenter
-            keyHandler: keys
             maximumLength: 64
             color: root.fg
             font.family: root.family
@@ -485,7 +492,7 @@ Panel {
             anchors.right: updatesGo.left
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: root.trn("pending", root.count).arg(Commons.I18n.formatNumber(root.count))
+            text: root.trn("pending", root.count).arg(Model.num(root.count))
             elide: Text.ElideRight
             color: root.fg
             font.family: root.family
@@ -542,7 +549,7 @@ Panel {
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: Commons.I18n.formatNumber(root.showUpdates ? root.count : root.section !== "" ? root.sectionList.length : root.catalog ? root.catalog.pluginCount : 0)
+            text: Model.num(root.showUpdates ? root.count : root.section !== "" ? root.sectionList.length : root.catalog ? root.catalog.pluginCount : 0)
             color: root.fg
             opacity: 0.55
             font.family: root.family
@@ -620,7 +627,7 @@ Panel {
                 anchors.rightMargin: Style.space(12)
                 anchors.verticalCenter: tileIcon.verticalCenter
                 textFormat: Text.PlainText
-                text: Commons.I18n.formatNumber(tile.modelData.count)
+                text: Model.num(tile.modelData.count)
                 color: root.fg
                 opacity: 0.55
                 font.family: root.family
