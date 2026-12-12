@@ -1,0 +1,30 @@
+{
+  "open": "Открыть Omarchy Store",
+  "updates": "Обновления",
+  "installed": "Установленные",
+  "search": "Поиск приложений и тем",
+  "featured": "Рекомендуем",
+  "noResults": "Ничего не найдено.",
+  "noCatalog": "Откройте Omarchy Store один раз, чтобы загрузить каталог.",
+  "back": "Назад",
+  "pending": {
+    "one": "%1 обновление ждёт",
+    "few": "%1 обновления ждут",
+    "many": "%1 обновлений ждут",
+    "other": "%1 обновлений ждут"
+  },
+  "themes": "Темы",
+  "glass": "Стекло",
+  "terminal": "Терминал",
+  "appInstalled": "Приложение Omarchy Store установлено",
+  "appMissing": "Приложение Omarchy Store не установлено",
+  "openApp": "Открыть приложение Omarchy Store",
+  "openWeb": "Открыть на сайте",
+  "by": "от %1",
+  "searchTitle": "Поиск",
+  "openUpdates": "Открыть обновления в Omarchy Store",
+  "noUpdates": "Всё обновлено.",
+  "plugins": "Плагины",
+  "verified": "Проверено Omarchy Plugin Marketplace",
+  "unverified": "Не проверено: сначала изучите код"
+}

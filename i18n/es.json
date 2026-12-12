@@ -1,0 +1,28 @@
+{
+  "open": "Abrir Omarchy Store",
+  "updates": "Actualizaciones",
+  "installed": "Instaladas",
+  "search": "Buscar apps y temas",
+  "featured": "Destacadas",
+  "noResults": "No se encontró nada.",
+  "noCatalog": "Abre Omarchy Store una vez para cargar el catálogo.",
+  "back": "Atrás",
+  "pending": {
+    "one": "%1 actualización pendiente",
+    "other": "%1 actualizaciones pendientes"
+  },
+  "themes": "Temas",
+  "glass": "Cristal",
+  "terminal": "Terminal",
+  "appInstalled": "App Omarchy Store instalada",
+  "appMissing": "App Omarchy Store no instalada",
+  "openApp": "Abrir la app Omarchy Store",
+  "openWeb": "Abrir en la web",
+  "by": "de %1",
+  "searchTitle": "Buscar",
+  "openUpdates": "Abrir Actualizaciones en Omarchy Store",
+  "noUpdates": "Todo está al día.",
+  "plugins": "Complementos",
+  "verified": "Verificado por el Omarchy Plugin Marketplace",
+  "unverified": "Sin verificar: revisa el código primero"
+}

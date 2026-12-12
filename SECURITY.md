@@ -1,0 +1,17 @@
+# Security
+
+Report a problem privately to security@kernlux.com. Please do not open a public issue for a vulnerability.
+
+## What this plugin does on your computer
+
+- Network: none. It never connects anywhere. A store page opens in your own browser only when you click it.
+- Privileges: none. No sudo, no pkexec, no hooks, no services, no timers, nothing on a schedule.
+- Processes it starts:
+  - `pacman -Qu` (read-only) when the widget loads, when you open the mini store, and when pacman's log changes;
+  - on your click, the Omarchy Store desktop app (or your browser at omarchystore.com when the app is not installed);
+  - on your click, `xdg-open` with one checked omarchystore.com address.
+- Files it reads: the store catalog (the app's local copy or the one shipped here), the shipped icons, and whether
+  the store app's launcher exists. Everything read is validated and drawn as plain text, never as markup.
+- Files it writes: none. Your look (Glass or Terminal) is saved by the shell in its own settings.
+
+`node tests/selfcheck.js` checks these rules against the source.

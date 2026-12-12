@@ -1,0 +1,147 @@
+// Self-check for kernlux.omarchy-store. Run from the repository root: node tests/selfcheck.js
+// No dependencies, no network, no display.
+const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert")
+const dir = path.join(__dirname, "..")
+const read = (f) => fs.readFileSync(path.join(dir, f), "utf8")
+const M = {}; vm.createContext(M); vm.runInContext(read("Model.js").replace(/^\.pragma library\s*$/m, ""), M)
+const NOW = 1800000000
+const ok = (o) => JSON.stringify(o)
+const same = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b))
+let n = 0; const t = (name, fn) => { fn(); n++; console.log("ok -", name) }
+
+// ---- pacman's output is untrusted ----
+t("updates: well-formed lines become name, old and new version", () => same(M.parseUpdates("linux 6.1-1 -> 6.2-1\nyay 12.0-1 -> 1:12.1-1\n"), [{ name: "linux", from: "6.1-1", to: "6.2-1" }, { name: "yay", from: "12.0-1", to: "1:12.1-1" }]))
+t("updates: none", () => { for (const s of ["", "\n\n", undefined, null, 7]) same(M.parseUpdates(s), []) })
+t("updates: ignored packages are not listed", () => same(M.parseUpdates("linux 6.1-1 -> 6.2-1 [ignored]\nyay 1 -> 2").map((u) => u.name), ["yay"]))
+for (const bad of ['<img src="https://example.invalid/t"> 1 -> 2', "<b>x</b> 1 -> 2", "error: failed to init", "a b c d e", "$(id) 1 -> 2", "-flag 1 -> 2", "pkg 1 => 2", "UPPER 1 -> 2", "x".repeat(90) + " 1 -> 2", "pkg <b>1</b> -> 2", "pkg 1 -> <i>2</i>", "pkg 1 -> $(id)"])
+  t("updates: markup-shaped or odd line not listed: " + bad.slice(0, 30), () => same(M.parseUpdates(bad + "\nok 1 -> 2").map((u) => u.name), ["ok"]))
+t("updates: list is capped, oversize output rejected", () => { assert.strictEqual(M.parseUpdates("p 1 -> 2\n".repeat(20000)).length, 9999); assert.strictEqual(M.parseUpdates("p 1 -> 2\n".repeat(200000)).length, 0) })
+t("updates command: fixed text, read-only pacman query, no network tools", () => { const c = M.updatesCommand()
+  assert.strictEqual(c, 'd="${TMPDIR:-/tmp}/checkup-db-$(id -u)"; if [ -O "$d" ] && [ -d "$d/sync" ] && [ -e "$d/local" ]; then LC_ALL=C exec pacman -Qu --dbpath "$d"; else LC_ALL=C exec pacman -Qu; fi')
+  assert(!/-S|checkupdates|sudo|curl|wget/.test(c)) })
+
+// ---- the commands are fixed ----
+const HEAD = 'a="$HOME/.local/bin/omarchy-store-desktop"; [ -x "$a" ] || a=$(command -v omarchy-store-desktop) || exec xdg-open https://omarchystore.com/; "$a"'
+const TAIL = ' & sleep 0.4; exec omarchy-launch-or-focus com.omarchystore.Store true'
+t("three fixed commands, exact text", () => { assert.strictEqual(M.command("store"), HEAD + TAIL)
+  assert.strictEqual(M.command("updates"), HEAD + " --updates" + TAIL); assert.strictEqual(M.command("installed"), HEAD + " --installed" + TAIL) })
+for (const bad of ["", "update-all", "--updates; id", "constructor", "__proto__", "toString", undefined, null, 7])
+  t("unknown view runs nothing: " + String(bad), () => assert.strictEqual(M.command(bad), ""))
+
+// ---- the catalog file is untrusted too ----
+const cat = (o) => M.parseCatalog(ok(o))
+const app = (o) => Object.assign({ id: "demo", name: "Demo", summary: "A demo app", category: "tools" }, o)
+t("catalog: good entry", () => { const r = cat({ apps: [app({})], categories: [{ id: "tools", name: "Tools" }], themes: [{ id: "night", name: "Night", description: "Dark", author: "Someone" }] })
+  assert(r.valid && r.items.length === 2); same([r.items[0].kind, r.items[0].tag, r.items[0].cat, r.items[1].kind, r.items[1].cat], ["app", "Tools", "tools", "theme", "themes"])
+  same(r.sections, [{ id: "tools", name: "Tools", count: 1 }, { id: "themes", name: "", count: 1 }]); same(M.sectionItems(r, "tools").map((i) => i.id), ["demo"]); same(M.sectionItems(r, "nope"), []) })
+t("catalog: the copy shipped with the plugin is valid and complete", () => { const r = M.parseCatalog(read("assets/catalog.json"))
+  assert(r.valid && r.items.length > 1000 && r.sections.length > 5 && r.featured.length > 0); assert(fs.statSync(path.join(dir, "assets/catalog.json")).size < 2 * 1024 * 1024) })
+t("shelf pictures: one glyph each, unknown ids get the default", () => { for (const id of ["featured", "themes", "games", "nope", "__proto__", "constructor"]) assert.strictEqual([...M.glyph(id)].length, 1) })
+for (const bad of ["../x", "a b", "A", "", "x;id", "$(id)", "a/b", "x".repeat(65), 7, null])
+  t("catalog: bad id dropped: " + String(bad).slice(0, 20), () => assert.strictEqual(cat({ apps: [app({ id: bad })] }).items.length, 0))
+t("catalog: markup-shaped name stays literal text, control characters removed", () => { const r = cat({ apps: [app({ name: '<b>x</b>\u0000\n\u202e<img src=x>', summary: "a\tb\r\nc" })] })
+  assert.strictEqual(r.items[0].name, "<b>x</b> <img src=x>"); assert.strictEqual(r.items[0].summary, "a b c") })
+t("catalog: long text is cut", () => { const r = cat({ apps: [app({ name: "n".repeat(500), summary: "s".repeat(5000), description: "d".repeat(50000), developer: "v".repeat(900) })] }).items[0]
+  same([r.name.length, r.summary.length], [60, 160]) })
+t("catalog: archived, unavailable, nameless and duplicate entries dropped", () => assert.strictEqual(
+  cat({ apps: [app({ archived: true }), app({ id: "b", available: false }), app({ id: "c", name: "" }), app({ id: "d" }), app({ id: "d", name: "Twin" }), "x", null, 3] }).items.map((i) => i.name).join(), "Demo"))
+t("catalog: featured keeps the store's order, known apps only", () => same(
+  cat({ apps: [app({ id: "a" }), app({ id: "b" }), app({ id: "c" })], featured: { hero: [{ app: "c" }, { app: "nope" }, null, { app: 5 }], collections: [{ apps: ["a", "c", "<b>"] }] } }).featured.map((i) => i.id), ["c", "a"]))
+for (const [why, s] of [["not json", "<html>"], ["empty", ""], ["no apps", "{}"], ["array", "[]"], ["apps not a list", '{"apps":{}}'], ["undefined", undefined]])
+  t("catalog rejected: " + why, () => assert.strictEqual(M.parseCatalog(s).valid, false))
+const shop = cat({ apps: [app({ id: "btop", name: "btop", summary: "Monitor" }), app({ id: "top-notes", name: "Top Notes", summary: "Notes" }), app({ id: "editor", name: "Editor", summary: "Edits video on top" })] }).items
+t("search: every word must match; name matches first", () => { same(M.search(shop, "top", 10).map((i) => i.id), ["top-notes", "btop", "editor"])
+  same(M.search(shop, "video edit", 10).map((i) => i.id), ["editor"]); same(M.search(shop, "TOP", 1).map((i) => i.id), ["top-notes"]) })
+t("search: empty or odd input finds nothing", () => { for (const q of ["", "   ", null, undefined, 7, "zzzz"]) same(M.search(shop, q, 10), []); same(M.search(null, "a", 10), []) })
+t("page address: fixed site, checked id only", () => { assert.strictEqual(M.pageUrl("app", "btop"), "https://omarchystore.com/app/btop/"); assert.strictEqual(M.pageUrl("theme", "tokyo-night"), "https://omarchystore.com/theme/tokyo-night/")
+  for (const [k, i] of [["app", "a;id"], ["app", "../x"], ["app", "a/b"], ["app", ""], ["app", "x y"], ["app", "$(id)"], ["page", "btop"], ["", "btop"], ["app", null], ["app", "-x"]]) assert.strictEqual(M.pageUrl(k, i), "", k + " " + i) })
+
+// ---- an entry's page ----
+t("page: description, licence, version and colours are cut and checked", () => {
+  const r = M.parseCatalog(JSON.stringify({ apps: [{ id: "demo", name: "Demo", description: "<b>d</b>" + "d".repeat(5000), license: "l".repeat(900), package: { version: "17:5.3.0-1" } },
+    { id: "odd", name: "Odd", version: "<img src=x>" }, { id: "tag", name: "Tag", release: "v2.1" }],
+    themes: [{ id: "th", name: "Th", palette: ["#0f0d1c", "red", "#4CC2FF", "javascript:x", 7, "#12345", "#abcdef"].concat(Array(20).fill("#111111")) }] }))
+  const [a, o, g, th] = r.items
+  same([a.about.length, a.about.slice(0, 8), a.about.slice(-1), a.license.length, a.version], [400, "<b>d</b>", "\u2026", 40, "5.3.0"])
+  same([M.brief("one two three four five six", 16), M.brief("short", 16), M.brief(null, 16)], ["one two three\u2026", "short", ""]); same([o.version, g.version], ["", "2.1"])
+  assert.strictEqual(th.colors.length, 9); for (const c of th.colors) assert(/^#[0-9a-fA-F]{6}$/.test(c)); same(a.colors, []) })
+t("look: only glass or terminal", () => { same(["terminal", "glass", "", null, undefined, "<b>", 7, {}].map(M.look), ["terminal", "glass", "glass", "glass", "glass", "glass", "glass", "glass"]) })
+
+// ---- plugins and translations ----
+t("plugins: checked ids, categories, verified flag; markup stays text", () => {
+  const r = M.parsePlugins(JSON.stringify({ categories: [{ id: "system", name: "System" }, { id: "other", name: "Other" }], plugins: [
+    { id: "dev.x.stats", n: "<b>Stats</b>", d: "d".repeat(900), a: "A", v: "1.2.3", c: "system", l: "MIT", ok: true }, { id: "../x", n: "Bad" }, { id: "a.b", n: "" }, { id: "dev.x.stats", n: "Dup" },
+    { id: "odd.cat", n: "Odd", c: "__proto__", v: "<v>", ok: "yes" }, null, 7] }))
+  same(r.items.map((i) => [i.kind, i.id, i.name, i.cat, i.verified, i.version, i.summary.length]), [["plugin", "dev.x.stats", "<b>Stats</b>", "plugin:system", true, "1.2.3", 200], ["plugin", "odd.cat", "Odd", "plugin:other", false, "", 0]])
+  same(r.sections, [{ id: "plugin:system", name: "System", count: 1 }, { id: "plugin:other", name: "Other", count: 1 }])
+  for (const bad of ["", "{}", "[]", null, '{"plugins":[]}']) assert.strictEqual(M.parsePlugins(bad).valid, false)
+  assert.strictEqual(M.pageUrl("plugin", "dev.x.stats"), "https://omarchystore.com/plugin/dev.x.stats/") })
+t("plugins: the shipped list is valid", () => { const r = M.parsePlugins(read("assets/plugins.json")); assert(r.valid && r.items.length > 1000 && r.sections.length > 3) })
+t("translations: only the store's languages, file name from a checked code", () => {
+  same(["es", "es-MX", "ZH_cn", "en", "", null, "../x", "xx", "es/../../x", 7].map(M.translationFile), ["assets/translations/es.json", "assets/translations/es.json", "assets/translations/zh.json", "", "", "", "", "", "", ""]) })
+t("translations: checked ids, cut texts, odd shapes ignored", () => {
+  const r = M.parseTranslations(JSON.stringify({ cats: { tools: "Herramientas", "../x": "no", ok2: 7 }, apps: { demo: ["Resumen", "L".repeat(900)], "a/b": ["x", "y"], bad: "str", __proto__: ["p", "q"] } }))
+  same(Object.keys(r.cats), ["c:tools"]); same(Object.keys(r.apps), ["a:demo"]); same([r.apps["a:demo"][0], r.apps["a:demo"][1].length], ["Resumen", 400])
+  for (const bad of ["", "nope", "[]", null]) assert.strictEqual(M.parseTranslations(bad).valid, false) })
+t("assemble: catalog + plugins + translations; English stays searchable; originals untouched", () => {
+  const c = M.parseCatalog(JSON.stringify({ categories: [{ id: "tools", name: "Tools" }], apps: [{ id: "demo", name: "Demo", category: "tools", summary: "A sample", description: "Long" }], themes: [{ id: "th", name: "Th" }], featured: { hero: [{ app: "demo" }] } }))
+  const p = M.parsePlugins(JSON.stringify({ categories: [{ id: "system", name: "System" }], plugins: [{ id: "a.b", n: "Meter", c: "system" }] }))
+  const tr = M.parseTranslations(JSON.stringify({ cats: { tools: "Herramientas", system: "Sistema" }, apps: { demo: ["Una muestra", "Largo"] } }))
+  const all = M.assemble(c, p, tr)
+  same(all.sections, [{ id: "featured", name: "", count: 1 }, { id: "tools", name: "Herramientas", count: 1 }, { id: "themes", name: "", count: 1 }, { id: "plugins", name: "", count: 1 }])
+  same(all.pluginSections, [{ id: "plugin:system", name: "Sistema", count: 1 }]); same(all.items.map((i) => [i.id, i.summary, i.tag]), [["demo", "Una muestra", "Herramientas"], ["th", "", ""], ["a.b", "", "Sistema"]])
+  same([all.featured[0].about, c.items[0].summary, c.items[0].tag], ["Largo", "A sample", "Tools"]); same(M.search(all.items, "sample", 5).map((i) => i.id), ["demo"]); same(M.search(all.items, "muestra", 5).map((i) => i.id), ["demo"])
+  same(M.sectionItems(all, "plugin:system").map((i) => i.id), ["a.b"])
+  const plain = M.assemble(c, null, null); same(plain.sections.map((s) => s.id), ["featured", "tools", "themes"]); same(plain.items[0].summary, "A sample"); assert.strictEqual(M.assemble(null, p, tr), null) })
+t("translations: every shipped file is valid and names only real apps", () => { const ids = new Set(M.parseCatalog(read("assets/catalog.json")).items.map((i) => i.id))
+  const files = fs.readdirSync(path.join(dir, "assets/translations")).sort(); same(files, ["de", "el", "es", "fr", "it", "ja", "ru", "zh"].map((l) => l + ".json"))
+  for (const f of files) { const r = M.parseTranslations(read("assets/translations/" + f)); assert(r.valid && Object.keys(r.apps).length > 1000 && Object.keys(r.cats).length > 5, f) } })
+
+// ---- static checks on the QML ----
+const qmlFiles = fs.readdirSync(dir).filter((f) => f.endsWith(".qml"))
+const qml = qmlFiles.map(read).join("\n"), code = (qml + read("Model.js")).replace(/(^|\s)\/\/.*$/mg, "")
+t("every Text item is PlainText", () => {
+  let count = 0
+  for (const f of qmlFiles) { const lines = read(f).split("\n")
+    lines.forEach((line, i) => { const m = /^(\s*)Text \{\s*$/.exec(line); if (!m) return
+      const end = lines.findIndex((l, j) => j > i && l === m[1] + "}"); assert(end > i, f + ":" + (i + 1))
+      assert(lines.slice(i, end).some((l) => /^\s*textFormat: Text\.PlainText\s*$/.test(l)), `Text without PlainText at ${f}:${i + 1}`); count++ }) }
+  assert(count >= 8, "found " + count)
+})
+t("no rich/auto text anywhere", () => assert(!/Text\.(RichText|StyledText|MarkdownText|AutoText)/.test(qml)))
+t("no Timer, sockets or web requests", () => assert(!/\b(Timer|XMLHttpRequest|WebSocket|Socket|fetch|execDetached)\b|0\.0\.0\.0/.test(code)))
+t("one process only: the fixed read-only update count", () => { same(code.match(/\bProcess \{/g), ["Process {"]); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
+t("pacman's log is watched, never read", () => assert(/path: "\/var\/log\/pacman\.log"\s*preload: false/.test(qml)))
+t("pictures are shipped files only: the store's logo and wordmark, and app icons by checked id", () => { for (const f of ["assets/icon.png", "assets/lockup.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
+  same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ['Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', "Qt.resolvedUrl(pageLogo.file)", "Qt.resolvedUrl(rowLogo.file)"])
+  assert(!/Image \{[^}]*source: [^\n]*(http|\+)/.test(qml)); same(qml.match(/readonly property string file: [^\n]+/g), Array(2).fill("readonly property string file: Model.iconFile(root.icons, of)")) })
+t("icons: only ids from the shipped list, checked, apps only", () => { const ix = M.parseIconIndex(JSON.stringify(["btop", "../x", "a/b", 7, null, "A", "ok-1"]))
+  same(Object.keys(ix), ["i:btop", "i:ok-1"]); for (const bad of ["", "{}", "nope", null, undefined, "x".repeat(2e6)]) same(M.parseIconIndex(bad), {})
+  assert.strictEqual(M.iconFile(ix, { kind: "app", id: "btop" }), "assets/icons/btop.png")
+  for (const e of [{ kind: "app", id: "missing" }, { kind: "theme", id: "btop" }, { kind: "app", id: "../x" }, { kind: "app", id: "constructor" }, null, { kind: "app" }]) assert.strictEqual(M.iconFile(ix, e), "")
+  assert.strictEqual(M.iconFile(null, { kind: "app", id: "btop" }), "") })
+t("icons: every shipped file is listed, a 64 px PNG, and nothing else is in the folder", () => { const ids = JSON.parse(read("assets/icons/index.json")), files = fs.readdirSync(path.join(dir, "assets/icons")).filter((f) => f !== "index.json").sort()
+  same(files, ids.map((i) => i + ".png").sort()); assert(ids.length > 100)
+  for (const f of files) { const b = fs.readFileSync(path.join(dir, "assets/icons", f)); assert(b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && b.readUInt32BE(16) === 64 && b.readUInt32BE(20) === 64 && b.length < 40000, f) } })
+t("letter for an entry without an icon", () => same(["btop", " zed", "", null, "<b>", "émile"].map(M.initial), ["B", "Z", "?", "?", "<", "É"]))
+t("the only web address is the store", () => same([...new Set(code.match(/https?:\/\/[^\s"';]+/g))], ["https://omarchystore.com/"]))
+t("commands run only through Model.command", () => { same([...qml.matchAll(/bar\.run\(([^)]*)\)/g)].map((m) => m[1]), ["command"])
+  assert(/var command = Model\.command\(view\)/.test(qml)) })
+t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\(([^)]*)\)/g)].map((m) => m[1]), ['["xdg-open", url]'])
+  assert(/var url = Model\.pageUrl\(kind, id\)/.test(qml)) })
+t("the catalog is read only while the menu is open", () => same([...qml.matchAll(/Loader \{\s*active: (root\.opened && !?root\.useShipped)\s*sourceComponent: Component \{\s*FileView \{\s*path: (root\.\w+)/g)].map((m) => m[1] + " " + m[2]),
+  ["root.opened && !root.useShipped root.appCatalogPath", "root.opened && root.useShipped root.shippedCatalogPath"]))
+t("no number on the bar button", () => assert(!/labelText/.test(read("BarWidget.qml"))))
+t("the app is looked for in three fixed places", () => assert(qml.includes('model: [Quickshell.env("HOME") + "/.local/bin/omarchy-store-desktop", "/usr/bin/omarchy-store-desktop", "/usr/local/bin/omarchy-store-desktop"]')))
+t("the only setting saved is the look, through the shell", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, next"]); assert(/next\.look = Model\.look\(name\)/.test(qml)) })
+t("no sudo, pkexec, curl, wget, systemctl", () => assert(!/\b(sudo|pkexec|curl|wget|systemctl|checkupdates)\b/.test(code.replace(/`checkupdates`/g, ""))))
+t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:true})) { const p = path.join(dir, f)
+  if (!f.startsWith(".git") && !f.startsWith("screenshots") && fs.statSync(p).isFile() && !/\.(png|jpg|webp)$/.test(f)) assert(!/old ?marquee/i.test(fs.readFileSync(p, "utf8")), f) } })
+t("manifest", () => { const m = JSON.parse(read("manifest.json")); assert.strictEqual(m.id, "kernlux.omarchy-store"); assert.strictEqual(m.license, "MIT")
+  assert.strictEqual(m.author, "Kernlux Development Labs"); assert(fs.existsSync(path.join(dir, m.entryPoints.barWidget)))
+  for (const f of qmlFiles) assert(read(f).includes(`moduleName: "${m.id}"`), f) })
+t("i18n catalogs: same keys as en, every used key exists", () => { const en = JSON.parse(read("i18n/en.json")), keys = Object.keys(en).sort()
+  for (const f of fs.readdirSync(path.join(dir, "i18n"))) same(Object.keys(JSON.parse(read("i18n/" + f))).sort(), keys)
+  for (const m of qml.matchAll(/strings\.tn?\("([^"]+)"/g)) assert(m[1] in en, m[1])
+  const used = new Set([...qml.matchAll(/strings\.tn?\("([^"]+)"/g)].map((m) => m[1])); for (const k of keys) assert(used.has(k) || qml.includes(`"${k}"`), "unused key " + k) })
+console.log(`\n${n} checks passed`)

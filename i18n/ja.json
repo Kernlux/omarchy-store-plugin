@@ -1,0 +1,27 @@
+{
+  "open": "Omarchy Store を開く",
+  "updates": "アップデート",
+  "installed": "インストール済み",
+  "search": "アプリとテーマを検索",
+  "featured": "おすすめ",
+  "noResults": "見つかりませんでした。",
+  "noCatalog": "カタログを読み込むには Omarchy Store を一度開いてください。",
+  "back": "戻る",
+  "pending": {
+    "other": "%1 件のアップデートがあります"
+  },
+  "themes": "テーマ",
+  "glass": "ガラス",
+  "terminal": "ターミナル",
+  "appInstalled": "Omarchy Store アプリはインストール済み",
+  "appMissing": "Omarchy Store アプリは未インストール",
+  "openApp": "Omarchy Store アプリを開く",
+  "openWeb": "ウェブで開く",
+  "by": "作者: %1",
+  "searchTitle": "検索",
+  "openUpdates": "Omarchy Store でアップデートを開く",
+  "noUpdates": "すべて最新です。",
+  "plugins": "プラグイン",
+  "verified": "Omarchy Plugin Marketplace による検証済み",
+  "unverified": "未検証: まずコードを確認してください"
+}

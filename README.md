@@ -1,0 +1,132 @@
+# Omarchy Store bar button
+
+A bar widget for the Omarchy shell that opens [Omarchy Store](https://omarchystore.com), the community app store for
+Omarchy, from the bar.
+
+By Kernlux Development Labs. An independent community project, not affiliated with Omarchy or 37signals.
+
+![The store button on the bar](preview.png)
+
+## What it does
+
+A mini Omarchy Store under a bar button.
+
+- **Browse:** every category of the Omarchy Store catalog, with its number of apps; click one to list what is in it.
+- **Plugins:** the Omarchy shell plugins listed in the store, by category, each marked as verified by the Omarchy
+  Plugin Marketplace or not.
+- **Search:** one line over all apps, themes and plugins.
+- **Logos:** apps show their own icon beside the name.
+- **Read:** click an app or theme and its page opens right there: what it is, who makes it, licence, version, and a
+  theme's colours.
+- **Open:** from that page, open it on omarchystore.com. When the Omarchy Store desktop app is installed the page
+  says so and offers the app too.
+- **Updates waiting:** a banner in the mini store shows how many package updates are pending. A click lists every
+  one with its old and new version, and a button there opens the store app's Updates page. The bar button itself
+  shows no number.
+- **Languages:** the widget's own words, the category names and the app descriptions come in the store's nine
+  languages (English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese) and follow the language
+  of your Omarchy shell. Plugin and theme descriptions are in English.
+- **Two looks,** like the store: Glass and Terminal. Switch with the two buttons at the top; the shell remembers it.
+- Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
+- **Right click** opens the full Omarchy Store app straight away.
+
+Keys: type to search, arrows to move, Enter to open, Left or Escape to go back, Escape again to close.
+
+It works with or without the desktop app. Without it, the catalog shipped inside the plugin is used and every button
+opens omarchystore.com in your browser.
+
+## Install
+
+```sh
+omarchy plugin add https://codeberg.org/kernlux/omarchy-store-plugin.git --enable
+```
+
+The command shows what it is about to add and asks where on the bar to put it. The source lives on Codeberg;
+<https://github.com/Kernlux/omarchy-store-plugin> is a mirror.
+
+Update later with `omarchy plugin update kernlux.omarchy-store`.
+
+## Dependencies
+
+- Omarchy with the Quattro shell (`pacman` is used to count updates).
+- Optional: the Omarchy Store desktop app (`omarchy-store-desktop`), from <https://omarchystore.com/get-desktop/>.
+  With it the buttons open the app and the catalog is the app's current one.
+
+Nothing else: no packages, services, build steps or accounts.
+
+## Configure
+
+```sh
+omarchy bar move kernlux.omarchy-store --section right
+```
+
+## Remove
+
+```sh
+omarchy plugin remove kernlux.omarchy-store
+```
+
+Removing the plugin leaves nothing behind: it writes no files of its own.
+
+## What it reads
+
+- The store catalog, only while the mini store is open, dropped from memory when it closes:
+  `$XDG_CACHE_HOME/omarchy-store/catalog.json` (the store app's own local copy) when it exists, otherwise
+  `assets/catalog.json` shipped with this plugin. The plugin never downloads a catalog.
+- The plugin list `assets/plugins.json` and, for a non-English shell, `assets/translations/<language>.json`, both
+  shipped with this plugin.
+- App icons from `assets/icons/`, copies shipped with this plugin (64 px PNGs, about 3.5 MB). Nothing is fetched:
+  an app without a shipped icon shows its first letter.
+- The output of `pacman -Qu`, to count pending updates.
+- Whether `omarchy-store-desktop` exists in `~/.local/bin`, `/usr/bin` or `/usr/local/bin`, while the mini store is
+  open, to know if the desktop app is installed.
+
+Both are treated as untrusted: ids must be plain lowercase ids, every text is cut to length and stripped of control
+characters, only well-formed lines are counted, and everything is drawn as plain text.
+
+## What it runs
+
+- `pacman -Qu`, a read-only query that needs no privileges and downloads nothing. It runs once when the widget
+  loads, when you open the mini store, and when pacman's log changes (something was installed or updated). If the
+  package-list copy kept by `checkupdates` exists, that fresher copy is read. The plugin never refreshes package
+  lists itself, so the number is as current as the last time your system or the store app checked.
+- On a click, one of three fixed commands (see `Model.js`) that start `omarchy-store-desktop`, optionally with
+  `--updates` or `--installed`, and bring its window to the front with `omarchy-launch-or-focus`.
+- On a click on an entry, `xdg-open https://omarchystore.com/app/<id>/` (or `/theme/<id>/`). The id is checked
+  against a strict pattern and the address is passed as a single argument, never through a shell.
+
+## What it never does
+
+- No network requests of its own, no telemetry, listeners or downloads. The only thing that touches the network is
+  your browser, when you ask for a store page.
+- No timers and no polling. Nothing runs on a schedule.
+- No elevated privileges, no installers, no background services, no hooks.
+- No writes of its own: the one thing it saves is your look (Glass or Terminal), through the shell's own settings,
+  when you click the switch. It never touches the compositor config.
+- No markup: every text item is `Text.PlainText`.
+
+## Check it yourself
+
+```sh
+omarchy plugin validate .
+node tests/selfcheck.js
+node tools/snapshot-catalog.js   # maintainers: refresh the shipped catalog copy
+python3 tools/snapshot-icons.py <store site checkout>   # maintainers: refresh the shipped app icons
+node tools/snapshot-extras.js <store site dist folder>   # maintainers: refresh the plugin list and translations
+```
+
+## Languages
+
+English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese.
+
+## License
+
+[MIT](LICENSE), Kernlux Development Labs.
+
+## Names and icons
+
+The code is MIT (see `LICENSE`). App names, descriptions and icons in `assets/` come from the Omarchy Store catalog
+and belong to their own projects; they are shown only to identify those apps and are not covered by the MIT licence.
+See `NOTICE.md`. To have an entry or icon removed, write to <info@omarchystore.com>.
+
+Omarchy Store is an independent community project by Kernlux Development Labs. Security contact: see `SECURITY.md`.

@@ -1,0 +1,28 @@
+{
+  "open": "Άνοιγμα Omarchy Store",
+  "updates": "Ενημερώσεις",
+  "installed": "Εγκατεστημένα",
+  "search": "Αναζήτηση εφαρμογών και θεμάτων",
+  "featured": "Προτεινόμενα",
+  "noResults": "Δεν βρέθηκε τίποτα.",
+  "noCatalog": "Ανοίξτε το Omarchy Store μία φορά για να φορτωθεί ο κατάλογος.",
+  "back": "Πίσω",
+  "pending": {
+    "one": "%1 ενημέρωση σε αναμονή",
+    "other": "%1 ενημερώσεις σε αναμονή"
+  },
+  "themes": "Θέματα",
+  "glass": "Γυαλί",
+  "terminal": "Τερματικό",
+  "appInstalled": "Η εφαρμογή Omarchy Store είναι εγκατεστημένη",
+  "appMissing": "Η εφαρμογή Omarchy Store δεν είναι εγκατεστημένη",
+  "openApp": "Άνοιγμα εφαρμογής Omarchy Store",
+  "openWeb": "Άνοιγμα στο web",
+  "by": "από %1",
+  "searchTitle": "Αναζήτηση",
+  "openUpdates": "Άνοιγμα ενημερώσεων στο Omarchy Store",
+  "noUpdates": "Όλα είναι ενημερωμένα.",
+  "plugins": "Πρόσθετα",
+  "verified": "Επαληθευμένο από το Omarchy Plugin Marketplace",
+  "unverified": "Μη επαληθευμένο: ελέγξτε πρώτα τον κώδικα"
+}

@@ -1,0 +1,27 @@
+{
+  "open": "打开 Omarchy Store",
+  "updates": "更新",
+  "installed": "已安装",
+  "search": "搜索应用和主题",
+  "featured": "精选",
+  "noResults": "未找到结果。",
+  "noCatalog": "请先打开一次 Omarchy Store 以加载目录。",
+  "back": "返回",
+  "pending": {
+    "other": "%1 个更新待安装"
+  },
+  "themes": "主题",
+  "glass": "玻璃",
+  "terminal": "终端",
+  "appInstalled": "已安装 Omarchy Store 应用",
+  "appMissing": "未安装 Omarchy Store 应用",
+  "openApp": "打开 Omarchy Store 应用",
+  "openWeb": "在网页中打开",
+  "by": "作者：%1",
+  "searchTitle": "搜索",
+  "openUpdates": "在 Omarchy Store 中打开更新",
+  "noUpdates": "一切都是最新的。",
+  "plugins": "插件",
+  "verified": "已通过 Omarchy Plugin Marketplace 验证",
+  "unverified": "未验证：请先查看代码"
+}

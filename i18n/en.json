@@ -1,0 +1,28 @@
+{
+  "open": "Open Omarchy Store",
+  "updates": "Updates",
+  "installed": "Installed",
+  "search": "Search apps and themes",
+  "featured": "Featured",
+  "noResults": "Nothing found.",
+  "noCatalog": "Open Omarchy Store once to load the catalog.",
+  "back": "Back",
+  "pending": {
+    "one": "%1 update waiting",
+    "other": "%1 updates waiting"
+  },
+  "themes": "Themes",
+  "glass": "Glass",
+  "terminal": "Terminal",
+  "appInstalled": "Omarchy Store app installed",
+  "appMissing": "Omarchy Store app not installed",
+  "openApp": "Open Omarchy Store app",
+  "openWeb": "Open on the web",
+  "by": "by %1",
+  "searchTitle": "Search",
+  "openUpdates": "Open Updates in Omarchy Store",
+  "noUpdates": "Everything is up to date.",
+  "plugins": "Plugins",
+  "verified": "Verified by the Omarchy Plugin Marketplace",
+  "unverified": "Unverified: review the code first"
+}
