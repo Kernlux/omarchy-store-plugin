@@ -24,5 +24,9 @@
   "noUpdates": "Everything is up to date.",
   "plugins": "Plugins",
   "verified": "Verified by the Omarchy Plugin Marketplace",
-  "unverified": "Unverified: review the code first"
+  "unverified": "Unverified: review the code first",
+  "settings": "Settings",
+  "language": "Language",
+  "auto": "Same as system",
+  "version": "Version %1"
 }

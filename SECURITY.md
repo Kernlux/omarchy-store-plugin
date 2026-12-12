@@ -12,6 +12,6 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
   - on your click, `xdg-open` with one checked omarchystore.com address.
 - Files it reads: the store catalog (the app's local copy or the one shipped here), the shipped icons, and whether
   the store app's launcher exists. Everything read is validated and drawn as plain text, never as markup.
-- Files it writes: none. Your look (Glass or Terminal) is saved by the shell in its own settings.
+- Files it writes: none. Your look (Glass or Terminal) and language are saved by the shell in its own settings.
 
 `node tests/selfcheck.js` checks these rules against the source.

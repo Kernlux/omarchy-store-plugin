@@ -52,9 +52,41 @@ BarWidget {
     if (Model.look(name) === look) return
     chosenLook = Model.look(name)   // switches at once; the shell then remembers it
     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
-    var next = JSON.parse(JSON.stringify(settings || {}))
-    next.look = Model.look(name)
-    root.bar.shell.updateEntryInline(root.moduleName, next)
+    var entry = JSON.parse(JSON.stringify(settings || {}))
+    entry.look = Model.look(name)
+    root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
+  // The language: the shell's own, or one picked in the widget's Settings (saved like the look).
+  property string chosenLang: "-"
+  readonly property string lang: Model.lang(chosenLang !== "-" ? chosenLang : (settings ? settings.lang : ""))
+  readonly property string language: lang !== "" ? lang : strings.baseLanguage
+  property var words: ({})
+
+  function setLang(code) {
+    var next = Model.lang(code)
+    if (next === lang) return
+    chosenLang = next
+    if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
+    var entry = JSON.parse(JSON.stringify(settings || {}))
+    if (next === "") delete entry.lang; else entry.lang = next
+    root.bar.shell.updateEntryInline(root.moduleName, entry)
+  }
+
+  function tr(key) { return (lang !== "" ? Model.word(words, key) : "") || strings.t(key) }
+  function trn(key, n) { return (lang !== "" ? Model.wordFor(words, lang, key, n) : "") || strings.tn(key, n) }
+  onLangChanged: if (lang === "") words = ({})
+
+  Loader {
+    active: root.lang !== ""
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("i18n/" + root.lang + ".json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: root.words = Model.parseStrings(text())
+        onLoadFailed: root.words = ({})
+      }
+    }
   }
 
   function countUpdates() {
@@ -110,7 +142,7 @@ BarWidget {
       }
     }
     // No number on the bar: the count is in the tooltip and inside the mini store.
-    tooltipText: root.opened ? "" : (root.count > 0 ? strings.tn("pending", root.count).arg(Commons.I18n.formatNumber(root.count)) : "Omarchy Store")
+    tooltipText: root.opened ? "" : (root.count > 0 ? root.trn("pending", root.count).arg(Commons.I18n.formatNumber(root.count)) : "Omarchy Store")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.launch("store")
       else root.toggle()

@@ -26,5 +26,9 @@
   "noUpdates": "Всё обновлено.",
   "plugins": "Плагины",
   "verified": "Проверено Omarchy Plugin Marketplace",
-  "unverified": "Не проверено: сначала изучите код"
+  "unverified": "Не проверено: сначала изучите код",
+  "settings": "Настройки",
+  "language": "Язык",
+  "auto": "Как в системе",
+  "version": "Версия %1"
 }

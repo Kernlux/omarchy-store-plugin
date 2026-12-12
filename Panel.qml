@@ -34,13 +34,19 @@ Panel {
   property int action: 0                    // the highlighted button on that page
   property bool appInstalled: false
   property bool showUpdates: false          // the list of waiting updates is open
+  property bool showSettings: false         // language and version
   property var icons: ({})                  // ids of the app icons shipped with this plugin
 
   readonly property int count: hostWidget ? hostWidget.count : 0
   readonly property var updates: hostWidget ? hostWidget.updates : []
-  readonly property bool front: !listing && !entry && !showUpdates
+  readonly property bool front: !listing && !entry && !showUpdates && !showSettings
   readonly property var sections: catalog ? (group === "plugins" ? catalog.pluginSections : catalog.sections) : []
-  readonly property string translationFile: Model.translationFile(strings.baseLanguage)
+  readonly property string language: hostWidget ? hostWidget.language : strings.baseLanguage
+  readonly property string translationFile: Model.translationFile(language)
+  onTranslationFileChanged: { translations = null; assemble() }
+
+  function tr(key) { return hostWidget ? hostWidget.tr(key) : strings.t(key) }
+  function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : strings.tn(key, n) }
   readonly property bool listing: query !== "" || section !== ""
   readonly property var shown: query !== "" ? Model.search(catalog ? catalog.items : [], query, 60) : sectionList
   // The store app's own catalog when the app is installed and has one; otherwise the copy shipped with this plugin.
@@ -68,11 +74,12 @@ Panel {
     query = ""
     entry = null
     showUpdates = false
+    showSettings = false
     reset()
     group = ""
     if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}) }
   }
-  onQueryChanged: { cursor = 0; entry = null; if (query !== "") showUpdates = false }
+  onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
   function applyCatalog(text) {
     var r = Model.parseCatalog(text)
@@ -85,7 +92,7 @@ Panel {
   function assemble() { catalog = Model.assemble(baseCatalog, pluginList, translations) }
 
   function sectionName(s) {
-    return s.id === "featured" ? strings.t("featured") : s.id === "themes" ? strings.t("themes") : s.id === "plugins" ? strings.t("plugins") : s.name
+    return s.id === "featured" ? root.tr("featured") : s.id === "themes" ? root.tr("themes") : s.id === "plugins" ? root.tr("plugins") : s.name
   }
 
   function openSection(index) {
@@ -105,6 +112,7 @@ Panel {
   }
 
   function move(dx, dy) {
+    if (showSettings) { if (dx < 0) back(); return }
     if (showUpdates) {
       if (dx < 0) { back(); return }
       if (updates.length > 0) cursor = Math.max(0, Math.min(updates.length - 1, cursor + dy))
@@ -119,16 +127,19 @@ Panel {
   }
 
   function activate(index) {
+    if (showSettings) return
     if (showUpdates) { launch("updates"); return }
     if (entry) { if (appInstalled && action === 0) launch("store"); else openWeb(); return }
     if (!listing) { openSection(index); return }
     if (shown[index]) { cursor = index; action = 0; entry = shown[index] }
   }
 
-  function openUpdates() { filterInput.text = ""; entry = null; reset(); showUpdates = true }
+  function openUpdates() { filterInput.text = ""; entry = null; reset(); showSettings = false; showUpdates = true }
+  function openSettings() { filterInput.text = ""; entry = null; reset(); showUpdates = false; showSettings = true }
 
   function back() {
-    if (showUpdates) { showUpdates = false; cursor = 0 }
+    if (showSettings) showSettings = false
+    else if (showUpdates) { showUpdates = false; cursor = 0 }
     else if (entry) entry = null
     else if (query !== "") filterInput.text = ""
     else if (section !== "") leaveSection()
@@ -157,11 +168,11 @@ Panel {
   }
 
   function facts(e) {
-    var out = [e.kind === "theme" ? strings.t("themes") : e.kind === "plugin" ? strings.t("plugins") + ": " + e.tag : e.tag]
-    if (e.by !== "") out.push(strings.t("by").arg(e.by))
+    var out = [e.kind === "theme" ? root.tr("themes") : e.kind === "plugin" ? root.tr("plugins") + ": " + e.tag : e.tag]
+    if (e.by !== "") out.push(root.tr("by").arg(e.by))
     if (e.license !== "") out.push(e.license)
     if (e.version !== "") out.push(e.version)
-    if (e.kind === "plugin") out.push(e.verified ? strings.t("verified") : strings.t("unverified"))
+    if (e.kind === "plugin") out.push(e.verified ? root.tr("verified") : root.tr("unverified"))
     return out.filter(function(s) { return s !== "" }).join("  ·  ")
   }
 
@@ -336,7 +347,7 @@ Panel {
                   id: lookText
                   anchors.centerIn: parent
                   textFormat: Text.PlainText
-                  text: strings.t(lookPill.modelData)
+                  text: root.tr(lookPill.modelData)
                   color: lookPill.on ? root.accent : root.fg
                   opacity: lookPill.on ? 1 : 0.7
                   font.family: root.family
@@ -350,6 +361,38 @@ Panel {
                   cursorShape: Qt.PointingHandCursor
                   onClicked: if (root.hostWidget) root.hostWidget.setLook(lookPill.modelData)
                 }
+              }
+            }
+
+            // Settings: language and version
+            Item {
+              width: Style.space(26)
+              height: Style.space(24)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.glass ? height / 2 : root.radius
+                color: root.showSettings ? root.glow(0.22) : root.tint(cogArea.containsMouse ? 0.12 : 0.05)
+                border.width: 1
+                border.color: root.showSettings ? root.glow(0.7) : root.tint(0.14)
+              }
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "\u{F0493}"
+                color: root.showSettings ? root.accent : root.fg
+                opacity: root.showSettings ? 1 : 0.7
+                font.family: root.iconFamily
+                font.pixelSize: Style.font.icon
+              }
+
+              MouseArea {
+                id: cogArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { if (root.showSettings) root.back(); else root.openSettings() }
               }
             }
           }
@@ -401,7 +444,7 @@ Panel {
             verticalAlignment: Text.AlignVCenter
             visible: filterInput.text === "" && !filterInput.preeditText
             textFormat: Text.PlainText
-            text: strings.t("search")
+            text: root.tr("search")
             elide: Text.ElideRight
             color: root.fg
             opacity: 0.5
@@ -442,7 +485,7 @@ Panel {
             anchors.right: updatesGo.left
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: strings.tn("pending", root.count).arg(Commons.I18n.formatNumber(root.count))
+            text: root.trn("pending", root.count).arg(Commons.I18n.formatNumber(root.count))
             elide: Text.ElideRight
             color: root.fg
             font.family: root.family
@@ -474,7 +517,7 @@ Panel {
 
         // Inside a category or an entry's page: where you are, and the way back
         Item {
-          visible: root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
+          visible: root.showSettings || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
           width: parent.width
           height: backButton.implicitHeight
 
@@ -482,10 +525,11 @@ Panel {
             id: backButton
             anchors.left: parent.left
             iconText: "\u{F004D}"
-            text: root.showUpdates ? (root.glass ? strings.t("updates") : "~/store/updates")
-                : root.glass ? (root.query !== "" ? strings.t("searchTitle") : root.section !== "" ? root.sectionTitle : strings.t("plugins"))
+            text: root.showSettings ? (root.glass ? root.tr("settings") : "~/store/settings")
+                : root.showUpdates ? (root.glass ? root.tr("updates") : "~/store/updates")
+                : root.glass ? (root.query !== "" ? root.tr("searchTitle") : root.section !== "" ? root.sectionTitle : root.tr("plugins"))
                              : (root.query !== "" ? "~/store" : root.section !== "" ? "~/store/" + root.section.replace("plugin:", "plugins/") : "~/store/plugins")
-            tooltipText: strings.t("back")
+            tooltipText: root.tr("back")
             foreground: root.fg
             accent: root.accent
             fontFamily: root.family
@@ -493,7 +537,7 @@ Panel {
           }
 
           Text {
-            visible: root.entry === null
+            visible: root.entry === null && !root.showSettings
             anchors.right: parent.right
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
@@ -599,7 +643,7 @@ Panel {
           visible: root.catalogState === "missing" || (root.catalogState === "ready" && root.query !== "" && root.shown.length === 0)
           width: parent.width
           textFormat: Text.PlainText
-          text: root.catalogState === "missing" ? strings.t("noCatalog") : strings.t("noResults")
+          text: root.catalogState === "missing" ? root.tr("noCatalog") : root.tr("noResults")
           wrapMode: Text.WordWrap
           color: root.fg
           opacity: 0.7
@@ -609,12 +653,124 @@ Panel {
           bottomPadding: Style.space(6)
         }
 
+        // Settings: the language of the mini store, and what version this is
+        Column {
+          visible: root.showSettings
+          width: parent.width
+          spacing: Style.space(10)
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("language")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? [["", ""]].concat(Model.LANGUAGE_NAMES) : []
+
+              Item {
+                id: langPill
+                required property var modelData
+                readonly property bool on: root.hostWidget !== null && root.hostWidget.lang === modelData[0]
+                width: langText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: langPill.on ? root.glow(0.22) : root.tint(langArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: langPill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: langText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: langPill.modelData[0] === "" ? root.tr("auto") : langPill.modelData[1]
+                  color: langPill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: langArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) root.hostWidget.setLang(langPill.modelData[0])
+                }
+              }
+            }
+          }
+
+          Rectangle {
+            width: parent.width
+            height: 1
+            color: root.tint(0.12)
+          }
+
+          Item {
+            width: parent.width
+            height: Style.space(44)
+
+            Image {
+              id: aboutIcon
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(40)
+              height: Style.space(40)
+              source: Qt.resolvedUrl("assets/icon.png")
+              sourceSize: Qt.size(128, 128)
+              smooth: true
+              mipmap: true
+            }
+
+            Column {
+              anchors.left: aboutIcon.right
+              anchors.leftMargin: Style.space(12)
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(3)
+
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: "Omarchy Store  \u00b7  " + root.tr("version").arg(Model.VERSION)
+                elide: Text.ElideRight
+                color: root.fg
+                font.family: root.family
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: "Kernlux Development Labs  \u00b7  MIT  \u00b7  omarchystore.com"
+                elide: Text.ElideRight
+                color: root.fg
+                opacity: 0.7
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
+            }
+          }
+        }
+
         // Updates waiting: every package with its old and new version, then the way into the store's Updates page
         Text {
           visible: root.showUpdates && root.count === 0
           width: parent.width
           textFormat: Text.PlainText
-          text: strings.t("noUpdates")
+          text: root.tr("noUpdates")
           wrapMode: Text.WordWrap
           color: root.fg
           opacity: 0.7
@@ -721,7 +877,7 @@ Panel {
             anchors.leftMargin: Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: strings.t("openUpdates")
+            text: root.tr("openUpdates")
             color: "#0b0a16"
             font.family: root.family
             font.pixelSize: Style.font.body
@@ -864,7 +1020,7 @@ Panel {
                   anchors.right: parent.right
                   anchors.baseline: rowName.baseline
                   textFormat: Text.PlainText
-                  text: root.query === "" ? "" : (row.modelData.kind === "theme" ? strings.t("themes") : row.modelData.kind === "plugin" ? strings.t("plugins") : row.modelData.tag)
+                  text: root.query === "" ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
                   color: root.fg
                   opacity: 0.6
                   font.family: root.family
@@ -1075,7 +1231,7 @@ Panel {
                 anchors.leftMargin: Style.space(8)
                 anchors.right: parent.right
                 textFormat: Text.PlainText
-                text: root.appInstalled ? strings.t("appInstalled") : strings.t("appMissing")
+                text: root.appInstalled ? root.tr("appInstalled") : root.tr("appMissing")
                 elide: Text.ElideRight
                 color: root.fg
                 opacity: root.appInstalled ? 1 : 0.7
@@ -1136,7 +1292,7 @@ Panel {
                     anchors.leftMargin: Style.space(8)
                     anchors.verticalCenter: actIcon.verticalCenter
                     textFormat: Text.PlainText
-                    text: strings.t(act.modelData)
+                    text: root.tr(act.modelData)
                     color: act.primary ? "#0b0a16" : root.fg
                     font.family: root.family
                     font.pixelSize: Style.font.body
@@ -1171,7 +1327,7 @@ Panel {
             id: openButton
             anchors.left: parent.left
             iconText: "\u{F04DC}"
-            text: strings.t("open")
+            text: root.tr("open")
             foreground: root.fg
             accent: root.accent
             fontFamily: root.family
@@ -1184,7 +1340,7 @@ Panel {
 
             Button {
               iconText: "\u{F06B0}"
-              text: strings.t("updates")
+              text: root.tr("updates")
               foreground: root.fg
               accent: root.accent
               fontFamily: root.family
@@ -1193,7 +1349,7 @@ Panel {
 
             Button {
               iconText: "\u{F003B}"
-              text: strings.t("installed")
+              text: root.tr("installed")
               foreground: root.fg
               accent: root.accent
               fontFamily: root.family

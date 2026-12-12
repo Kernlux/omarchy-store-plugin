@@ -23,5 +23,9 @@
   "noUpdates": "すべて最新です。",
   "plugins": "プラグイン",
   "verified": "Omarchy Plugin Marketplace による検証済み",
-  "unverified": "未検証: まずコードを確認してください"
+  "unverified": "未検証: まずコードを確認してください",
+  "settings": "設定",
+  "language": "言語",
+  "auto": "システムと同じ",
+  "version": "バージョン %1"
 }

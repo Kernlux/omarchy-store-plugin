@@ -24,8 +24,9 @@ A mini Omarchy Store under a bar button.
   one with its old and new version, and a button there opens the store app's Updates page. The bar button itself
   shows no number.
 - **Languages:** the widget's own words, the category names and the app descriptions come in the store's nine
-  languages (English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese) and follow the language
-  of your Omarchy shell. Plugin and theme descriptions are in English.
+  languages (English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese). They follow the language
+  of your Omarchy shell, or pick one under the gear button. Plugin and theme descriptions are in English.
+- **Settings (gear button):** the language, and which version of the plugin you have.
 - **Two looks,** like the store: Glass and Terminal. Switch with the two buttons at the top; the shell remembers it.
 - Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
 - **Right click** opens the full Omarchy Store app straight away.
@@ -101,8 +102,8 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   your browser, when you ask for a store page.
 - No timers and no polling. Nothing runs on a schedule.
 - No elevated privileges, no installers, no background services, no hooks.
-- No writes of its own: the one thing it saves is your look (Glass or Terminal), through the shell's own settings,
-  when you click the switch. It never touches the compositor config.
+- No writes of its own: the only things it saves are your look (Glass or Terminal) and your language, through the
+  shell's own settings, when you click them. It never touches the compositor config.
 - No markup: every text item is `Text.PlainText`.
 
 ## Check it yourself

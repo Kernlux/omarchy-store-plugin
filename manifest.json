@@ -2,12 +2,16 @@
   "schemaVersion": 1,
   "id": "kernlux.omarchy-store",
   "name": "Omarchy Store",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Kernlux Development Labs",
   "license": "MIT",
   "description": "A mini Omarchy Store in the bar: browse categories, search apps and themes, read their pages, see updates waiting. Glass and Terminal looks.",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
   "barWidget": {
     "displayName": "Omarchy Store",
     "description": "Mini Omarchy Store: browse, search, updates waiting",

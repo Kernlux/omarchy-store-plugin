@@ -24,5 +24,9 @@
   "noUpdates": "Tout est à jour.",
   "plugins": "Extensions",
   "verified": "Vérifié par l’Omarchy Plugin Marketplace",
-  "unverified": "Non vérifié : examinez le code d’abord"
+  "unverified": "Non vérifié : examinez le code d’abord",
+  "settings": "Réglages",
+  "language": "Langue",
+  "auto": "Comme le système",
+  "version": "Version %1"
 }

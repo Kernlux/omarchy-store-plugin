@@ -1,4 +1,7 @@
 .pragma library
+// Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
+var VERSION = "1.1.0"
+
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
 var MAX_OUTPUT = 1024 * 1024
@@ -238,6 +241,61 @@ function parsePlugins(text) {
 
 // ---- Translated category names and app texts (assets/translations/<language>.json), the store's own translations ----
 var LANGS = ["es", "fr", "it", "de", "el", "ru", "zh", "ja"]
+
+// The languages the widget can be switched to, with their own names. "" = follow the shell's language.
+var LANGUAGE_NAMES = [["en", "English"], ["es", "Espa\u00f1ol"], ["fr", "Fran\u00e7ais"], ["it", "Italiano"], ["de", "Deutsch"],
+  ["el", "\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac"], ["ru", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"], ["zh", "\u4e2d\u6587"], ["ja", "\u65e5\u672c\u8a9e"]]
+
+// A saved language choice: one of the codes above, or "" for anything else.
+function lang(v) {
+  if (typeof v !== "string") return ""
+  for (var i = 0; i < LANGUAGE_NAMES.length; i++) if (LANGUAGE_NAMES[i][0] === v) return v
+  return ""
+}
+
+// The widget's own words in a chosen language (i18n/<code>.json): plain strings, or plural forms.
+function parseStrings(text) {
+  var out = {}, o
+  if (typeof text !== "string" || text.length === 0 || text.length > 200000) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return out
+  for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && /^[A-Za-z]{1,40}$/.test(k)) {
+    if (typeof o[k] === "string") out["s:" + k] = clean(o[k], 200)
+    else if (o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) {
+      var forms = {}
+      for (var f in o[k]) if (Object.prototype.hasOwnProperty.call(o[k], f) && /^(zero|one|two|few|many|other)$/.test(f) && typeof o[k][f] === "string") forms[f] = clean(o[k][f], 200)
+      out["s:" + k] = forms
+    }
+  }
+  return out
+}
+
+// Which plural form a count takes in the widget's languages.
+function pluralForm(code, n) {
+  if (code === "zh" || code === "ja") return "other"
+  if (code === "fr") return n === 0 || n === 1 ? "one" : "other"
+  if (code === "ru") {
+    var d = n % 10, h = n % 100
+    if (d === 1 && h !== 11) return "one"
+    if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return "few"
+    return "many"
+  }
+  return n === 1 ? "one" : "other"
+}
+
+// A word from the chosen language, or "" so the caller falls back to the shell's own lookup.
+function word(strings, key) {
+  var v = strings ? strings["s:" + key] : null
+  if (v && typeof v === "object") v = v.other
+  return typeof v === "string" ? v : ""
+}
+
+function wordFor(strings, code, key, n) {
+  var v = strings ? strings["s:" + key] : null
+  if (!v || typeof v !== "object") return word(strings, key)
+  var s = v[pluralForm(code, n)]
+  return typeof s === "string" && s !== "" ? s : (typeof v.other === "string" ? v.other : "")
+}
 
 // File name for a language code, or "" (English, or a language the store has no texts for).
 function translationFile(code) {

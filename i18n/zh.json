@@ -23,5 +23,9 @@
   "noUpdates": "一切都是最新的。",
   "plugins": "插件",
   "verified": "已通过 Omarchy Plugin Marketplace 验证",
-  "unverified": "未验证：请先查看代码"
+  "unverified": "未验证：请先查看代码",
+  "settings": "设置",
+  "language": "语言",
+  "auto": "跟随系统",
+  "version": "版本 %1"
 }
