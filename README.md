@@ -31,6 +31,8 @@ A mini Omarchy Store under a bar button.
 - Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
 - **Right click** opens the full Omarchy Store app straight away.
 
+A click on the Omarchy Store wordmark at the top goes back to the front page from anywhere.
+
 Keys: type to search, arrows to move, Enter to open, Left or Escape to go back, Escape again to close.
 
 It works with or without the desktop app. Without it, the catalog shipped inside the plugin is used and every button

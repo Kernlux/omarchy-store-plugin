@@ -134,6 +134,9 @@ Panel {
     if (shown[index]) { cursor = index; action = 0; entry = shown[index] }
   }
 
+  // The front page, from anywhere: a click on the Omarchy Store wordmark.
+  function goHome() { filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; group = ""; reset() }
+
   function openUpdates() { filterInput.text = ""; entry = null; reset(); showSettings = false; showUpdates = true }
   function openSettings() { filterInput.text = ""; entry = null; reset(); showUpdates = false; showSettings = true }
 
@@ -317,6 +320,12 @@ Panel {
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
+
+            MouseArea {
+              anchors.fill: parent
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.goHome()
+            }
           }
 
           Row {
