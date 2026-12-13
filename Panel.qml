@@ -202,6 +202,14 @@ Panel {
     hostWidget.openInApp(kind, id)
   }
 
+  // A More or Community page. Lives here, not in the pill: closing the panel destroys the pill that was clicked.
+  function openLink(id) {
+    var host = hostWidget
+    if (!host) return
+    host.openLink(id)
+    root.close()
+  }
+
   function openWeb() {
     if (!entry || !hostWidget) return
     var kind = entry.kind, id = entry.id
@@ -1019,7 +1027,7 @@ Panel {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: if (root.hostWidget) { var id = morePill.modelData; root.close(); root.hostWidget.openLink(id) }
+                  onClicked: root.openLink(morePill.modelData)
                 }
               }
             }
@@ -1070,7 +1078,7 @@ Panel {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: if (root.hostWidget) { var id = socialPill.modelData[0]; root.close(); root.hostWidget.openLink(id) }
+                  onClicked: root.openLink(socialPill.modelData[0])
                 }
               }
             }
@@ -1760,7 +1768,7 @@ Panel {
                     anchors.leftMargin: Style.space(8)
                     anchors.verticalCenter: actIcon.verticalCenter
                     textFormat: Text.PlainText
-                    text: act.modelData === "wear" && root.wearing ? root.tr("wearing") : root.tr(act.modelData)
+                    text: act.modelData === "wear" ? root.tr(root.wearing ? "wearing" : root.glass ? "wearTerminal" : "wear") : root.tr(act.modelData)
                     color: act.primary ? root.accentInk : root.fg
                     font.family: root.family
                     font.pixelSize: Style.font.body
