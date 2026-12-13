@@ -36,10 +36,14 @@ Panel {
   property bool showUpdates: false          // the list of waiting updates is open
   property bool showSettings: false         // language and version
   property var icons: ({})                  // ids of the app icons shipped with this plugin
+  property var previews: ({})               // ids of the theme previews shipped with this plugin
+  property bool showHelp: false             // the Store Helper is open
+  property string helpQuery: ""
+  readonly property var help: showHelp ? Model.helperAnswer(helpQuery, catalog ? catalog.items : []) : null
 
   readonly property int count: hostWidget ? hostWidget.count : 0
   readonly property var updates: hostWidget ? hostWidget.updates : []
-  readonly property bool front: !listing && !entry && !showUpdates && !showSettings
+  readonly property bool front: !listing && !entry && !showUpdates && !showSettings && !showHelp
   readonly property var sections: catalog ? (group === "plugins" ? catalog.pluginSections : catalog.sections) : []
   readonly property string language: hostWidget ? hostWidget.language : "en"
   readonly property string translationFile: Model.translationFile(language)
@@ -48,7 +52,7 @@ Panel {
   function tr(key) { return hostWidget ? hostWidget.tr(key) : key }
   function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : key }
   readonly property bool listing: query !== "" || section !== ""
-  readonly property var shown: query !== "" ? Model.search(catalog ? catalog.items : [], query, 60) : sectionList
+  readonly property var shown: showHelp ? (help ? help.items : []) : query !== "" ? Model.search(catalog ? catalog.items : [], query, 60) : sectionList
   // The store app's own catalog when the app is installed and has one; otherwise the copy shipped with this plugin.
   readonly property string appCatalogPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/omarchy-store/catalog.json"
   readonly property string shippedCatalogPath: Qt.resolvedUrl("assets/catalog.json").toString().replace(/^file:\/\//, "")
@@ -83,7 +87,7 @@ Panel {
     showSettings = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}) }
+    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}) }
   }
   onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
@@ -119,6 +123,7 @@ Panel {
 
   function move(dx, dy) {
     if (showSettings) { if (dx < 0) back(); return }
+    if (showHelp && !entry) { if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy)); return }
     if (showUpdates) {
       if (dx < 0) { back(); return }
       if (updates.length > 0) cursor = Math.max(0, Math.min(updates.length - 1, cursor + dy))
@@ -134,6 +139,7 @@ Panel {
 
   function activate(index) {
     if (showSettings) return
+    if (showHelp && !entry) { if (shown[index]) { cursor = index; action = 0; entry = shown[index] } return }
     if (showUpdates) { launch("updates"); return }
     if (entry) { run(actions[action]); return }
     if (!listing) { openSection(index); return }
@@ -141,7 +147,8 @@ Panel {
   }
 
   // The front page, from anywhere: a click on the Omarchy Store wordmark.
-  function goHome() { filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; group = ""; reset() }
+  function goHome() { showHelp = false; helpQuery = ""; filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; group = ""; reset() }
+  function openHelp() { goHome(); showHelp = true }
 
   // What an entry's page offers: wear it (a theme with colours), open it in the store app, open it on the web.
   readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"])
@@ -160,10 +167,13 @@ Panel {
   }
 
   function openUpdates() { filterInput.text = ""; entry = null; reset(); showSettings = false; showUpdates = true }
-  function openSettings() { filterInput.text = ""; entry = null; reset(); showUpdates = false; showSettings = true }
+  function openSettings() { goHome(); showSettings = true }
 
   function back() {
     if (showSettings) showSettings = false
+    else if (showHelp && entry) entry = null
+    else if (showHelp && helpQuery !== "") filterInput.text = ""
+    else if (showHelp) showHelp = false
     else if (showUpdates) { showUpdates = false; cursor = 0 }
     else if (entry) entry = null
     else if (query !== "") filterInput.text = ""
@@ -248,6 +258,17 @@ Panel {
     active: root.opened
     sourceComponent: Component {
       FileView {
+        path: Qt.resolvedUrl("assets/previews/index.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: root.previews = Model.parseIconIndex(text())
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened
+    sourceComponent: Component {
+      FileView {
         path: Qt.resolvedUrl("assets/plugins.json").toString().replace(/^file:\/\//, "")
         printErrors: false
         onLoaded: { root.pluginList = Model.parsePlugins(text()); root.assemble() }
@@ -312,8 +333,8 @@ Panel {
         else if (event.key === Qt.Key_Up) { root.move(0, -1); event.accepted = true }
         else if (event.key === Qt.Key_PageDown) { root.move(0, 5); event.accepted = true }
         else if (event.key === Qt.Key_PageUp) { root.move(0, -5); event.accepted = true }
-        else if (event.key === Qt.Key_Left && root.query === "") { root.move(-1, 0); event.accepted = true }
-        else if (event.key === Qt.Key_Right && root.query === "") { root.move(1, 0); event.accepted = true }
+        else if (event.key === Qt.Key_Left && root.query === "" && root.helpQuery === "") { root.move(-1, 0); event.accepted = true }
+        else if (event.key === Qt.Key_Right && root.query === "" && root.helpQuery === "") { root.move(1, 0); event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { root.activate(root.cursor); event.accepted = true }
       }
 
@@ -447,6 +468,39 @@ Panel {
               }
             }
 
+            // The Store Helper
+            Item {
+              width: Style.space(26)
+              height: Style.space(24)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.glass ? height / 2 : root.radius
+                color: root.showHelp ? root.glow(0.22) : root.tint(helpArea.containsMouse ? 0.12 : 0.05)
+                border.width: 1
+                border.color: root.showHelp ? root.glow(0.7) : root.tint(0.14)
+              }
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "?"
+                color: root.showHelp ? root.accent : root.fg
+                opacity: root.showHelp ? 1 : 0.7
+                font.family: root.family
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+
+              MouseArea {
+                id: helpArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: { if (root.showHelp) root.goHome(); else root.openHelp() }
+              }
+            }
+
             // Settings: language and version
             Item {
               width: Style.space(26)
@@ -527,7 +581,7 @@ Panel {
             color: root.fg
             font.family: root.family
             font.pixelSize: Style.font.body
-            onTextChanged: root.query = text
+            onTextChanged: { if (root.showHelp) { root.helpQuery = text; root.cursor = 0; root.entry = null } else root.query = text }
           }
 
           Text {
@@ -535,7 +589,7 @@ Panel {
             verticalAlignment: Text.AlignVCenter
             visible: filterInput.text === "" && !filterInput.preeditText
             textFormat: Text.PlainText
-            text: root.tr("search")
+            text: root.showHelp ? root.tr("ask") : root.tr("search")
             elide: Text.ElideRight
             color: root.fg
             opacity: 0.5
@@ -608,7 +662,7 @@ Panel {
 
         // Inside a category or an entry's page: where you are, and the way back
         Item {
-          visible: root.showSettings || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
+          visible: root.showHelp || root.showSettings || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
           width: parent.width
           height: backButton.implicitHeight
 
@@ -616,7 +670,8 @@ Panel {
             id: backButton
             anchors.left: parent.left
             iconText: "\u{F004D}"
-            text: root.showSettings ? (root.glass ? root.tr("settings") : "~/store/settings")
+            text: root.showHelp ? (root.glass ? root.tr("helper") : "~/store/helper")
+                : root.showSettings ? (root.glass ? root.tr("settings") : "~/store/settings")
                 : root.showUpdates ? (root.glass ? root.tr("updates") : "~/store/updates")
                 : root.glass ? (root.query !== "" ? root.tr("searchTitle") : root.section !== "" ? root.sectionTitle : root.tr("plugins"))
                              : (root.query !== "" ? "~/store" : root.section !== "" ? "~/store/" + root.section.replace("plugin:", "plugins/") : "~/store/plugins")
@@ -628,7 +683,7 @@ Panel {
           }
 
           Text {
-            visible: root.entry === null && !root.showSettings
+            visible: root.entry === null && !root.showSettings && !root.showHelp
             anchors.right: parent.right
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
@@ -1075,6 +1130,84 @@ Panel {
           }
         }
 
+        // The Store Helper: a fixed answer, things to ask, and (in the list below) the entries that fit
+        Column {
+          visible: root.showHelp && !root.entry
+          width: parent.width
+          spacing: Style.space(10)
+
+          Item {
+            width: parent.width
+            height: helpText.implicitHeight + Style.space(22)
+
+            Rectangle {
+              anchors.fill: parent
+              radius: root.radius
+              color: root.glow(0.12)
+              border.width: 1
+              border.color: root.glow(0.35)
+            }
+
+            Text {
+              id: helpText
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.margins: Style.space(12)
+              textFormat: Text.PlainText
+              text: root.help ? root.help.text : ""
+              wrapMode: Text.WordWrap
+              lineHeight: 1.15
+              color: root.fg
+              font.family: root.family
+              font.pixelSize: Style.font.body
+            }
+          }
+
+          Flow {
+            visible: root.helpQuery === ""
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showHelp && root.helpQuery === "" ? Model.HELP_CHIPS : []
+
+              Item {
+                id: chip
+                required property string modelData
+                width: chipText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: root.tint(chipArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: root.tint(0.14)
+                }
+
+                Text {
+                  id: chipText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: chip.modelData
+                  color: root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
+                }
+
+                MouseArea {
+                  id: chipArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: filterInput.text = chip.modelData
+                }
+              }
+            }
+          }
+        }
+
         // Updates waiting: every package with its old and new version, then the way into the store's Updates page
         Text {
           visible: root.showUpdates && root.count === 0
@@ -1206,7 +1339,7 @@ Panel {
         // Apps and themes: a click opens the entry's page, here in the mini store
         ListView {
           id: list
-          visible: root.listing && !root.entry && !root.showUpdates && root.shown.length > 0
+          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
           property real rowHeight: Style.space(44)
@@ -1215,7 +1348,7 @@ Panel {
           clip: true
           boundsBehavior: Flickable.StopAtBounds
           interactive: contentHeight > height
-          model: root.listing ? root.shown : []
+          model: root.listing || root.showHelp ? root.shown : []
           currentIndex: root.cursor
           onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain)
 
@@ -1253,7 +1386,7 @@ Panel {
             Item {
               id: rowLogo
               readonly property var of: row.modelData
-              readonly property string file: Model.iconFile(root.icons, of)
+              readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)
               readonly property bool themed: of !== null && of.colors.length > 1
               width: Style.space(30)
               height: Style.space(30)
@@ -1289,7 +1422,9 @@ Panel {
                 sourceComponent: Component {
                   Image {
                     source: Qt.resolvedUrl(rowLogo.file)
-                    sourceSize: Qt.size(64, 64)
+                    sourceSize.height: 64
+                    fillMode: Image.PreserveAspectCrop
+                    clip: true
                     smooth: true
                     mipmap: true
                     asynchronous: true
@@ -1330,7 +1465,7 @@ Panel {
                   anchors.right: parent.right
                   anchors.baseline: rowName.baseline
                   textFormat: Text.PlainText
-                  text: root.query === "" ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
+                  text: root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
                   color: root.fg
                   opacity: 0.6
                   font.family: root.family
@@ -1403,7 +1538,7 @@ Panel {
               Item {
                 id: pageLogo
                 readonly property var of: root.entry
-                readonly property string file: Model.iconFile(root.icons, of)
+                readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)
                 readonly property bool themed: of !== null && of.colors.length > 1
                 width: Style.space(48)
                 height: Style.space(48)
@@ -1438,7 +1573,9 @@ Panel {
                   sourceComponent: Component {
                     Image {
                       source: Qt.resolvedUrl(pageLogo.file)
-                      sourceSize: Qt.size(64, 64)
+                      sourceSize.height: 96
+                      fillMode: Image.PreserveAspectCrop
+                      clip: true
                       smooth: true
                       mipmap: true
                       asynchronous: true
@@ -1474,6 +1611,26 @@ Panel {
                   color: root.accent
                   font.family: root.family
                   font.pixelSize: Style.font.bodySmall
+                }
+              }
+            }
+
+            // A theme's preview picture, from the copies shipped with this plugin
+            Loader {
+              id: pagePreview
+              readonly property string file: Model.previewFile(root.previews, root.entry)
+              active: file !== ""
+              visible: active
+              width: parent.width
+              height: active ? Math.round(width * 248 / 440) : 0
+              sourceComponent: Component {
+                Image {
+                  source: Qt.resolvedUrl(pagePreview.file)
+                  sourceSize.width: 440
+                  fillMode: Image.PreserveAspectCrop
+                  clip: true
+                  smooth: true
+                  asynchronous: true
                 }
               }
             }

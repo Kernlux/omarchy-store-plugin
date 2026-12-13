@@ -9,6 +9,8 @@
   (https://plugins.omarchy.org/): names, short descriptions, authors, licences and versions of third-party plugins,
   each under its own licence.
 - `assets/translations/` holds the Omarchy Store's translations of category names and app texts.
+- `assets/previews/` holds small preview pictures of third-party themes as shown in the Omarchy Store. Each picture
+  and theme belongs to its author and is used only to show what the theme looks like. Not covered by the MIT licence.
 - `assets/icons/` holds 64 px copies of third-party app icons as shown in the Omarchy Store. Each icon and name is
   the property of its project and is used only to identify that app. They are not covered by the MIT licence.
 

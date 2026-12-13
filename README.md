@@ -30,6 +30,9 @@ A mini Omarchy Store under a bar button.
 - **Settings (gear button):** the language, and which version of the plugin you have.
 - **The store's looks:** Glass in three shades (Glass, Dark, White), or Terminal. Terminal wears your own Omarchy theme,
   or any theme in the store: open a theme and click "Wear this theme". The shell remembers it.
+- **Theme previews:** every theme shows a picture of the desktop it gives you, in the list and on its page.
+- **Store Helper (the ? button):** answers common questions (installing, updates, looks, safety) from fixed text and
+  finds apps, themes and plugins from plain words like "a password manager". No AI and no network; English only.
 - **More and Community:** under the gear button, the store's own pages (submit an app, developers, contact, legal,
   about) and its community channels (Discord, YouTube, TikTok, X, Telegram). A click opens them in your browser.
 - Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
@@ -82,6 +85,7 @@ Removing the plugin leaves nothing behind: it writes no files of its own.
   `assets/catalog.json` shipped with this plugin. The plugin never downloads a catalog.
 - The plugin list `assets/plugins.json` and, for a non-English shell, `assets/translations/<language>.json`, both
   shipped with this plugin.
+- Theme preview pictures from `assets/previews/`, copies shipped with this plugin (440 px JPEGs, about 8.5 MB).
 - App icons from `assets/icons/`, copies shipped with this plugin (64 px PNGs, about 3.5 MB). Nothing is fetched:
   an app without a shipped icon shows its first letter.
 - The output of `pacman -Qu`, to count pending updates.
@@ -119,6 +123,7 @@ omarchy plugin validate .
 node tests/selfcheck.js
 node tools/snapshot-catalog.js   # maintainers: refresh the shipped catalog copy
 python3 tools/snapshot-icons.py <store site checkout>   # maintainers: refresh the shipped app icons
+python3 tools/snapshot-previews.py <store site dist folder>   # maintainers: refresh the shipped theme previews
 node tools/snapshot-extras.js <store site dist folder>   # maintainers: refresh the plugin list and translations
 ```
 

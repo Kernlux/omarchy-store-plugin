@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.2.1"
+var VERSION = "1.3.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -447,3 +447,74 @@ function systemLanguage(fileText, envLang) {
 
 // A count as text. Plain digits: the same on every Omarchy version.
 function num(n) { return typeof n === "number" && isFinite(n) ? String(Math.max(0, Math.floor(n))) : "0" }
+
+// File name of a theme's shipped preview picture, or "" when there is none. Same checks as iconFile.
+function previewFile(previews, entry) {
+  if (!previews || !entry || entry.kind !== "theme" || typeof entry.id !== "string" || !ID_RE.test(entry.id) || previews["i:" + entry.id] !== true) return ""
+  return "assets/previews/" + entry.id + ".jpg"
+}
+
+// ---- The Store Helper: answers common questions from fixed text and the local catalog. No AI, no network. ----
+// (English, like the helper on omarchystore.com.)
+var STOP = { a: 1, an: 1, the: 1, i: 1, me: 1, my: 1, to: 1, "for": 1, of: 1, is: 1, are: 1, there: 1, some: 1, something: 1, like: 1, need: 1, want: 1, find: 1, show: 1, good: 1,
+  best: 1, app: 1, apps: 1, "do": 1, how: 1, can: 1, install: 1, installing: 1, theme: 1, themes: 1, plugin: 1, plugins: 1, widget: 1, widgets: 1, command: 1, download: 1, omarchy: 1, get: 1, with: 1, on: 1, "in": 1, and: 1, or: 1, it: 1, that: 1, what: 1, which: 1, please: 1, any: 1, have: 1, you: 1, "this": 1 }
+var ALT = { photoshop: "gimp krita", illustrator: "inkscape", premiere: "kdenlive", "final cut": "kdenlive", word: "libreoffice onlyoffice", excel: "libreoffice",
+  office: "libreoffice onlyoffice", chrome: "chromium brave", notion: "anytype obsidian", evernote: "obsidian joplin", "file manager": "yazi nautilus thunar",
+  password: "keepassxc bitwarden", torrent: "qbittorrent", "remote desktop": "rustdesk", "screen record": "obs", screenshot: "flameshot", pdf: "zathura okular",
+  llm: "ollama", windows: "bottles lutris", mail: "thunderbird", email: "thunderbird", chat: "telegram signal", browser: "firefox brave chromium" }
+var HELP_CHIPS = ["How do I install an app?", "Is this safe?", "How do I change the look?", "How do updates work?", "Something like Photoshop", "A password manager"]
+
+function helpWords(q) {
+  var out = [], parts = clean(q, 120).toLowerCase().split(/[^a-z0-9+#.-]+/)
+  for (var i = 0; i < parts.length && out.length < 8; i++) if (parts[i].length > 1 && !STOP.hasOwnProperty(parts[i])) out.push(parts[i])
+  return out
+}
+
+// The few entries that fit the words best: a name match counts most. kind "" = everything.
+function helpFind(items, words, kind, max) {
+  if (!Array.isArray(items) || words.length === 0) return []
+  var hits = []
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i], s = 0
+    if (kind !== "" && it.kind !== kind) continue
+    for (var w = 0; w < words.length; w++) {
+      // every word that fits counts for much, so "video editor" prefers entries about both words
+      if (it.nameLow === words[w]) s += 22
+      else if (it.nameLow.indexOf(words[w]) !== -1) s += 13
+      else if (it.low.indexOf(words[w]) !== -1) s += 10
+    }
+    if (s > 0) hits.push([s + (it.kind === "app" ? 4 : 0), i])   // apps first when it is close
+  }
+  hits.sort(function(a, b) { return b[0] - a[0] || a[1] - b[1] })
+  var out = []
+  for (var k = 0; k < hits.length && k < max; k++) out.push(items[hits[k][1]])
+  return out
+}
+
+var HELP = [
+  [/^(hi|hello|hey|yo|help)\b/, "", "Hi! I'm the Store Helper. Ask for an app (\"a password manager\", \"something like Photoshop\"), a theme or a plugin, or ask how installing, updates, looks or safety work. I answer from this computer; nothing you type leaves it."],
+  [/\b(safe|secure|security|malware|trust|virus|hook|sudo|privacy|track)/, "", "This widget never goes online, never asks for your password and installs nothing. It only reads files already on this computer. It opens the Omarchy Store app or your browser when you click a button. Apps in the store come from their developers' own public sources (Arch repos, the AUR, GitHub)."],
+  [/\b(updates?|upgrade|outdated)\b/, "", "When updates are waiting, a banner shows on the front page with the number. Click it to see every package with its old and new version, then \"Open Updates in Omarchy Store\" to install them there. The number is as fresh as the last time your system or the store app checked."],
+  [/\b(glass|terminal|dark|white|light|looks?|mode|appearance)\b/, "", "Two looks: Glass and Terminal, switched with the two buttons at the top. Glass comes in Glass, Dark and White (gear button, under Look). Terminal wears your Omarchy theme, or any theme in the store: open a theme and press \"Wear this theme\"."],
+  [/\b(themes?|skins?|wear|colou?rs?|wallpapers?)\b/, "theme", "Open Themes on the front page to see every theme with a preview. \"Wear this theme\" puts its colours on this mini store. To put a theme on your desktop, open it in the store and follow its install line (omarchy-theme-install)."],
+  [/\b(plugins?|widgets?|bar)\b/, "plugin", "Plugins add widgets and tools to the Omarchy bar and shell. Open Plugins on the front page and pick a category. Each one says if the Omarchy Plugin Marketplace has verified it. Plugins run with your own rights, so read the code of unverified ones first."],
+  [/\b(install|download|command|set ?up|how (do|can) i get)\b/, "app", "Open the app's page here, then \"Open Omarchy Store app\" or \"Open on the web\". The store shows the install button and the exact command. Your own package manager does the install and asks you for the password; this widget installs nothing itself."],
+  [/\b(languages?|english|spanish|french|german|italian|greek|russian|chinese|japanese|translat)/, "", "Press the gear button and pick a language. \"Same as system\" follows your Omarchy language. App descriptions and category names are translated; theme and plugin descriptions and this helper are in English."],
+  [/\b(shortcuts?|keyboard|keys?|hotkeys?)\b/, "", "Type to search. Arrow keys move, Enter opens, Left or Escape goes back, Escape again closes. Tab moves to the next bar panel. Click the Omarchy Store wordmark to return to the front page."],
+  [/\b(desktop app|store app|one.?click|get the app)\b/, "", "The Omarchy Store desktop app is the full store with install and update buttons. Get it from omarchystore.com (Desktop app). When it is installed, the buttons here open it; without it they open the website."],
+  [/\b(remove|take ?down|delist|developers?|claim|submit|my app|missing)\b/, "", "Developers own their listings. Press the gear button: under More, \"Submit an App\" adds one and \"Developers: Claim or Remove\" explains how to claim or remove a listing."],
+  [/\b(contact|report|bug|problem|broken|support|feedback|suggest)/, "", "Press the gear button: under More, \"Contact · Report · Suggest\" opens the store's contact page. Under Community you can reach us on Discord, Telegram, X, YouTube and TikTok."],
+  [/\b(version|about|who (is|are|made|runs?)|what is (this|the store|omarchy store)|free|cost|price|paid)\b/, "", "Omarchy Store is an independent community project by Kernlux Development Labs, not affiliated with Omarchy or 37signals. It lists apps, themes and plugins for Omarchy Linux. Everything is free. This is version " + VERSION + " of the bar plugin."]
+]
+
+// -> { text, items }: a fixed answer for a known kind of question, plus the catalog entries that fit the words.
+function helperAnswer(q, items) {
+  var text = clean(q, 120).toLowerCase()
+  if (text === "") return { text: HELP[0][2], items: [] }
+  for (var k in ALT) if (ALT.hasOwnProperty(k) && (" " + text.replace(/[^a-z0-9]+/g, " ") + " ").indexOf(" " + k + " ") !== -1) text += " " + ALT[k]
+  var words = helpWords(text)
+  for (var i = 0; i < HELP.length; i++) if (HELP[i][0].test(text)) return { text: HELP[i][2], items: HELP[i][1] === "" ? [] : helpFind(items, words, HELP[i][1], 4) }
+  var hits = helpFind(items, words, "", 5)
+  if (hits.length > 0) return { text: "Here is what fits. Open one for details.", items: hits }
+  return { text: "I couldn't find that in the catalog. Try other words, or browse the categories on the front page. If an app is missing, developers can submit it (gear button, under More).", items: [] }
+}
