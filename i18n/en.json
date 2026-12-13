@@ -47,5 +47,19 @@
   "helper": "Store Helper",
   "ask": "Ask the Store Helper…",
   "wearTerminal": "Wear in Terminal look",
-  "newApps": "New Apps"
+  "newApps": "New Apps",
+  "source": "Source",
+  "package": "Package",
+  "size": "Size",
+  "updated": "Updated",
+  "srcArch": "Arch Linux official repository (%1)",
+  "srcRepo": "Package repository: %1",
+  "srcAur": "AUR (Arch User Repository)",
+  "srcOmarchy": "Omarchy's own installer",
+  "safeArch": "Built and signed by Arch Linux packagers.",
+  "safeAur": "A community build script, built on your computer. Read it before you install.",
+  "safeOmarchy": "Installed with Omarchy's own install command.",
+  "safeNote": "These are source facts. The store runs its live safety check before every install.",
+  "anyDay": "Any day",
+  "allCats": "All categories"
 }

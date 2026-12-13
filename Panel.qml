@@ -29,6 +29,29 @@ Panel {
   property string section: ""               // the open category; empty on the front page
   property string sectionTitle: ""
   property var sectionList: []
+  // New Apps: the whole list, and what it is narrowed to ("" = all)
+  property var freshAll: []
+  property string freshCat: ""
+  property string freshDay: ""
+  property string freshCatName: ""
+  property string freshMenu: ""             // which drop-down is open: "cat", "day" or ""
+  // Lives here, not in the clicked row: choosing closes the drop-down, which destroys that row.
+  function pickChoice(isCat, value, name) {
+    if (isCat) { freshCatName = name; pickFresh(value, freshDay) } else pickFresh(freshCat, value)
+    freshMenu = ""
+  }
+  readonly property bool freshView: section === "new" && query === "" && !entry && !showHelp && !showUpdates && !showSettings
+  function pickFresh(cat, day) {
+    if (cat !== freshCat && day !== "" && Model.freshFilter(freshAll, cat, day).length === 0) day = ""   // that day has nothing in the new category
+    freshCat = cat; freshDay = day
+    sectionList = Model.freshFilter(freshAll, cat, day)
+    cursor = 0
+  }
+  // "13 Dec" in the chosen language
+  function dayLabel(day) {
+    var d = Model.dayParts(day)
+    return d ? new Date(d.year, d.month - 1, d.day).toLocaleDateString(Qt.locale(hostWidget ? hostWidget.language : "en"), "d MMM") : ""
+  }
   property int cursor: 0
   property var entry: null                  // the app or theme whose page is open
   property int action: 0                    // the highlighted button on that page
@@ -66,6 +89,7 @@ Panel {
   readonly property color fg: pal ? pal.fg : root.barForeground
   readonly property color accent: pal ? pal.accent : Commons.Color.accent
   readonly property color accentInk: pal ? pal.ink : Model.ink(String(Commons.Color.accent))
+  readonly property bool frosted: glass && Commons.Color.popups.background.a < 0.99
   readonly property color surface: pal ? pal.bg1 : Commons.Color.popups.background
   readonly property bool light: pal ? pal.light : false
   readonly property string iconFamily: root.bar ? root.bar.fontFamily : Style.font.family
@@ -77,7 +101,7 @@ Panel {
   function open() { root.controller.show() }
   function close() { root.controller.hide() }
 
-  function reset() { section = ""; sectionTitle = ""; sectionList = []; cursor = 0 }
+  function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; cursor = 0 }
 
   onOpenedChanged: {
     filterInput.text = ""
@@ -110,6 +134,7 @@ Panel {
     if (!s) return
     if (s.id === "plugins") { group = "plugins"; cursor = 0; return }
     sectionList = Model.sectionItems(catalog, s.id)
+    freshAll = s.id === "new" ? sectionList : []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""
     sectionTitle = sectionName(s)
     section = s.id
     cursor = 0
@@ -170,7 +195,8 @@ Panel {
   function openSettings() { goHome(); showSettings = true }
 
   function back() {
-    if (showSettings) showSettings = false
+    if (freshView && freshMenu !== "") freshMenu = ""
+    else if (showSettings) showSettings = false
     else if (showHelp && entry) entry = null
     else if (showHelp && helpQuery !== "") filterInput.text = ""
     else if (showHelp) showHelp = false
@@ -215,6 +241,23 @@ Panel {
     var kind = entry.kind, id = entry.id
     root.close()
     hostWidget.openPage(kind, id)
+  }
+
+  // An app's information rows: where it comes from, its package, size and last update.
+  function info(e) {
+    var out = []
+    if (!e || e.kind !== "app") return out
+    var src = e.method === "aur" ? root.tr("srcAur") : e.method === "omarchy" ? root.tr("srcOmarchy") : e.method === "pacman" ? (Model.official(e) ? root.tr("srcArch").arg(e.repo) : root.tr("srcRepo").arg(e.repo !== "" ? e.repo : "pacman")) : ""
+    if (src !== "") out.push([root.tr("source"), src])
+    if (e.pkg !== "") out.push([root.tr("package"), e.pkg])
+    if (e.size !== "") out.push([root.tr("size"), e.size])
+    if (e.updated !== "") out.push([root.tr("updated"), e.updated])
+    return out
+  }
+  // One plain sentence on what that source means for trust. Facts from the catalog, not the store's live check.
+  function trust(e) {
+    if (!e || e.kind !== "app") return ""
+    return e.method === "aur" ? root.tr("safeAur") : e.method === "omarchy" ? root.tr("safeOmarchy") : Model.official(e) ? root.tr("safeArch") : ""
   }
 
   function facts(e) {
@@ -351,10 +394,37 @@ Panel {
         visible: root.pal !== null
         anchors.fill: parent
         anchors.margins: -panel.padding
+        // Glass over a see-through shell popup (Omarchy's Glassy setting): let the blurred desktop show through.
+        opacity: root.frosted ? 0.45 : 1
         gradient: Gradient {
           GradientStop { position: 0; color: root.pal ? root.pal.bg0 : "transparent" }
           GradientStop { position: 0.45; color: root.pal ? root.pal.bg1 : "transparent" }
           GradientStop { position: 1; color: root.pal ? root.pal.bg2 : "transparent" }
+        }
+      }
+
+      // Glass: a glow of the store's blue from one side, and light falling on the top edge
+      Rectangle {
+        visible: root.glass && root.pal !== null
+        anchors.fill: parent
+        anchors.margins: -panel.padding
+        gradient: Gradient {
+          orientation: Gradient.Horizontal
+          GradientStop { position: 0; color: "transparent" }
+          GradientStop { position: 1; color: root.glow(root.light ? 0.10 : 0.16) }
+        }
+      }
+
+      Rectangle {
+        visible: root.glass && root.pal !== null && !root.light
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: -panel.padding
+        height: Style.space(150)
+        gradient: Gradient {
+          GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.13) }
+          GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
         }
       }
 
@@ -1344,10 +1414,136 @@ Panel {
           }
         }
 
+        // New Apps: two drop-downs, category and day added. An open one lists its choices in place of the apps.
+        Row {
+          visible: root.freshView
+          width: parent.width
+          spacing: Style.space(8)
+
+          Repeater {
+            model: root.freshView ? ["cat", "day"] : []
+
+            Item {
+              id: drop
+              required property string modelData
+              readonly property bool open: root.freshMenu === modelData
+              readonly property bool narrowed: modelData === "cat" ? root.freshCat !== "" : root.freshDay !== ""
+              width: (parent.width - Style.space(8)) / 2
+              height: Style.space(30)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.glass ? Style.space(9) : root.radius
+                color: drop.open || drop.narrowed ? root.glow(0.18) : root.tint(dropArea.containsMouse ? 0.14 : 0.06)
+                border.width: 1
+                border.color: drop.open || drop.narrowed ? root.glow(0.6) : root.tint(0.14)
+              }
+
+              Text {
+                anchors.left: parent.left
+                anchors.right: dropArrow.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.space(10)
+                anchors.rightMargin: Style.space(6)
+                textFormat: Text.PlainText
+                text: drop.modelData === "cat" ? (root.freshCat === "" ? root.tr("allCats") : root.freshCatName) : (root.freshDay === "" ? root.tr("anyDay") : root.dayLabel(root.freshDay))
+                elide: Text.ElideRight
+                color: drop.narrowed ? root.accent : root.fg
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              Text {
+                id: dropArrow
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: Style.space(10)
+                textFormat: Text.PlainText
+                text: drop.open ? "\u25B4" : "\u25BE"
+                color: root.fg
+                opacity: 0.7
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              MouseArea {
+                id: dropArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.freshMenu = drop.open ? "" : drop.modelData
+              }
+            }
+          }
+        }
+
+        ListView {
+          id: dropList
+          visible: root.freshView && root.freshMenu !== ""
+          width: parent.width
+          readonly property real rowHeight: Style.space(30)
+          height: Math.min(contentHeight, rowHeight * 9)
+          clip: true
+          boundsBehavior: Flickable.StopAtBounds
+          interactive: contentHeight > height
+          model: !visible ? [] : root.freshMenu === "cat" ? [{ id: "", name: "", count: root.freshAll.length }].concat(Model.freshCats(root.freshAll))
+                                                       : [{ day: "", count: Model.freshFilter(root.freshAll, root.freshCat, "").length }].concat(Model.freshDays(root.freshAll, root.freshCat))
+
+          delegate: Item {
+            id: choice
+            required property var modelData
+            readonly property bool cat: root.freshMenu === "cat"
+            readonly property bool on: cat ? modelData.id === root.freshCat : modelData.day === root.freshDay
+            width: dropList.width
+            height: dropList.rowHeight
+
+            Rectangle {
+              anchors.fill: parent
+              radius: root.radius
+              color: choice.on ? root.glow(0.18) : root.tint(choiceArea.containsMouse ? 0.12 : 0)
+            }
+
+            Text {
+              anchors.left: parent.left
+              anchors.right: choiceCount.left
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.leftMargin: Style.space(10)
+              anchors.rightMargin: Style.space(8)
+              textFormat: Text.PlainText
+              text: choice.cat ? (choice.modelData.id === "" ? root.tr("allCats") : choice.modelData.name) : (choice.modelData.day === "" ? root.tr("anyDay") : root.dayLabel(choice.modelData.day))
+              elide: Text.ElideRight
+              color: choice.on ? root.accent : root.fg
+              font.family: root.family
+              font.pixelSize: Style.font.body
+            }
+
+            Text {
+              id: choiceCount
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              anchors.rightMargin: Style.space(10)
+              textFormat: Text.PlainText
+              text: Model.num(choice.modelData.count)
+              color: root.fg
+              opacity: 0.6
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            MouseArea {
+              id: choiceArea
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.pickChoice(choice.cat, choice.cat ? choice.modelData.id : choice.modelData.day, choice.cat ? choice.modelData.name : "")
+            }
+          }
+        }
+
         // Apps and themes: a click opens the entry's page, here in the mini store
         ListView {
           id: list
-          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0
+          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "")
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
           property real rowHeight: Style.space(44)
@@ -1473,7 +1669,7 @@ Panel {
                   anchors.right: parent.right
                   anchors.baseline: rowName.baseline
                   textFormat: Text.PlainText
-                  text: root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
+                  text: root.freshView ? root.dayLabel(row.modelData.added) : root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
                   color: root.fg
                   opacity: 0.6
                   font.family: root.family
@@ -1669,13 +1865,90 @@ Panel {
               textFormat: Text.PlainText
               text: root.entry ? (root.entry.about !== "" ? root.entry.about : root.entry.summary) : ""
               wrapMode: Text.WordWrap
-              maximumLineCount: 9
+              maximumLineCount: 12
               elide: Text.ElideRight
               lineHeight: 1.15
               color: root.fg
               opacity: 0.85
               font.family: root.family
               font.pixelSize: Style.font.body
+            }
+
+            // Information: source, package, size, last update
+            Column {
+              id: infoBlock
+              readonly property var rows: root.info(root.entry)
+              visible: rows.length > 0
+              width: parent.width
+              spacing: Style.space(3)
+
+              Repeater {
+                model: infoBlock.rows
+
+                Item {
+                  id: infoRow
+                  required property var modelData
+                  width: infoBlock.width
+                  height: infoValue.implicitHeight
+
+                  Text {
+                    id: infoKey
+                    width: Style.space(96)
+                    textFormat: Text.PlainText
+                    text: infoRow.modelData[0]
+                    elide: Text.ElideRight
+                    color: root.fg
+                    opacity: 0.55
+                    font.family: root.family
+                    font.pixelSize: Style.font.bodySmall
+                  }
+
+                  Text {
+                    id: infoValue
+                    anchors.left: infoKey.right
+                    anchors.right: parent.right
+                    textFormat: Text.PlainText
+                    text: infoRow.modelData[1]
+                    wrapMode: Text.WordWrap
+                    color: root.fg
+                    font.family: root.family
+                    font.pixelSize: Style.font.bodySmall
+                  }
+                }
+              }
+            }
+
+            // Where it comes from, in one sentence, and what that is not
+            Item {
+              id: trustBlock
+              readonly property string line: root.trust(root.entry)
+              visible: line !== ""
+              width: parent.width
+              height: visible ? trustText.implicitHeight + Style.space(16) : 0
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.radius
+                color: root.tint(0.05)
+                border.width: 1
+                border.color: root.tint(0.12)
+              }
+
+              Text {
+                id: trustText
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: Style.space(10)
+                textFormat: Text.PlainText
+                text: trustBlock.line + " " + root.tr("safeNote")
+                wrapMode: Text.WordWrap
+                lineHeight: 1.1
+                color: root.fg
+                opacity: 0.8
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
             }
 
             Rectangle {

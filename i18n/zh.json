@@ -46,5 +46,19 @@
   "helper": "商店助手",
   "ask": "向商店助手提问…",
   "wearTerminal": "在 Terminal 外观中使用",
-  "newApps": "新应用"
+  "newApps": "新应用",
+  "source": "来源",
+  "package": "软件包",
+  "size": "大小",
+  "updated": "更新时间",
+  "srcArch": "Arch Linux 官方仓库（%1）",
+  "srcRepo": "软件包仓库：%1",
+  "srcAur": "AUR（Arch 用户仓库）",
+  "srcOmarchy": "Omarchy 自带安装程序",
+  "safeArch": "由 Arch Linux 打包者构建并签名。",
+  "safeAur": "社区构建脚本，在你的电脑上构建。安装前请先阅读。",
+  "safeOmarchy": "通过 Omarchy 自带的安装命令安装。",
+  "safeNote": "以上是来源信息。商店会在每次安装前进行实时安全检查。",
+  "anyDay": "任意日期",
+  "allCats": "全部分类"
 }

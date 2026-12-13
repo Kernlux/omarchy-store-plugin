@@ -47,5 +47,19 @@
   "helper": "Assistant de la boutique",
   "ask": "Demandez à l’assistant…",
   "wearTerminal": "Porter dans le style Terminal",
-  "newApps": "Nouveautés"
+  "newApps": "Nouveautés",
+  "source": "Source",
+  "package": "Paquet",
+  "size": "Taille",
+  "updated": "Mis à jour",
+  "srcArch": "Dépôt officiel d’Arch Linux (%1)",
+  "srcRepo": "Dépôt de paquets : %1",
+  "srcAur": "AUR (Arch User Repository)",
+  "srcOmarchy": "Installateur d’Omarchy",
+  "safeArch": "Compilé et signé par les empaqueteurs d’Arch Linux.",
+  "safeAur": "Un script de compilation communautaire, compilé sur votre ordinateur. Lisez-le avant d’installer.",
+  "safeOmarchy": "Installé avec la commande d’installation d’Omarchy.",
+  "safeNote": "Ce sont des faits sur la source. La boutique fait son contrôle de sécurité en direct avant chaque installation.",
+  "anyDay": "Tous les jours",
+  "allCats": "Toutes les catégories"
 }

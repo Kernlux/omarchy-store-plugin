@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.4.0"
+var VERSION = "1.5.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -74,17 +74,38 @@ function version(o) {
   return /^[0-9A-Za-z][0-9A-Za-z._+~-]{0,23}$/.test(v) ? v : ""
 }
 
+// Where an app comes from and how big it is, from the catalog's package facts. Every value is checked; "" = unknown.
+var REPO_RE = /^[a-z0-9][a-z0-9-]{0,19}$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+function size(n) {
+  if (typeof n !== "number" || !isFinite(n) || n <= 0 || n > 1e12) return ""
+  return n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + " kB" : n < 1e9 ? (n / 1e6).toFixed(1) + " MB" : (n / 1e9).toFixed(1) + " GB"
+}
+function origin(o) {
+  var i = o.install && typeof o.install === "object" ? o.install : {}, k = o.package && typeof o.package === "object" ? o.package : {}
+  var method = i.method === "pacman" || i.method === "aur" || i.method === "omarchy" ? i.method : ""
+  var day = typeof k.updated === "string" ? k.updated.slice(0, 10) : ""
+  return { method: method, repo: typeof k.repo === "string" && REPO_RE.test(k.repo) ? k.repo : "", pkg: typeof k.name === "string" && PKG_RE.test(k.name) ? k.name : "",
+           size: size(k.size), updated: DATE_RE.test(day) ? day : "" }
+}
+// Is it one of Arch Linux's own repositories (built and signed by Arch packagers)?
+function official(e) { return !!e && e.method === "pacman" && (e.repo === "core" || e.repo === "extra" || e.repo === "multilib") }
+
+// A licence name as people write it: "LicenseRef-proprietary=https://..." is just "proprietary".
+function licence(v) { return clean(clean(v, 200).replace(/^LicenseRef-/i, "").replace(/=.*$/, ""), 40) }
+
 function item(kind, o, tag) {
   if (!o || typeof o !== "object" || typeof o.id !== "string" || !ID_RE.test(o.id)) return null
   var name = clean(o.name, 60)
   if (name === "") return null
-  var about = brief(o.description, 400)
+  var about = brief(o.description, 700)
   var summary = kind === "app" ? clean(o.summary, 160) : about.slice(0, 160)
   var by = clean(kind === "app" ? o.developer : o.author, 60)
   var colors = []
   if (kind === "theme" && Array.isArray(o.palette))
     for (var i = 0; i < o.palette.length && colors.length < 9; i++) if (typeof o.palette[i] === "string" && HEX_RE.test(o.palette[i])) colors.push(o.palette[i])
-  return { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: clean(o.license, 40), version: version(o), colors: colors,
+  var from = kind === "app" ? origin(o) : { method: "", repo: "", pkg: "", size: "", updated: "" }
+  return { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: licence(o.license), version: version(o), colors: colors,
+           added: "", method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
            tag: tag, cat: kind === "theme" ? "themes" : (typeof o.category === "string" ? o.category : ""),
            nameLow: name.toLowerCase(), low: (name + " " + o.id + " " + summary + " " + tag + " " + by).toLowerCase() }
 }
@@ -111,7 +132,7 @@ function parseCatalog(text) {
     seen["a:" + it.id] = true; apps["a:" + it.id] = it; out.items.push(it)
     if (typeof c.added === "string" && DAY_RE.test(c.added) && c.added_bulk !== true && !isNaN(madeAt)) {
       var age = (madeAt - Date.parse(c.added + "T00:00:00Z")) / 86400000
-      if (age >= -1 && age <= 30) fresh.push([c.added, fresh.length, it])
+      if (age >= -1 && age <= 30) { it.added = c.added; fresh.push([c.added, fresh.length, it]) }
     }
   }
   if (Array.isArray(o.themes)) for (i = 0; i < o.themes.length && out.items.length < MAX_ITEMS; i++) {
@@ -528,4 +549,42 @@ function helperAnswer(q, items) {
   var hits = helpFind(items, words, "", 5)
   if (hits.length > 0) return { text: "Here is what fits. Open one for details.", items: hits }
   return { text: "I couldn't find that in the catalog. Try other words, or browse the categories on the front page. If an app is missing, developers can submit it (gear button, under More).", items: [] }
+}
+
+// ---- New Apps: narrow the list by category and by the day an app was added. ----
+// The categories that have new apps, most first: [{ id, name, count }].
+function freshCats(list) {
+  var seen = {}, out = []
+  if (!Array.isArray(list)) return out
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i], k = "c:" + it.cat
+    if (!seen[k]) { seen[k] = { id: it.cat, name: it.tag, count: 0, at: out.length }; out.push(seen[k]) }
+    seen[k].count++
+  }
+  out.sort(function(a, b) { return b.count - a.count || a.at - b.at })
+  return out
+}
+// The days that have new apps, newest first: [{ day: "2026-12-13", count }]. cat "" = every category.
+function freshDays(list, cat) {
+  var seen = {}, out = []
+  if (!Array.isArray(list)) return out
+  for (var i = 0; i < list.length; i++) {
+    var it = list[i], k = "d:" + it.added
+    if ((cat !== "" && it.cat !== cat) || !DATE_RE.test(it.added)) continue
+    if (!seen[k]) { seen[k] = { day: it.added, count: 0 }; out.push(seen[k]) }
+    seen[k].count++
+  }
+  out.sort(function(a, b) { return a.day < b.day ? 1 : a.day > b.day ? -1 : 0 })
+  return out
+}
+function freshFilter(list, cat, day) {
+  var out = []
+  if (!Array.isArray(list)) return out
+  for (var i = 0; i < list.length; i++) if ((cat === "" || list[i].cat === cat) && (day === "" || list[i].added === day)) out.push(list[i])
+  return out
+}
+// "2026-12-13" -> day and month numbers for display, or null.
+function dayParts(day) {
+  var p = typeof day === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(day) : null
+  return p && +p[2] >= 1 && +p[2] <= 12 && +p[3] >= 1 && +p[3] <= 31 ? { year: +p[1], month: +p[2], day: +p[3] } : null
 }

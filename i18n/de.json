@@ -47,5 +47,19 @@
   "helper": "Store-Helfer",
   "ask": "Frag den Store-Helfer…",
   "wearTerminal": "Im Terminal-Look tragen",
-  "newApps": "Neue Apps"
+  "newApps": "Neue Apps",
+  "source": "Quelle",
+  "package": "Paket",
+  "size": "Größe",
+  "updated": "Aktualisiert",
+  "srcArch": "Offizielles Arch-Linux-Repository (%1)",
+  "srcRepo": "Paketquelle: %1",
+  "srcAur": "AUR (Arch User Repository)",
+  "srcOmarchy": "Omarchys eigener Installer",
+  "safeArch": "Von Arch-Linux-Paketbetreuern gebaut und signiert.",
+  "safeAur": "Ein Build-Skript aus der Community, das auf deinem Computer gebaut wird. Lies es vor der Installation.",
+  "safeOmarchy": "Wird mit Omarchys eigenem Installationsbefehl installiert.",
+  "safeNote": "Das sind Angaben zur Quelle. Der Store macht vor jeder Installation seine Live-Sicherheitsprüfung.",
+  "anyDay": "Jeder Tag",
+  "allCats": "Alle Kategorien"
 }

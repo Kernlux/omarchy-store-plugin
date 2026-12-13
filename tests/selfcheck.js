@@ -62,7 +62,7 @@ t("page: description, licence, version and colours are cut and checked", () => {
     { id: "odd", name: "Odd", version: "<img src=x>" }, { id: "tag", name: "Tag", release: "v2.1" }],
     themes: [{ id: "th", name: "Th", palette: ["#0f0d1c", "red", "#4CC2FF", "javascript:x", 7, "#12345", "#abcdef"].concat(Array(20).fill("#111111")) }] }))
   const [a, o, g, th] = r.items
-  same([a.about.length, a.about.slice(0, 8), a.about.slice(-1), a.license.length, a.version], [400, "<b>d</b>", "\u2026", 40, "5.3.0"])
+  same([a.about.length, a.about.slice(0, 8), a.about.slice(-1), a.license.length, a.version], [700, "<b>d</b>", "\u2026", 40, "5.3.0"])
   same([M.brief("one two three four five six", 16), M.brief("short", 16), M.brief(null, 16)], ["one two three\u2026", "short", ""]); same([o.version, g.version], ["", "2.1"])
   assert.strictEqual(th.colors.length, 9); for (const c of th.colors) assert(/^#[0-9a-fA-F]{6}$/.test(c)); same(a.colors, []) })
 t("look: only glass or terminal", () => { same(["terminal", "glass", "", null, undefined, "<b>", 7, {}].map(M.look), ["terminal", "glass", "glass", "glass", "glass", "glass", "glass", "glass"]) })
@@ -208,6 +208,24 @@ t("new apps: the 30 days before the catalog was made, newest first, bulk imports
   same(mk([A("a", "2026-12-10")], "nonsense").fresh, []); same(mk([A("a", "2026-12-10")], "nonsense").sections.map((x) => x.id), ["x"])
   const real = M.assemble(M.parseCatalog(read("assets/catalog.json")), M.parsePlugins(read("assets/plugins.json")), null)
   assert(real.fresh.length > 20 && real.sections[1].id === "new" && real.sections[1].count === real.fresh.length, "shipped new apps: " + real.fresh.length); assert(real.sections.length % 2 === 0, "front page tiles: " + real.sections.length) })
+t("information: source, package, size and date are checked; odd values become unknown", () => {
+  const mk = (extra) => M.parseCatalog(JSON.stringify({ categories: [{ id: "x", name: "X" }], apps: [Object.assign({ id: "a", name: "A", category: "x" }, extra)] })).items[0]
+  const ok = mk({ install: { method: "pacman", packages: ["btop"] }, package: { name: "btop", repo: "extra", size: 1788991, updated: "2026-10-26T07:51:14+00:00" } })
+  same([ok.method, ok.repo, ok.pkg, ok.size, ok.updated, M.official(ok)], ["pacman", "extra", "btop", "1.8 MB", "2026-10-26", true])
+  const bad = mk({ install: { method: "curl | sh", command: "rm -rf ~" }, package: { name: "$(id)", repo: "<b>x</b>", size: "9", updated: "yesterday" } })
+  same([bad.method, bad.repo, bad.pkg, bad.size, bad.updated, M.official(bad)], ["", "", "", "", "", false])
+  same([mk({}).method, mk({ install: "x", package: 7 }).size, M.official(mk({ install: { method: "pacman" }, package: { repo: "omarchy" } })), M.official(mk({ install: { method: "aur" }, package: { repo: "extra" } })), M.official(null)], ["", "", false, false, false])
+  same([0, -1, 999, 1788991, 618434981, 3.2e9, 1e13, NaN, "5"].map(M.size), ["", "", "1 kB", "1.8 MB", "618.4 MB", "3.2 GB", "", "", ""])
+  const real = M.parseCatalog(read("assets/catalog.json")).items.filter((i) => i.kind === "app"); assert(real.filter((i) => i.method !== "").length > real.length * 0.95 && real.filter((i) => i.size !== "").length > 1000)
+  assert(!/command/.test(read("Model.js").match(/function origin[\s\S]*?\n}\n/)[0]), "the catalog's install command is never read") })
+t("new apps: narrowed by category and by day; odd dates never become a day", () => {
+  const L = [{ cat: "x", tag: "X", added: "2026-12-13" }, { cat: "y", tag: "Y", added: "2026-12-13" }, { cat: "y", tag: "Y", added: "2026-12-10" }, { cat: "y", tag: "Y", added: "<b>" }]
+  same(M.freshCats(L).map((c) => c.id + c.name + c.count), ["yY3", "xX1"]); same(M.freshDays(L, "").map((x) => x.day + ":" + x.count), ["2026-12-13:2", "2026-12-10:1"]); same(M.freshDays(L, "x").map((x) => x.day + ":" + x.count), ["2026-12-13:1"])
+  same([M.freshFilter(L, "", "").length, M.freshFilter(L, "y", "").length, M.freshFilter(L, "y", "2026-12-13").length, M.freshFilter(L, "x", "2026-12-10").length, M.freshFilter(null, "", "").length, M.freshCats(null).length, M.freshDays(7, "").length], [4, 3, 1, 0, 0, 0, 0])
+  same([M.dayParts("2026-12-13"), M.dayParts("2026-13-01"), M.dayParts("x"), M.dayParts(null)], [{ year: 2026, month: 12, day: 13 }, null, null, null])
+  const real = M.parseCatalog(read("assets/catalog.json")).fresh; assert(real.every((i) => M.dayParts(i.added)) && M.freshDays(real, "").length > 5 && M.freshCats(real).length > 5)
+  assert(M.parseCatalog(read("assets/catalog.json")).items.filter((i) => i.added !== "").length === real.length) })
+t("licence names are shown plainly", () => same(["MIT", "LicenseRef-proprietary=https://obsidian.md/eula", "LicenseRef-custom", "<b>x</b>", 7, "A".repeat(90)].map(M.licence), ["MIT", "proprietary", "custom", "<b>x</b>", "", "A".repeat(40)]))
 t("no sudo, pkexec, curl, wget, systemctl", () => assert(!/\b(sudo|pkexec|curl|wget|systemctl|checkupdates)\b/.test(code.replace(/`checkupdates`/g, "").replace(/var HELP = \[[\s\S]*?\n\]\n/, ""))))   // the helper's question words are text, not commands
 t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:true})) { const p = path.join(dir, f)
   if (!f.startsWith(".git") && !f.startsWith("screenshots") && fs.statSync(p).isFile() && !/\.(png|jpg|webp)$/.test(f)) assert(!/old ?marquee/i.test(fs.readFileSync(p, "utf8")), f) } })

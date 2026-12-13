@@ -46,5 +46,19 @@
   "helper": "ストアヘルパー",
   "ask": "ストアヘルパーに質問…",
   "wearTerminal": "Terminal ルックで使う",
-  "newApps": "新着アプリ"
+  "newApps": "新着アプリ",
+  "source": "入手元",
+  "package": "パッケージ",
+  "size": "サイズ",
+  "updated": "更新日",
+  "srcArch": "Arch Linux 公式リポジトリ（%1）",
+  "srcRepo": "パッケージリポジトリ：%1",
+  "srcAur": "AUR（Arch User Repository）",
+  "srcOmarchy": "Omarchy 独自のインストーラー",
+  "safeArch": "Arch Linux のパッケージ担当者がビルドし、署名しています。",
+  "safeAur": "コミュニティのビルドスクリプトで、お使いのコンピューター上でビルドされます。インストール前に読んでください。",
+  "safeOmarchy": "Omarchy 独自のインストールコマンドでインストールされます。",
+  "safeNote": "これは入手元の情報です。ストアはインストールのたびにライブの安全チェックを行います。",
+  "anyDay": "すべての日",
+  "allCats": "すべてのカテゴリ"
 }

@@ -12,7 +12,11 @@ By Kernlux Development Labs. An independent community project, not affiliated wi
 A mini Omarchy Store under a bar button.
 
 - **Browse:** every category of the Omarchy Store catalog, with its number of apps; click one to list what is in it.
-- **New Apps:** what was added to the store in the last 30 days, newest first.
+- **New Apps:** what was added to the store in the last 30 days, newest first, with two drop-downs to narrow it by
+  category or by the day it was added.
+- **Information:** an app's page shows where it comes from (Arch Linux repository, AUR or Omarchy's installer), its
+  package name, size and last update, and one sentence on what that source means. These are facts from the catalog,
+  not the store's live safety check.
 - **Plugins:** the Omarchy shell plugins listed in the store, by category, each marked as verified by the Omarchy
   Plugin Marketplace or not.
 - **Search:** one line over all apps, themes and plugins.
