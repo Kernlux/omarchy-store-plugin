@@ -44,6 +44,12 @@ BarWidget {
     if (url !== "") Commons.Util.execArgv(["xdg-open", url])
   }
 
+  // The same page inside the Omarchy Store app (see Model.openInAppScript). The page is passed as arguments.
+  function openInApp(kind, id) {
+    var path = Model.pagePath(kind, id), url = Model.pageUrl(kind, id)
+    if (path !== "" && url !== "") Commons.Util.execArgv(["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url])
+  }
+
   // Glass or Terminal: the one setting this plugin keeps, saved by the shell with the bar layout.
   property string chosenLook: ""
   readonly property string look: Model.look(chosenLook !== "" ? chosenLook : (settings ? settings.look : ""))

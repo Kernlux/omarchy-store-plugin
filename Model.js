@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.1.2"
+var VERSION = "1.1.3"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -180,6 +180,22 @@ function search(items, query, limit) {
 function pageUrl(kind, id) {
   if ((kind !== "app" && kind !== "theme" && kind !== "plugin") || typeof id !== "string" || !ID_RE.test(id)) return ""
   return "https://omarchystore.com/" + kind + "/" + id + "/"
+}
+
+// The same page as a path for the store app: "/app/<id>/". Same checks as pageUrl.
+function pagePath(kind, id) {
+  if ((kind !== "app" && kind !== "theme" && kind !== "plugin") || typeof id !== "string" || !ID_RE.test(id)) return ""
+  return "/" + kind + "/" + id + "/"
+}
+
+// Opens one page inside the Omarchy Store app. Fixed text; the page arrives as arguments ($1 = path for the app,
+// $2 = the same page's web address) and is never read as shell code.
+// - No app installed: the page opens in the browser.
+// - The app knows `--open <path>`: it shows that page in its window and brings the window forward.
+// - An older app answers "unknown option" (exit 2): the store is opened or brought forward, as before.
+function openInAppScript() {
+  return 'a="$HOME/.local/bin/omarchy-store-desktop"; [ -x "$a" ] || a=$(command -v omarchy-store-desktop) || exec xdg-open "$2"; '
+    + '"$a" --open "$1"; [ $? -eq 2 ] || exit 0; "$a" & sleep 0.4; exec omarchy-launch-or-focus com.omarchystore.Store true'
 }
 
 // The two looks of the store. Anything else in the saved settings means the default.

@@ -129,7 +129,7 @@ Panel {
   function activate(index) {
     if (showSettings) return
     if (showUpdates) { launch("updates"); return }
-    if (entry) { if (appInstalled && action === 0) launch("store"); else openWeb(); return }
+    if (entry) { if (appInstalled && action === 0) openInApp(); else openWeb(); return }
     if (!listing) { openSection(index); return }
     if (shown[index]) { cursor = index; action = 0; entry = shown[index] }
   }
@@ -161,6 +161,13 @@ Panel {
     if (!hostWidget) return
     root.close()
     hostWidget.launch(view)
+  }
+
+  function openInApp() {
+    if (!entry || !hostWidget) return
+    var kind = entry.kind, id = entry.id
+    root.close()
+    hostWidget.openInApp(kind, id)
   }
 
   function openWeb() {
@@ -1320,7 +1327,7 @@ Panel {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { if (act.modelData === "openApp") root.launch("store"); else root.openWeb() }
+                    onClicked: { if (act.modelData === "openApp") root.openInApp(); else root.openWeb() }
                   }
                 }
               }

@@ -97,6 +97,29 @@ t("translations: every shipped file is valid and names only real apps", () => { 
   const files = fs.readdirSync(path.join(dir, "assets/translations")).sort(); same(files, ["de", "el", "es", "fr", "it", "ja", "ru", "zh"].map((l) => l + ".json"))
   for (const f of files) { const r = M.parseTranslations(read("assets/translations/" + f)); assert(r.valid && Object.keys(r.apps).length > 1000 && Object.keys(r.cats).length > 5, f) } })
 
+// ---- opening a page inside the store app: the script is run for real against stand-in programs ----
+t("page path for the app: checked id only", () => { same([M.pagePath("app", "btop"), M.pagePath("plugin", "dev.x.y"), M.pagePath("theme", "t-1")], ["/app/btop/", "/plugin/dev.x.y/", "/theme/t-1/"])
+  for (const [k, i] of [["app", "../x"], ["app", "a/b"], ["app", "$(id)"], ["app", "a;b"], ["page", "btop"], ["app", ""], ["app", null], ["app", "-x"], ["app", "/evil.example"]]) assert.strictEqual(M.pagePath(k, i), "", k + " " + i) })
+t("open in app: fixed script, page only as arguments", () => { const s = M.openInAppScript(); assert(!/omarchystore\.com|\/app\/|\$\{|eval/.test(s)); same(s.match(/"\$[12]"/g), ['"$2"', '"$1"']); assert(!/\$[12](?!")/.test(s.replace(/"\$[12]"/g, ""))) })
+{
+  const cp = require("child_process"), os = require("os")
+  const run = (app) => { // app: "new" (knows --open), "old" (exit 2 on unknown options), "none"
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), "oss-")), bin = path.join(home, "bin"), log = path.join(home, "log")
+    fs.mkdirSync(bin); fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true })
+    const stub = (file, body) => fs.writeFileSync(file, "#!/bin/bash\n" + body + "\n", { mode: 0o755 })
+    for (const n of ["xdg-open", "omarchy-launch-or-focus"]) stub(path.join(bin, n), `echo "${n} $*" >> "${log}"`)
+    stub(path.join(bin, "sleep"), ":")
+    if (app !== "none") stub(path.join(home, ".local/bin/omarchy-store-desktop"), `echo "app $*" >> "${log}"\n` + (app === "old" ? '[ $# -eq 0 ] || exit 2' : "exit 0"))
+    const r = cp.spawnSync("/bin/bash", ["-c", M.openInAppScript(), "omarchy-store", "/app/$(touch pwned)/", "https://omarchystore.com/app/x/"], { env: { HOME: home, PATH: bin }, cwd: home })
+    cp.spawnSync("/bin/sleep", ["0.3"])
+    const out = fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n").sort() : [], pwned = fs.existsSync(path.join(home, "pwned"))
+    fs.rmSync(home, { recursive: true, force: true }); return { out, pwned, status: r.status }
+  }
+  t("open in app: an app that knows --open gets the page and nothing else runs", () => same(run("new"), { out: ["app --open /app/$(touch pwned)/"], pwned: false, status: 0 }))
+  t("open in app: an older app is opened and brought forward instead", () => same(run("old"), { out: ["app ", "app --open /app/$(touch pwned)/", "omarchy-launch-or-focus com.omarchystore.Store true"], pwned: false, status: 0 }))
+  t("open in app: with no app the page opens in the browser", () => same(run("none"), { out: ["xdg-open https://omarchystore.com/app/x/"], pwned: false, status: 0 }))
+}
+
 // ---- static checks on the QML ----
 const qmlFiles = fs.readdirSync(dir).filter((f) => f.endsWith(".qml"))
 const qml = qmlFiles.map(read).join("\n"), code = (qml + read("Model.js")).replace(/(^|\s)\/\/.*$/mg, "")
@@ -127,7 +150,7 @@ t("letter for an entry without an icon", () => same(["btop", " zed", "", null, "
 t("the only web address is the store", () => same([...new Set(code.match(/https?:\/\/[^\s"';]+/g))], ["https://omarchystore.com/"]))
 t("commands run only through Model.command", () => { same([...qml.matchAll(/bar\.run\(([^)]*)\)/g)].map((m) => m[1]), ["command"])
   assert(/var command = Model\.command\(view\)/.test(qml)) })
-t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\(([^)]*)\)/g)].map((m) => m[1]), ['["xdg-open", url]'])
+t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\((\[[^\]]*\])\)/g)].map((m) => m[1]).sort(), ['["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url]', '["xdg-open", url]'])
   assert(/var url = Model\.pageUrl\(kind, id\)/.test(qml)) })
 t("the catalog is read only while the menu is open", () => same([...qml.matchAll(/Loader \{\s*active: (root\.opened && !?root\.useShipped)\s*sourceComponent: Component \{\s*FileView \{\s*path: (root\.\w+)/g)].map((m) => m[1] + " " + m[2]),
   ["root.opened && !root.useShipped root.appCatalogPath", "root.opened && root.useShipped root.shippedCatalogPath"]))
