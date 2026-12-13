@@ -135,8 +135,8 @@ t("no rich/auto text anywhere", () => assert(!/Text\.(RichText|StyledText|Markdo
 t("no Timer, sockets or web requests", () => assert(!/\b(Timer|XMLHttpRequest|WebSocket|Socket|fetch|execDetached)\b|0\.0\.0\.0/.test(code)))
 t("one process only: the fixed read-only update count", () => { same(code.match(/\bProcess \{/g), ["Process {"]); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
 t("pacman's log is watched, never read", () => assert(/path: "\/var\/log\/pacman\.log"\s*preload: false/.test(qml)))
-t("pictures are shipped files only: the store's logo and wordmark, and app icons by checked id", () => { for (const f of ["assets/icon.png", "assets/lockup.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
-  same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ['Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', "Qt.resolvedUrl(pageLogo.file)", "Qt.resolvedUrl(rowLogo.file)"])
+t("pictures are shipped files only: the store's logo and wordmark, and app icons by checked id", () => { for (const f of ["assets/icon.png", "assets/lockup.png", "assets/wordmark-light.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
+  same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ['Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', 'Qt.resolvedUrl("assets/wordmark-light.png")', "Qt.resolvedUrl(pageLogo.file)", "Qt.resolvedUrl(rowLogo.file)"])
   assert(!/Image \{[^}]*source: [^\n]*(http|\+)/.test(qml)); same(qml.match(/readonly property string file: [^\n]+/g), Array(2).fill("readonly property string file: Model.iconFile(root.icons, of)")) })
 t("icons: only ids from the shipped list, checked, apps only", () => { const ix = M.parseIconIndex(JSON.stringify(["btop", "../x", "a/b", 7, null, "A", "ok-1"]))
   same(Object.keys(ix), ["i:btop", "i:ok-1"]); for (const bad of ["", "{}", "nope", null, undefined, "x".repeat(2e6)]) same(M.parseIconIndex(bad), {})
@@ -159,18 +159,22 @@ t("the catalog is read only while the menu is open", () => same([...qml.matchAll
 t("no number on the bar button", () => assert(!/labelText/.test(read("BarWidget.qml"))))
 t("the app is looked for in three fixed places", () => assert(qml.includes('model: [Quickshell.env("HOME") + "/.local/bin/omarchy-store-desktop", "/usr/bin/omarchy-store-desktop", "/usr/local/bin/omarchy-store-desktop"]')))
 t("settings: four checked values, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
-  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "theme" ? Model.themeId(value) : key === "lang" ? Model.lang(value) : null'))
-  same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); same(["nord", "", "../x", null, "A b"].map(M.themeId), ["nord", "", "", "", ""]) })
+  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : null'))
+  same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); const w = "nord|#2e3440|#d8dee9|#81a1c1"; same([w, "", "nord", "nord|#2e3440|#d8dee9", "../x|#2e3440|#d8dee9|#81a1c1", "nord|red|#d8dee9|#81a1c1", w + "|x", null, 7].map(M.wearPref), [w, "", "", "", "", "", "", "", ""])
+  same(M.parseWear(w), { id: "nord", background: "#2e3440", foreground: "#d8dee9", accent: "#81a1c1" }); assert.strictEqual(M.parseWear("x"), null) })
+t("wear: any catalog theme with colours; text colour from the ninth, else chosen to read", () => {
+  const nine = { kind: "theme", id: "t9", colors: ["#101010", "#ff0000", "#1", "#2", "#3", "#4", "#5", "#6", "#eeeeee"].map((c) => c.length === 7 ? c : "#000000") }
+  same([M.wearOf(nine), M.wearOf({ kind: "theme", id: "t3", colors: ["#fafafa", "#0000ff", "#00ff00"] }), M.wearOf({ kind: "theme", id: "t1", colors: ["#fafafa"] }), M.wearOf({ kind: "app", id: "a", colors: ["#000000", "#ffffff"] }), M.wearOf({ kind: "theme", id: "../x", colors: ["#000000", "#ffffff"] }), M.wearOf({ kind: "theme", id: "bad", colors: ["red", "#ffffff"] }), M.wearOf(null)],
+       ["t9|#101010|#eeeeee|#ff0000", "t3|#fafafa|#fafafa|#0000ff", "", "", "", "", ""])
+  const c3 = M.palette("terminal", "", M.parseWear("t3|#fafafa|#fafafa|#0000ff")); assert(c3.light && M.contrast(c3.fg, c3.bg1) >= 4.5)
+  let n = 0; for (const it of M.parseCatalog(read("assets/catalog.json")).items) { const s = M.wearOf(it); if (s === "") continue; n++; const c = M.palette("terminal", "", M.parseWear(s)); assert(c && M.contrast(c.fg, c.bg1) >= 4.5 && M.contrast(c.accent, c.bg1) >= 2.2, it.id) }
+  assert(n > 400, "wearable themes: " + n) })
 t("colours: the store's three Glass shades, and a worn theme that always reads", () => {
   same([M.palette("glass", "glass").accent, M.palette("glass", "dark").bg1, M.palette("glass", "white").fg, M.palette("glass", "white").light, M.palette("glass", "nope").bg0], ["#4CC2FF", "#1c1c1e", "#1d1d1f", true, "#241d4a"])
   assert.strictEqual(M.palette("terminal", "white", null), null); assert.strictEqual(M.palette("terminal", "glass", { background: "red" }), null)
   const bad = M.palette("terminal", "", { background: "#101010", foreground: "#111111", accent: "#121212" }); assert(M.contrast(bad.fg, bad.bg1) >= 4.5 && M.contrast(bad.accent, bad.bg1) >= 2.2 && bad.light === false)
   const lightT = M.palette("terminal", "", { background: "#FFFCF0", foreground: "<b>", accent: "" }); same([lightT.fg, lightT.light, lightT.accent], ["#101318", true, "#7aa2f7"].map((v, i) => i === 2 ? lightT.accent : v)); assert(M.contrast(lightT.accent, "#FFFCF0") >= 2.2)
   same([M.ink("#4CC2FF"), M.ink("#0071e3"), M.ink("#ff4cc2ff"), M.ink("nope")], ["#0b0a16", "#ffffff", "#0b0a16", "#ffffff"]) })
-t("terminal themes: the shipped list is valid; odd entries are dropped", () => { const l = M.parseTermThemes(read("assets/term-themes.json")); assert(l.length >= 10 && l[0].id === "omarchy-store")
-  for (const th of l) { const c = M.palette("terminal", "", th); assert(c && M.contrast(c.fg, c.bg1) >= 4.5, th.id) }
-  same(M.parseTermThemes(JSON.stringify([{ id: "ok", name: "<b>Ok</b>", background: "#000000", foreground: "url(x)", accent: 7 }, { id: "../x", name: "n", background: "#000000" }, { id: "nobg", name: "n", background: "black" }, { id: "noname", background: "#000000" }, null])), [{ id: "ok", name: "<b>Ok</b>", background: "#000000", foreground: "", accent: "" }])
-  for (const b of ["", "{}", "nope", null]) same(M.parseTermThemes(b), []); same([M.termTheme(l, "nord").id, M.termTheme(l, ""), M.termTheme(l, "nope"), M.termTheme(null, "nord")], ["nord", null, null, null]) })
 t("version: shown from Model.VERSION, equal to the manifest", () => { assert.strictEqual(M.VERSION, JSON.parse(read("manifest.json")).version); assert(/root\.tr\("version"\)\.arg\(Model\.VERSION\)/.test(qml)) })
 t("language choice: only the listed codes; file path from a checked code", () => { same(["es", "en", "ja", "", "xx", "../x", "es/../x", null, 7, "ES"].map(M.lang), ["es", "en", "ja", "", "", "", "", "", "", ""])
   same(M.LANGUAGE_NAMES.map((l) => l[0]).sort(), fs.readdirSync(path.join(dir, "i18n")).map((f) => f.replace(".json", "")).sort()); assert(qml.includes('path: Qt.resolvedUrl("i18n/" + root.language + ".json")') && qml.includes('readonly property string language: lang !== "" ? lang : systemLang')) })

@@ -29,13 +29,3 @@ for (const lang of ready) {
   fs.writeFileSync(file, JSON.stringify({ cats, apps: texts }) + "\n")
   console.log(`${lang}: ${Object.keys(cats).length} category names, ${Object.keys(texts).length} apps, ${fs.statSync(file).size} bytes`)
 }
-
-// The themes the store's Terminal look can wear (the store's curated list), with just the colours the mini store uses.
-const vm = require("vm"), sandbox = { window: {} }
-vm.runInNewContext(fs.readFileSync(path.join(site, "skins.js"), "utf8"), sandbox)
-const HEX = /^#[0-9a-fA-F]{6}$/, pick = (p, k) => (typeof p[k] === "string" && HEX.test(p[k]) ? p[k] : "")
-const themes = (sandbox.window.CURATED || []).map((id) => (sandbox.window.SKINS || []).find((t) => t.id === id)).filter((t) => t && ID.test(t.id) && t.palette && pick(t.palette, "background"))
-  .map((t) => ({ id: t.id, name: cut(t.name, 40), author: cut(t.author, 60), background: pick(t.palette, "background"), foreground: pick(t.palette, "foreground") || pick(t.palette, "bright_foreground"),
-                 accent: pick(t.palette, "accent") || pick(t.palette, "color4"), muted: pick(t.palette, "muted") || pick(t.palette, "dark_foreground") || pick(t.palette, "color8") }))
-fs.writeFileSync(path.join(assets, "term-themes.json"), JSON.stringify(themes) + "\n")
-console.log(`${themes.length} terminal themes -> assets/term-themes.json`)

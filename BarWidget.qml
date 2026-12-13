@@ -56,17 +56,18 @@ BarWidget {
   readonly property var prefs: Object.assign({}, settings || {}, local)
   readonly property string look: Model.look(prefs.look)
   readonly property string shade: Model.glassMode(prefs.glass)
-  readonly property string theme: Model.themeId(prefs.theme)
+  readonly property string wear: Model.wearPref(prefs.wear)
   readonly property string lang: Model.lang(prefs.lang)
 
   function save(key, value) {
-    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "theme" ? Model.themeId(value) : key === "lang" ? Model.lang(value) : null
+    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : null
     if (checked === null) return
     var next = Object.assign({}, local)
     next[key] = checked
     local = next
     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
     var entry = JSON.parse(JSON.stringify(settings || {}))
+    delete entry.theme   // a key older versions saved
     for (var k in next) { if (next[k] === "") delete entry[k]; else entry[k] = next[k] }
     root.bar.shell.updateEntryInline(root.moduleName, entry)
   }

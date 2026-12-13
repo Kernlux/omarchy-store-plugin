@@ -28,9 +28,8 @@ A mini Omarchy Store under a bar button.
   languages (English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese). They follow the language
   of your Omarchy shell, or pick one under the gear button. Plugin and theme descriptions are in English.
 - **Settings (gear button):** the language, and which version of the plugin you have.
-- **The store's looks:** Glass in three shades (Glass, Dark, White), or Terminal wearing your own Omarchy theme or one
-  of the store's curated themes (Tokyo Night, Catppuccin, Gruvbox, Nord and more). Switch with the two buttons at the
-  top; pick the shade or theme under the gear button. The shell remembers it.
+- **The store's looks:** Glass in three shades (Glass, Dark, White), or Terminal. Terminal wears your own Omarchy theme,
+  or any theme in the store: open a theme and click "Wear this theme". The shell remembers it.
 - **More and Community:** under the gear button, the store's own pages (submit an app, developers, contact, legal,
   about) and its community channels (Discord, YouTube, TikTok, X, Telegram). A click opens them in your browser.
 - Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
@@ -109,7 +108,7 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   your browser, when you click a store page or one of the fixed More and Community links.
 - No timers and no polling. Nothing runs on a schedule.
 - No elevated privileges, no installers, no background services, no hooks.
-- No writes of its own: the only things it saves are your look, its shade or theme, and your language, through the
+- No writes of its own: the only things it saves are your look, its shade or the worn theme's three colours, and your language, through the
   shell's own settings, when you click them. It never touches the compositor config.
 - No markup: every text item is `Text.PlainText`.
 

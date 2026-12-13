@@ -56,8 +56,7 @@ Panel {
 
   // ---- The look: Glass (the store's own night colours, soft cards) or Terminal (your theme, monospace, keycaps) ----
   readonly property bool glass: (hostWidget ? hostWidget.look : "glass") !== "terminal"
-  property var termThemes: []
-  readonly property var worn: Model.termTheme(termThemes, hostWidget ? hostWidget.theme : "")
+  readonly property var worn: Model.parseWear(hostWidget ? hostWidget.wear : "")
   // null = Terminal in the desktop's own theme: the shell's colours and its own popup background.
   readonly property var pal: Model.palette(glass ? "glass" : "terminal", hostWidget ? hostWidget.shade : "glass", worn)
   readonly property color fg: pal ? pal.fg : root.barForeground
@@ -124,7 +123,7 @@ Panel {
       if (dx < 0) { back(); return }
       if (updates.length > 0) cursor = Math.max(0, Math.min(updates.length - 1, cursor + dy))
     } else if (entry) {
-      if (appInstalled) action = Math.max(0, Math.min(1, action + dx + dy))
+      action = Math.max(0, Math.min(actions.length - 1, action + dx + dy))
     } else if (listing) {
       if (dx < 0 && query === "") { back(); return }
       if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy))
@@ -136,13 +135,29 @@ Panel {
   function activate(index) {
     if (showSettings) return
     if (showUpdates) { launch("updates"); return }
-    if (entry) { if (appInstalled && action === 0) openInApp(); else openWeb(); return }
+    if (entry) { run(actions[action]); return }
     if (!listing) { openSection(index); return }
     if (shown[index]) { cursor = index; action = 0; entry = shown[index] }
   }
 
   // The front page, from anywhere: a click on the Omarchy Store wordmark.
   function goHome() { filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; group = ""; reset() }
+
+  // What an entry's page offers: wear it (a theme with colours), open it in the store app, open it on the web.
+  readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"])
+  readonly property bool wearing: entry !== null && worn !== null && !glass && entry.kind === "theme" && worn.id === entry.id
+
+  function run(name) {
+    if (name === "wear") { if (hostWidget && entry) { hostWidget.save("wear", Model.wearOf(entry)); hostWidget.setLook("terminal") } }
+    else if (name === "openApp") openInApp()
+    else if (name === "openWeb") openWeb()
+  }
+
+  // The list of all themes, from Settings.
+  function openThemes() {
+    goHome()
+    for (var i = 0; i < sections.length; i++) if (sections[i].id === "themes") { openSection(i); return }
+  }
 
   function openUpdates() { filterInput.text = ""; entry = null; reset(); showSettings = false; showUpdates = true }
   function openSettings() { filterInput.text = ""; entry = null; reset(); showUpdates = false; showSettings = true }
@@ -252,18 +267,6 @@ Panel {
     }
   }
 
-  // The themes Terminal can wear: read when one is worn, or while Settings shows the choice.
-  Loader {
-    active: root.opened && (root.showSettings || (root.hostWidget !== null && root.hostWidget.theme !== ""))
-    sourceComponent: Component {
-      FileView {
-        path: Qt.resolvedUrl("assets/term-themes.json").toString().replace(/^file:\/\//, "")
-        printErrors: false
-        onLoaded: root.termThemes = Model.parseTermThemes(text())
-      }
-    }
-  }
-
   // Is the Omarchy Store app here? Its launcher sits in one of these places; only whether it loads matters.
   Loader {
     active: root.opened
@@ -336,22 +339,11 @@ Panel {
           width: parent.width
           height: Style.space(26)
 
-          // The wordmark is drawn for dark backgrounds; on a light look it sits on the store's night colour.
-          Rectangle {
-            visible: root.light
-            anchors.fill: wordmark
-            anchors.leftMargin: -Style.space(6)
-            anchors.rightMargin: -Style.space(8)
-            anchors.topMargin: -Style.space(3)
-            anchors.bottomMargin: -Style.space(3)
-            radius: Style.space(8)
-            color: "#0f0d1c"
-          }
-
+          // Dark looks: the official lockup. Light looks: the official icon and light-background wordmark on a glass pill.
           Image {
             id: wordmark
+            visible: !root.light
             anchors.left: parent.left
-            anchors.leftMargin: root.light ? Style.space(6) : 0
             anchors.verticalCenter: parent.verticalCenter
             height: Style.space(24)
             width: Math.round(height * 480 / 71)
@@ -360,12 +352,55 @@ Panel {
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true
+          }
 
-            MouseArea {
-              anchors.fill: parent
-              cursorShape: Qt.PointingHandCursor
-              onClicked: root.goHome()
+          Rectangle {
+            id: lightMark
+            visible: root.light
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: lightRow.implicitWidth + Style.space(18)
+            height: Style.space(28)
+            radius: height / 2
+            color: root.tint(0.05)
+            border.width: 1
+            border.color: root.tint(0.12)
+
+            Row {
+              id: lightRow
+              anchors.centerIn: parent
+              spacing: Style.space(7)
+
+              Image {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(20)
+                height: Style.space(20)
+                source: Qt.resolvedUrl("assets/icon.png")
+                sourceSize: Qt.size(128, 128)
+                smooth: true
+                mipmap: true
+              }
+
+              Image {
+                anchors.verticalCenter: parent.verticalCenter
+                height: Style.space(10)
+                width: Math.round(height * 1002 / 80)
+                source: Qt.resolvedUrl("assets/wordmark-light.png")
+                sourceSize.height: Style.space(40)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+              }
             }
+          }
+
+          MouseArea {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.light ? lightMark.width : wordmark.width
+            height: parent.height
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.goHome()
           }
 
           Row {
@@ -779,13 +814,13 @@ Panel {
             spacing: Style.space(6)
 
             Repeater {
-              model: root.showSettings ? [{ id: "", name: "" }].concat(root.termThemes) : []
+              model: root.showSettings ? ["myTheme", "browseThemes"] : []
 
               Item {
                 id: themePill
-                required property var modelData
-                readonly property bool on: !root.glass && root.hostWidget !== null && root.hostWidget.theme === modelData.id
-                width: themePillText.implicitWidth + Style.space(22) + (themePillDot.visible ? Style.space(18) : 0)
+                required property string modelData
+                readonly property bool on: modelData === "myTheme" && !root.glass && root.worn === null
+                width: themePillText.implicitWidth + Style.space(22)
                 height: Style.space(28)
 
                 Rectangle {
@@ -796,27 +831,11 @@ Panel {
                   border.color: themePill.on ? root.glow(0.7) : root.tint(0.14)
                 }
 
-                Rectangle {
-                  id: themePillDot
-                  visible: themePill.modelData.background !== undefined
-                  anchors.left: parent.left
-                  anchors.leftMargin: Style.space(8)
-                  anchors.verticalCenter: parent.verticalCenter
-                  width: Style.space(14)
-                  height: Style.space(14)
-                  radius: width / 2
-                  color: themePill.modelData.background !== undefined ? themePill.modelData.background : "transparent"
-                  border.width: 2
-                  border.color: themePill.modelData.accent ? themePill.modelData.accent : root.tint(0.4)
-                }
-
                 Text {
                   id: themePillText
-                  anchors.verticalCenter: parent.verticalCenter
-                  anchors.horizontalCenter: parent.horizontalCenter
-                  anchors.horizontalCenterOffset: themePillDot.visible ? Style.space(9) : 0
+                  anchors.centerIn: parent
                   textFormat: Text.PlainText
-                  text: themePill.modelData.id === "" ? root.tr("myTheme") : themePill.modelData.name
+                  text: root.tr(themePill.modelData) + (themePill.modelData === "browseThemes" ? "  \u203A" : "")
                   color: themePill.on ? root.accent : root.fg
                   font.family: root.family
                   font.pixelSize: Style.font.body
@@ -827,7 +846,10 @@ Panel {
                   anchors.fill: parent
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
-                  onClicked: if (root.hostWidget) { root.hostWidget.save("theme", themePill.modelData.id); root.hostWidget.setLook("terminal") }
+                  onClicked: {
+                    if (themePill.modelData === "browseThemes") root.openThemes()
+                    else if (root.hostWidget) { root.hostWidget.save("wear", ""); root.hostWidget.setLook("terminal") }
+                  }
                 }
               }
             }
@@ -1528,11 +1550,12 @@ Panel {
               }
             }
 
-            Row {
+            Flow {
+              width: parent.width
               spacing: Style.space(8)
 
               Repeater {
-                model: root.appInstalled ? ["openApp", "openWeb"] : ["openWeb"]
+                model: root.actions
 
                 Item {
                   id: act
@@ -1568,7 +1591,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
                     textFormat: Text.PlainText
-                    text: act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
+                    text: act.modelData === "wear" ? (root.wearing ? "\u{F012C}" : "\u{F03D8}") : act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
                     color: act.primary ? root.accentInk : root.fg
                     font.family: root.iconFamily
                     font.pixelSize: Style.font.icon
@@ -1580,7 +1603,7 @@ Panel {
                     anchors.leftMargin: Style.space(8)
                     anchors.verticalCenter: actIcon.verticalCenter
                     textFormat: Text.PlainText
-                    text: root.tr(act.modelData)
+                    text: act.modelData === "wear" && root.wearing ? root.tr("wearing") : root.tr(act.modelData)
                     color: act.primary ? root.accentInk : root.fg
                     font.family: root.family
                     font.pixelSize: Style.font.body
@@ -1592,7 +1615,7 @@ Panel {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { if (act.modelData === "openApp") root.openInApp(); else root.openWeb() }
+                    onClicked: root.run(act.modelData)
                   }
                 }
               }

@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.2.0"
+var VERSION = "1.2.1"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -202,7 +202,21 @@ function openInAppScript() {
 // Anything else in the saved settings means the default.
 function look(v) { return v === "terminal" ? "terminal" : "glass" }
 function glassMode(v) { return v === "dark" || v === "white" ? v : "glass" }
-function themeId(v) { return typeof v === "string" && ID_RE.test(v) ? v : "" }   // "" = the desktop's own theme
+
+// The theme Terminal wears, as saved: "<id>|#background|#foreground|#accent". "" = the desktop's own theme.
+var WEAR_RE = /^([a-z0-9][a-z0-9._+-]{0,63})\|(#[0-9a-fA-F]{6})\|(#[0-9a-fA-F]{6})\|(#[0-9a-fA-F]{6})$/
+function wearPref(v) { return typeof v === "string" && WEAR_RE.test(v) ? v : "" }
+function parseWear(v) {
+  var p = typeof v === "string" ? WEAR_RE.exec(v) : null
+  return p ? { id: p[1], background: p[2], foreground: p[3], accent: p[4] } : null
+}
+// What to save to wear a catalog theme: its background, text and accent colours (the store lists a theme's colours
+// as background, accent, six terminal colours, text). "" when the theme has no usable colours.
+function wearOf(entry) {
+  if (!entry || entry.kind !== "theme" || typeof entry.id !== "string" || !ID_RE.test(entry.id) || !Array.isArray(entry.colors) || entry.colors.length < 2) return ""
+  var bg = entry.colors[0], ac = entry.colors[1], fg = entry.colors.length >= 9 ? entry.colors[8] : bg   // no text colour: palette() picks one that reads
+  return wearPref(entry.id + "|" + bg + "|" + fg + "|" + ac)
+}
 
 // ---- Colours, by the store's own rules (skin.js): the theme gives background and accent, text must always read ----
 function rgb(c) {
@@ -238,11 +252,11 @@ function palette(lookName, shade, theme) {
   var p
   if (look(lookName) === "terminal") {
     if (!theme || !rgb(theme.background)) return null
-    var bg = theme.background, dark = lum(bg) < 0.4, safe = dark ? "#f2f5fa" : "#101318"
+    var bg = theme.background, safe = contrast("#f2f5fa", bg) >= contrast("#101318", bg) ? "#f2f5fa" : "#101318"
     var fg = rgb(theme.foreground) ? theme.foreground : safe
     if (contrast(fg, bg) < 4.5) fg = safe
     var ac = rgb(theme.accent) ? theme.accent : "#7aa2f7"
-    if (contrast(ac, bg) < 2.2) ac = mix(ac, safe, 0.45)
+    for (var k = 0.45; contrast(ac, bg) < 2.2 && k > 0; k -= 0.15) ac = mix(ac, safe, k)   // the theme's hue, lifted until visible
     p = { bg0: bg, bg1: bg, bg2: bg, fg: fg, accent: ac }
   } else {
     var s = SHADES[glassMode(shade)]
@@ -251,29 +265,6 @@ function palette(lookName, shade, theme) {
   p.ink = ink(p.accent)
   p.light = lum(p.bg1) > 0.4
   return p
-}
-
-// The themes Terminal can wear (assets/term-themes.json, the store's curated list). Every colour is checked.
-function parseTermThemes(text) {
-  var out = [], o
-  if (typeof text !== "string" || text.length === 0 || text.length > 200000) return out
-  try { o = JSON.parse(text) } catch (e) { return out }
-  if (!Array.isArray(o)) return out
-  for (var i = 0; i < o.length && out.length < 40; i++) {
-    var t = o[i]
-    if (!t || typeof t !== "object" || typeof t.id !== "string" || !ID_RE.test(t.id) || typeof t.background !== "string" || !HEX_RE.test(t.background)) continue
-    var name = clean(t.name, 40)
-    if (name === "") continue
-    out.push({ id: t.id, name: name, background: t.background, foreground: typeof t.foreground === "string" && HEX_RE.test(t.foreground) ? t.foreground : "",
-               accent: typeof t.accent === "string" && HEX_RE.test(t.accent) ? t.accent : "" })
-  }
-  return out
-}
-
-function termTheme(list, id) {
-  if (!Array.isArray(list) || themeId(id) === "") return null
-  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]
-  return null
 }
 
 // ---- The store's More and Community links. Fixed addresses; they open in the browser on a click. ----
