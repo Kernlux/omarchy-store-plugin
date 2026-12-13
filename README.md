@@ -12,6 +12,7 @@ By Kernlux Development Labs. An independent community project, not affiliated wi
 A mini Omarchy Store under a bar button.
 
 - **Browse:** every category of the Omarchy Store catalog, with its number of apps; click one to list what is in it.
+- **New Apps:** what was added to the store in the last 30 days, newest first.
 - **Plugins:** the Omarchy shell plugins listed in the store, by category, each marked as verified by the Omarchy
   Plugin Marketplace or not.
 - **Search:** one line over all apps, themes and plugins.

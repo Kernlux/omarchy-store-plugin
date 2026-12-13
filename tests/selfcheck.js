@@ -200,6 +200,14 @@ t("works on older Omarchy shells: no types that only newer shells have", () => a
 t("system language: from the shell's file, then $LANG, else English", () => same([["fr\n", ""], ["", "de_DE.UTF-8"], ["xx", "ja_JP"], ["", ""], [null, undefined], ["../x", "C"], ["pt-BR", "en_US.UTF-8"]].map((a) => M.systemLanguage(a[0], a[1])), ["fr", "de", "ja", "en", "en", "en", "en"]))
 t("numbers are plain digits", () => same([0, 7, 7586, -3, 2.9, NaN, "5", null].map(M.num), ["0", "7", "7586", "0", "2", "0", "0", "0"]))
 t("nothing runs after the panel closes inside a click handler (the clicked item is gone by then)", () => { assert(!/root\.close\(\)\s*;\s*\S/.test(qml)); same(qml.match(/onClicked: root\.openLink\([^\n]+/g), ["onClicked: root.openLink(morePill.modelData)", "onClicked: root.openLink(socialPill.modelData[0])"]) })
+t("new apps: the 30 days before the catalog was made, newest first, bulk imports and bad dates left out", () => {
+  const mk = (apps, g) => M.parseCatalog(JSON.stringify({ generated_at: g, categories: [{ id: "x", name: "X" }, { id: "new", name: "Fake" }], apps }))
+  const A = (id, added, extra) => Object.assign({ id, name: id, category: "x", added }, extra || {})
+  const c = mk([A("old", "2026-10-01"), A("b", "2026-12-01"), A("a", "2026-12-10"), A("bulk", "2026-12-09", { added_bulk: true }), A("bad", "<b>12</b>"), A("none"), A("edge", "2026-11-13"), A("gone", "2026-12-11", { archived: true })], "2026-12-13T06:01:03+00:00")
+  same(c.fresh.map((i) => i.id), ["a", "b", "edge"]); same(c.sections.map((x) => x.id + ":" + x.count), ["new:3", "x:7"]); same(M.sectionItems(c, "new").map((i) => i.id), ["a", "b", "edge"])
+  same(mk([A("a", "2026-12-10")], "nonsense").fresh, []); same(mk([A("a", "2026-12-10")], "nonsense").sections.map((x) => x.id), ["x"])
+  const real = M.assemble(M.parseCatalog(read("assets/catalog.json")), M.parsePlugins(read("assets/plugins.json")), null)
+  assert(real.fresh.length > 20 && real.sections[1].id === "new" && real.sections[1].count === real.fresh.length, "shipped new apps: " + real.fresh.length); assert(real.sections.length % 2 === 0, "front page tiles: " + real.sections.length) })
 t("no sudo, pkexec, curl, wget, systemctl", () => assert(!/\b(sudo|pkexec|curl|wget|systemctl|checkupdates)\b/.test(code.replace(/`checkupdates`/g, "").replace(/var HELP = \[[\s\S]*?\n\]\n/, ""))))   // the helper's question words are text, not commands
 t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:true})) { const p = path.join(dir, f)
   if (!f.startsWith(".git") && !f.startsWith("screenshots") && fs.statSync(p).isFile() && !/\.(png|jpg|webp)$/.test(f)) assert(!/old ?marquee/i.test(fs.readFileSync(p, "utf8")), f) } })

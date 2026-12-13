@@ -102,7 +102,7 @@ Panel {
   function assemble() { catalog = Model.assemble(baseCatalog, pluginList, translations) }
 
   function sectionName(s) {
-    return s.id === "featured" ? root.tr("featured") : s.id === "themes" ? root.tr("themes") : s.id === "plugins" ? root.tr("plugins") : s.name
+    return s.id === "featured" ? root.tr("featured") : s.id === "new" ? root.tr("newApps") : s.id === "themes" ? root.tr("themes") : s.id === "plugins" ? root.tr("plugins") : s.name
   }
 
   function openSection(index) {

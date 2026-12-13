@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.3.1"
+var VERSION = "1.4.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -90,7 +90,7 @@ function item(kind, o, tag) {
 }
 
 function parseCatalog(text) {
-  var out = { items: [], featured: [], sections: [], valid: false }
+  var out = { items: [], featured: [], fresh: [], sections: [], valid: false }
   if (typeof text !== "string" || text.length === 0 || text.length > MAX_CATALOG_BYTES) return out
   var o
   try { o = JSON.parse(text) } catch (e) { return out }
@@ -100,6 +100,8 @@ function parseCatalog(text) {
     c = o.categories[i]
     if (c && typeof c.id === "string" && ID_RE.test(c.id)) tags["c:" + c.id] = clean(c.name, 30)
   }
+  // New Apps, as the store counts them: first listed in the 30 days before this catalog was made, bulk imports left out.
+  var DAY_RE = /^\d{4}-\d{2}-\d{2}$/, made = typeof o.generated_at === "string" ? o.generated_at.slice(0, 10) : "", madeAt = DAY_RE.test(made) ? Date.parse(made + "T00:00:00Z") : NaN, fresh = []
   var apps = {}, seen = {}, it
   for (i = 0; i < o.apps.length && out.items.length < MAX_ITEMS; i++) {
     c = o.apps[i]
@@ -107,6 +109,10 @@ function parseCatalog(text) {
     it = item("app", c, typeof c.category === "string" ? (tags["c:" + c.category] || "") : "")
     if (!it || seen["a:" + it.id]) continue
     seen["a:" + it.id] = true; apps["a:" + it.id] = it; out.items.push(it)
+    if (typeof c.added === "string" && DAY_RE.test(c.added) && c.added_bulk !== true && !isNaN(madeAt)) {
+      var age = (madeAt - Date.parse(c.added + "T00:00:00Z")) / 86400000
+      if (age >= -1 && age <= 30) fresh.push([c.added, fresh.length, it])
+    }
   }
   if (Array.isArray(o.themes)) for (i = 0; i < o.themes.length && out.items.length < MAX_ITEMS; i++) {
     c = o.themes[i]
@@ -130,10 +136,13 @@ function parseCatalog(text) {
   // Shelves for the front page: featured, then the store's categories in the store's order, then themes.
   var counts = {}
   for (i = 0; i < out.items.length; i++) counts["c:" + out.items[i].cat] = (counts["c:" + out.items[i].cat] || 0) + 1
+  fresh.sort(function(a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1] - b[1] })   // newest first
+  for (i = 0; i < fresh.length; i++) out.fresh.push(fresh[i][2])
   if (out.featured.length > 0) out.sections.push({ id: "featured", name: "", count: out.featured.length })
+  if (out.fresh.length > 0) out.sections.push({ id: "new", name: "", count: out.fresh.length })
   if (Array.isArray(o.categories)) for (i = 0; i < o.categories.length && i < 100; i++) {
     c = o.categories[i]
-    if (c && typeof c.id === "string" && tags["c:" + c.id] && counts["c:" + c.id] && c.id !== "themes" && c.id !== "featured")
+    if (c && typeof c.id === "string" && tags["c:" + c.id] && counts["c:" + c.id] && c.id !== "themes" && c.id !== "featured" && c.id !== "new")
       out.sections.push({ id: c.id, name: tags["c:" + c.id], count: counts["c:" + c.id] })
   }
   if (counts["c:themes"]) out.sections.push({ id: "themes", name: "", count: counts["c:themes"] })
@@ -144,13 +153,14 @@ function parseCatalog(text) {
 function sectionItems(catalog, id) {
   if (!catalog || !Array.isArray(catalog.items)) return []
   if (id === "featured") return catalog.featured
+  if (id === "new") return Array.isArray(catalog.fresh) ? catalog.fresh : []
   var out = []
   for (var i = 0; i < catalog.items.length; i++) if (catalog.items[i].cat === id) out.push(catalog.items[i])
   return out
 }
 
 // A picture for each shelf, from the bar's icon font. Unknown shelves get a plain grid.
-var GLYPHS = { featured: "\u{F04CE}", ai: "\u{F06A9}", browsers: "\u{F059F}", communication: "\u{F0369}", "developer-tools": "\u{F0174}",
+var GLYPHS = { featured: "\u{F04CE}", "new": "\u{F0394}", ai: "\u{F06A9}", browsers: "\u{F059F}", communication: "\u{F0369}", "developer-tools": "\u{F0174}",
   docks: "\u{F10A9}", education: "\u{F0474}", games: "\u{F0297}", graphics: "\u{F03D8}", media: "\u{F040C}", productivity: "\u{F00D6}",
   security: "\u{F099D}", terminal: "\u{F018D}", utilities: "\u{F1064}", "video-audio": "\u{F0FCE}", themes: "\u{F1813}", plugins: "\u{F0431}",
   "plugin:widgets": "\u{F072C}", "plugin:productivity": "\u{F00D6}", "plugin:system": "\u{F0493}", "plugin:desktop": "\u{F0379}", "plugin:appearance": "\u{F03D8}",
@@ -424,9 +434,10 @@ function assemble(catalog, plugins, tr) {
     if (x) { if (x[0] !== "") c.summary = x[0]; if (x[1] !== "") c.about = x[1]; c.low = it.low + " " + x[0].toLowerCase() }
     return c
   }
-  var out = { items: [], featured: [], sections: [], pluginSections: [], pluginCount: 0, valid: true }, byId = {}, i, it
+  var out = { items: [], featured: [], fresh: [], sections: [], pluginSections: [], pluginCount: 0, valid: true }, byId = {}, i, it
   for (i = 0; i < catalog.items.length; i++) { it = one(catalog.items[i]); out.items.push(it); if (it.kind === "app") byId["a:" + it.id] = it }
   for (i = 0; i < catalog.featured.length; i++) out.featured.push(byId["a:" + catalog.featured[i].id] || catalog.featured[i])
+  if (Array.isArray(catalog.fresh)) for (i = 0; i < catalog.fresh.length; i++) out.fresh.push(byId["a:" + catalog.fresh[i].id] || catalog.fresh[i])
   for (i = 0; i < catalog.sections.length; i++) out.sections.push({ id: catalog.sections[i].id, name: catName(catalog.sections[i].id, catalog.sections[i].name), count: catalog.sections[i].count })
   if (plugins && plugins.valid) {
     for (i = 0; i < plugins.items.length; i++) out.items.push(one(plugins.items[i]))
