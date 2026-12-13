@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.5.0"
+var VERSION = "1.6.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -84,7 +84,11 @@ function origin(o) {
   var i = o.install && typeof o.install === "object" ? o.install : {}, k = o.package && typeof o.package === "object" ? o.package : {}
   var method = i.method === "pacman" || i.method === "aur" || i.method === "omarchy" ? i.method : ""
   var day = typeof k.updated === "string" ? k.updated.slice(0, 10) : ""
-  return { method: method, repo: typeof k.repo === "string" && REPO_RE.test(k.repo) ? k.repo : "", pkg: typeof k.name === "string" && PKG_RE.test(k.name) ? k.name : "",
+  var pkgs = []
+  if ((method === "pacman" || method === "aur") && Array.isArray(i.packages)) {
+    for (var n = 0; n < i.packages.length && n < 12; n++) { if (typeof i.packages[n] === "string" && PKG_RE.test(i.packages[n])) pkgs.push(i.packages[n]); else { pkgs = []; break } }
+  }
+  return { pkgs: pkgs, method: method, repo: typeof k.repo === "string" && REPO_RE.test(k.repo) ? k.repo : "", pkg: typeof k.name === "string" && PKG_RE.test(k.name) ? k.name : "",
            size: size(k.size), updated: DATE_RE.test(day) ? day : "" }
 }
 // Is it one of Arch Linux's own repositories (built and signed by Arch packagers)?
@@ -103,9 +107,9 @@ function item(kind, o, tag) {
   var colors = []
   if (kind === "theme" && Array.isArray(o.palette))
     for (var i = 0; i < o.palette.length && colors.length < 9; i++) if (typeof o.palette[i] === "string" && HEX_RE.test(o.palette[i])) colors.push(o.palette[i])
-  var from = kind === "app" ? origin(o) : { method: "", repo: "", pkg: "", size: "", updated: "" }
+  var from = kind === "app" ? origin(o) : { pkgs: [], method: "", repo: "", pkg: "", size: "", updated: "" }
   return { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: licence(o.license), version: version(o), colors: colors,
-           added: "", method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
+           added: "", pkgs: from.pkgs, method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
            tag: tag, cat: kind === "theme" ? "themes" : (typeof o.category === "string" ? o.category : ""),
            nameLow: name.toLowerCase(), low: (name + " " + o.id + " " + summary + " " + tag + " " + by).toLowerCase() }
 }
@@ -587,4 +591,55 @@ function freshFilter(list, cat, day) {
 function dayParts(day) {
   var p = typeof day === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(day) : null
   return p && +p[2] >= 1 && +p[2] <= 12 && +p[3] >= 1 && +p[3] <= 31 ? { year: +p[1], month: +p[2], day: +p[3] } : null
+}
+
+// ---- Install, update and remove: handed to the Omarchy Store desktop app, never done here. ----
+// The plugin runs no package command and asks for no password. It passes the app's id to the desktop app, which
+// shows its own safety check and opens the user's terminal. Buttons appear only for what the installed desktop app
+// says it accepts, in its own small file plugin-api.json.
+var HAND_OFFS = ["install", "update", "remove"]
+function parseApi(text) {
+  var out = { open: false, install: false, update: false, remove: false }
+  if (typeof text !== "string" || text.length === 0 || text.length > 2048) return out
+  var o
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object" || Array.isArray(o) || o.version !== 1 || !Array.isArray(o.actions)) return out
+  for (var i = 0; i < o.actions.length && i < 16; i++) if (typeof o.actions[i] === "string" && out.hasOwnProperty(o.actions[i])) out[o.actions[i]] = true
+  return out
+}
+// The packages on this computer, from a read-only local list (`pacman -Qq`: no network, no privileges).
+function installedCommand() { return "LC_ALL=C exec pacman -Qq" }
+function parseInstalled(text) {
+  var out = { known: false, has: {} }
+  if (typeof text !== "string" || text.length === 0 || text.length > MAX_OUTPUT) return out
+  var lines = text.split("\n")
+  for (var i = 0; i < lines.length && i < 20000; i++) { var n = lines[i].trim(); if (PKG_RE.test(n)) { out.has["p:" + n] = true; out.known = true } }
+  return out
+}
+// "yes", "no", or "" when it cannot be told (no package list, or an app that is not a plain package).
+function isInstalled(installed, entry) {
+  if (!installed || !installed.known || !entry || entry.kind !== "app" || !Array.isArray(entry.pkgs) || entry.pkgs.length === 0) return ""
+  for (var i = 0; i < entry.pkgs.length; i++) if (installed.has["p:" + entry.pkgs[i]] !== true) return "no"
+  return "yes"
+}
+function hasUpdate(updates, entry) {
+  if (!Array.isArray(updates) || !entry || !Array.isArray(entry.pkgs)) return false
+  for (var i = 0; i < updates.length; i++) if (entry.pkgs.indexOf(updates[i].name) !== -1) return true
+  return false
+}
+// Which of install / update / remove to offer for this entry.
+function handOffs(api, installed, updates, entry) {
+  var out = [], state = isInstalled(installed, entry)
+  if (!api || state === "") return out
+  if (state === "no" && api.install) out.push("install")
+  if (state === "yes" && api.update && hasUpdate(updates, entry)) out.push("update")
+  if (state === "yes" && api.remove) out.push("remove")
+  return out
+}
+function handOff(v) { return HAND_OFFS.indexOf(v) !== -1 ? v : "" }
+// Fixed text. $1 = the app's id, $2 = its page on the web, $3 = install | update | remove (all checked before).
+// No desktop app, or one that does not know the option (it exits 2): the page opens in the browser instead.
+function handOffScript() {
+  return 'a="$HOME/.local/bin/omarchy-store-desktop"; [ -x "$a" ] || a=$(command -v omarchy-store-desktop) || exec xdg-open "$2"; '
+    + '"$a" "--$3" "$1"; [ $? -eq 2 ] || exit 0; exec xdg-open "$2"'
 }

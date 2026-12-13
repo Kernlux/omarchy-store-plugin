@@ -60,5 +60,9 @@
   "safeOmarchy": "通过 Omarchy 自带的安装命令安装。",
   "safeNote": "以上是来源信息。商店会在每次安装前进行实时安全检查。",
   "anyDay": "任意日期",
-  "allCats": "全部分类"
+  "allCats": "全部分类",
+  "install": "安装",
+  "update": "更新",
+  "remove": "移除",
+  "onComputer": "已安装在此电脑上"
 }

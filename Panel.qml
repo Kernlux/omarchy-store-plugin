@@ -111,7 +111,7 @@ Panel {
     showSettings = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}) }
+    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); installed = Model.parseInstalled("") }
   }
   onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
@@ -176,13 +176,26 @@ Panel {
   function openHelp() { goHome(); showHelp = true }
 
   // What an entry's page offers: wear it (a theme with colours), open it in the store app, open it on the web.
-  readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"])
+  // What the installed desktop app accepts from this plugin, and the packages on this computer (asked only then)
+  property var api: Model.parseApi("")
+  property var installed: Model.parseInstalled("")
+  readonly property bool handsOff: appInstalled && (api.install || api.update || api.remove)
+  readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry) : []
+  readonly property string onComputer: handsOff ? Model.isInstalled(installed, entry) : ""
+  readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(handOffs.filter(function(a) { return a !== "remove" }))
+    .concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"]).concat(handOffs.indexOf("remove") !== -1 ? ["remove"] : [])   // Remove comes last and is never the highlighted button
   readonly property bool wearing: entry !== null && worn !== null && !glass && entry.kind === "theme" && worn.id === entry.id
 
   function run(name) {
     if (name === "wear") { if (hostWidget && entry) { hostWidget.save("wear", Model.wearOf(entry)); hostWidget.setLook("terminal") } }
     else if (name === "openApp") openInApp()
     else if (name === "openWeb") openWeb()
+    else if (Model.handOff(name) !== "") {
+      var host = hostWidget, id = entry ? entry.id : ""
+      if (!host || id === "") return
+      host.handOff(name, id)
+      root.close()
+    }
   }
 
   // The list of all themes, from Settings.
@@ -355,6 +368,42 @@ Panel {
               onLoaded: root.appInstalled = true
             }
           }
+        }
+      }
+    }
+  }
+
+  // What the desktop app accepts (its own plugin-api.json). Without that file no install button is ever shown.
+  Loader {
+    active: root.opened
+    sourceComponent: Component {
+      Item {
+        Repeater {
+          model: [Quickshell.env("HOME") + "/.local/share/omarchy-store/plugin-api.json", "/usr/share/omarchy-store/plugin-api.json"]
+          Item {
+            id: apiProbe
+            required property string modelData
+            FileView {
+              path: apiProbe.modelData
+              printErrors: false
+              onLoaded: { var a = Model.parseApi(text()); if (a.open || a.install || a.update || a.remove) root.api = a }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Which packages are on this computer: asked once per opening, and only when there is a button to decide on.
+  Loader {
+    active: root.opened && root.handsOff
+    sourceComponent: Component {
+      Process {
+        id: installedProcess
+        command: ["bash", "-c", Model.installedCommand()]
+        running: true
+        stdout: StdioCollector {
+          onStreamFinished: root.installed = Model.parseInstalled(text)
         }
       }
     }
@@ -1979,7 +2028,7 @@ Panel {
                 anchors.leftMargin: Style.space(8)
                 anchors.right: parent.right
                 textFormat: Text.PlainText
-                text: root.appInstalled ? root.tr("appInstalled") : root.tr("appMissing")
+                text: (root.onComputer === "yes" ? root.tr("onComputer") + "  \u00B7  " : "") + (root.appInstalled ? root.tr("appInstalled") : root.tr("appMissing"))
                 elide: Text.ElideRight
                 color: root.fg
                 opacity: root.appInstalled ? 1 : 0.7
@@ -2029,7 +2078,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
                     textFormat: Text.PlainText
-                    text: act.modelData === "wear" ? (root.wearing ? "\u{F012C}" : "\u{F03D8}") : act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
+                    text: act.modelData === "wear" ? (root.wearing ? "\u{F012C}" : "\u{F03D8}") : act.modelData === "install" ? "\u{F01DA}" : act.modelData === "update" ? "\u{F06B0}" : act.modelData === "remove" ? "\u{F0A7A}" : act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
                     color: act.primary ? root.accentInk : root.fg
                     font.family: root.iconFamily
                     font.pixelSize: Style.font.icon

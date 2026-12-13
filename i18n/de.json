@@ -61,5 +61,9 @@
   "safeOmarchy": "Wird mit Omarchys eigenem Installationsbefehl installiert.",
   "safeNote": "Das sind Angaben zur Quelle. Der Store macht vor jeder Installation seine Live-Sicherheitsprüfung.",
   "anyDay": "Jeder Tag",
-  "allCats": "Alle Kategorien"
+  "allCats": "Alle Kategorien",
+  "install": "Installieren",
+  "update": "Aktualisieren",
+  "remove": "Entfernen",
+  "onComputer": "Auf diesem Computer installiert"
 }

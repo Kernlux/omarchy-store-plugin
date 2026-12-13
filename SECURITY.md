@@ -9,6 +9,10 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
 - Processes it starts:
   - `pacman -Qu` (read-only) when the widget loads, when you open the mini store, and when pacman's log changes;
   - on your click, the Omarchy Store desktop app (or your browser at omarchystore.com when the app is not installed);
+  - while the mini store is open, and only when the desktop app takes hand-offs: `pacman -Qq`, a read-only list of
+    the packages on this computer (no network, no privileges).
+  - on your click of Install, Update or Remove: the Omarchy Store desktop app with that app's checked id. The
+    desktop app does the work, after its own safety check, in your own terminal.
   - on your click, `xdg-open` with one checked omarchystore.com address, or with one of ten fixed addresses
     (five store pages, five community channels) listed in `Model.js`.
 - Files it reads: the store catalog (the app's local copy or the one shipped here), the shipped icons, and whether

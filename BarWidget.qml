@@ -75,6 +75,13 @@ BarWidget {
   function setLook(name) { save("look", name) }
   function setLang(code) { save("lang", code) }
 
+  // Install, update or remove: handed to the Omarchy Store desktop app (see Model.handOffScript). Nothing is
+  // installed, updated or removed by this widget.
+  function handOff(action, id) {
+    var what = Model.handOff(action), url = Model.pageUrl("app", id)
+    if (what !== "" && url !== "") Commons.Util.execArgv(["bash", "-c", Model.handOffScript(), "omarchy-store", id, url, what])
+  }
+
   // One of the store's own More or Community pages, in the browser. The address comes from a fixed list.
   function openLink(id) {
     var link = Model.linkUrl(id)

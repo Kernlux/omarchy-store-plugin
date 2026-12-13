@@ -61,5 +61,9 @@
   "safeOmarchy": "Installato con il comando di installazione di Omarchy.",
   "safeNote": "Sono dati sull’origine. Lo store esegue il controllo di sicurezza dal vivo prima di ogni installazione.",
   "anyDay": "Qualsiasi giorno",
-  "allCats": "Tutte le categorie"
+  "allCats": "Tutte le categorie",
+  "install": "Installa",
+  "update": "Aggiorna",
+  "remove": "Rimuovi",
+  "onComputer": "Installata su questo computer"
 }

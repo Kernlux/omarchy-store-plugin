@@ -61,5 +61,9 @@
   "safeOmarchy": "Installé avec la commande d’installation d’Omarchy.",
   "safeNote": "Ce sont des faits sur la source. La boutique fait son contrôle de sécurité en direct avant chaque installation.",
   "anyDay": "Tous les jours",
-  "allCats": "Toutes les catégories"
+  "allCats": "Toutes les catégories",
+  "install": "Installer",
+  "update": "Mettre à jour",
+  "remove": "Supprimer",
+  "onComputer": "Installée sur cet ordinateur"
 }

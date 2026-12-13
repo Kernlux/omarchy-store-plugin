@@ -61,5 +61,9 @@
   "safeOmarchy": "Installed with Omarchy's own install command.",
   "safeNote": "These are source facts. The store runs its live safety check before every install.",
   "anyDay": "Any day",
-  "allCats": "All categories"
+  "allCats": "All categories",
+  "install": "Install",
+  "update": "Update",
+  "remove": "Remove",
+  "onComputer": "Installed on this computer"
 }
