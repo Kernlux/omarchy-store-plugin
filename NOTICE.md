@@ -9,6 +9,8 @@
   (https://plugins.omarchy.org/): names, short descriptions, authors, licences and versions of third-party plugins,
   each under its own licence.
 - `assets/translations/` holds the Omarchy Store's translations of category names and app texts.
+- `assets/term-themes.json` lists the themes the Terminal look can wear (the store's curated list), with each theme's
+  name, author and three colours. The themes belong to their authors.
 - `assets/icons/` holds 64 px copies of third-party app icons as shown in the Omarchy Store. Each icon and name is
   the property of its project and is used only to identify that app. They are not covered by the MIT licence.
 

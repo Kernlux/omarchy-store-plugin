@@ -19,7 +19,8 @@ A mini Omarchy Store under a bar button.
 - **Read:** click an app or theme and its page opens right there: what it is, who makes it, licence, version, and a
   theme's colours.
 - **Open:** from that page, open it on omarchystore.com. When the Omarchy Store desktop app is installed the page
-  says so and offers the app too.
+  says so and offers the app too. A store app that supports `--open <page>` shows that exact page; an older one is
+  simply brought forward.
 - **Updates waiting:** a banner in the mini store shows how many package updates are pending. A click lists every
   one with its old and new version, and a button there opens the store app's Updates page. The bar button itself
   shows no number.
@@ -27,7 +28,11 @@ A mini Omarchy Store under a bar button.
   languages (English, Spanish, French, Italian, German, Greek, Russian, Chinese, Japanese). They follow the language
   of your Omarchy shell, or pick one under the gear button. Plugin and theme descriptions are in English.
 - **Settings (gear button):** the language, and which version of the plugin you have.
-- **Two looks,** like the store: Glass and Terminal. Switch with the two buttons at the top; the shell remembers it.
+- **The store's looks:** Glass in three shades (Glass, Dark, White), or Terminal wearing your own Omarchy theme or one
+  of the store's curated themes (Tokyo Night, Catppuccin, Gruvbox, Nord and more). Switch with the two buttons at the
+  top; pick the shade or theme under the gear button. The shell remembers it.
+- **More and Community:** under the gear button, the store's own pages (submit an app, developers, contact, legal,
+  about) and its community channels (Discord, YouTube, TikTok, X, Telegram). A click opens them in your browser.
 - Buttons at the bottom open the full Omarchy Store app, its Updates page or its Installed page.
 - **Right click** opens the full Omarchy Store app straight away.
 
@@ -101,10 +106,10 @@ characters, only well-formed lines are counted, and everything is drawn as plain
 ## What it never does
 
 - No network requests of its own, no telemetry, listeners or downloads. The only thing that touches the network is
-  your browser, when you ask for a store page.
+  your browser, when you click a store page or one of the fixed More and Community links.
 - No timers and no polling. Nothing runs on a schedule.
 - No elevated privileges, no installers, no background services, no hooks.
-- No writes of its own: the only things it saves are your look (Glass or Terminal) and your language, through the
+- No writes of its own: the only things it saves are your look, its shade or theme, and your language, through the
   shell's own settings, when you click them. It never touches the compositor config.
 - No markup: every text item is `Text.PlainText`.
 

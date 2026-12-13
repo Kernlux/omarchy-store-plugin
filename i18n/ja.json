@@ -27,5 +27,17 @@
   "settings": "設定",
   "language": "言語",
   "auto": "システムと同じ",
-  "version": "バージョン %1"
+  "version": "バージョン %1",
+  "look": "外観",
+  "theme": "ターミナルのテーマ",
+  "myTheme": "自分の Omarchy テーマ",
+  "more": "もっと見る",
+  "community": "コミュニティ",
+  "submit": "アプリの提出",
+  "developers": "開発者: 宣言または削除",
+  "contact": "連絡先 · 報告 · 提案",
+  "legal": "法的情報とプライバシー",
+  "about": "概要",
+  "dark": "ダーク",
+  "white": "白"
 }

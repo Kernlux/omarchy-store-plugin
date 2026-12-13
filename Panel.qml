@@ -56,8 +56,15 @@ Panel {
 
   // ---- The look: Glass (the store's own night colours, soft cards) or Terminal (your theme, monospace, keycaps) ----
   readonly property bool glass: (hostWidget ? hostWidget.look : "glass") !== "terminal"
-  readonly property color fg: glass ? "#f5f3ff" : root.barForeground
-  readonly property color accent: glass ? "#4CC2FF" : Commons.Color.accent
+  property var termThemes: []
+  readonly property var worn: Model.termTheme(termThemes, hostWidget ? hostWidget.theme : "")
+  // null = Terminal in the desktop's own theme: the shell's colours and its own popup background.
+  readonly property var pal: Model.palette(glass ? "glass" : "terminal", hostWidget ? hostWidget.shade : "glass", worn)
+  readonly property color fg: pal ? pal.fg : root.barForeground
+  readonly property color accent: pal ? pal.accent : Commons.Color.accent
+  readonly property color accentInk: pal ? pal.ink : Model.ink(String(Commons.Color.accent))
+  readonly property color surface: pal ? pal.bg1 : Commons.Color.popups.background
+  readonly property bool light: pal ? pal.light : false
   readonly property string iconFamily: root.bar ? root.bar.fontFamily : Style.font.family
   readonly property string family: glass ? "sans-serif" : iconFamily
   readonly property real radius: glass ? Style.space(12) : Style.space(3)
@@ -245,6 +252,18 @@ Panel {
     }
   }
 
+  // The themes Terminal can wear: read when one is worn, or while Settings shows the choice.
+  Loader {
+    active: root.opened && (root.showSettings || (root.hostWidget !== null && root.hostWidget.theme !== ""))
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/term-themes.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: root.termThemes = Model.parseTermThemes(text())
+      }
+    }
+  }
+
   // Is the Omarchy Store app here? Its launcher sits in one of these places; only whether it loads matters.
   Loader {
     active: root.opened
@@ -295,15 +314,15 @@ Panel {
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { root.activate(root.cursor); event.accepted = true }
       }
 
-      // Glass wears the store's night sky whatever the desktop theme is; Terminal keeps the theme's own popup.
+      // The look's own background. Terminal in the desktop's own theme keeps the shell's popup instead.
       Rectangle {
-        visible: root.glass
+        visible: root.pal !== null
         anchors.fill: parent
         anchors.margins: -panel.padding
         gradient: Gradient {
-          GradientStop { position: 0; color: "#241d4a" }
-          GradientStop { position: 0.45; color: "#141127" }
-          GradientStop { position: 1; color: "#0b0a16" }
+          GradientStop { position: 0; color: root.pal ? root.pal.bg0 : "transparent" }
+          GradientStop { position: 0.45; color: root.pal ? root.pal.bg1 : "transparent" }
+          GradientStop { position: 1; color: root.pal ? root.pal.bg2 : "transparent" }
         }
       }
 
@@ -317,8 +336,22 @@ Panel {
           width: parent.width
           height: Style.space(26)
 
+          // The wordmark is drawn for dark backgrounds; on a light look it sits on the store's night colour.
+          Rectangle {
+            visible: root.light
+            anchors.fill: wordmark
+            anchors.leftMargin: -Style.space(6)
+            anchors.rightMargin: -Style.space(8)
+            anchors.topMargin: -Style.space(3)
+            anchors.bottomMargin: -Style.space(3)
+            radius: Style.space(8)
+            color: "#0f0d1c"
+          }
+
           Image {
+            id: wordmark
             anchors.left: parent.left
+            anchors.leftMargin: root.light ? Style.space(6) : 0
             anchors.verticalCenter: parent.verticalCenter
             height: Style.space(24)
             width: Math.round(height * 480 / 71)
@@ -605,7 +638,7 @@ Panel {
                 anchors.fill: parent
                 anchors.bottomMargin: root.glass ? 0 : Style.space(2)
                 radius: root.radius
-                color: root.glass ? root.tint(tile.hot ? 0.16 : 0.07) : Qt.tint(Commons.Color.popups.background, root.tint(tile.hot ? 0.2 : 0.08))
+                color: root.glass ? root.tint(tile.hot ? 0.16 : 0.07) : Qt.tint(root.surface, root.tint(tile.hot ? 0.2 : 0.08))
                 border.width: 1
                 border.color: tile.hot ? root.glow(0.6) : root.tint(0.13)
               }
@@ -684,6 +717,130 @@ Panel {
 
           Text {
             textFormat: Text.PlainText
+            text: root.tr("look")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? ["glass", "dark", "white"] : []
+
+              Item {
+                id: shadePill
+                required property var modelData
+                readonly property bool on: root.glass && root.hostWidget !== null && root.hostWidget.shade === modelData
+                width: shadePillText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: shadePill.on ? root.glow(0.22) : root.tint(shadePillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: shadePill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: shadePillText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: root.tr(shadePill.modelData)
+                  color: shadePill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: shadePillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) { root.hostWidget.save("glass", shadePill.modelData); root.hostWidget.setLook("glass") }
+                }
+              }
+            }
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("theme")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? [{ id: "", name: "" }].concat(root.termThemes) : []
+
+              Item {
+                id: themePill
+                required property var modelData
+                readonly property bool on: !root.glass && root.hostWidget !== null && root.hostWidget.theme === modelData.id
+                width: themePillText.implicitWidth + Style.space(22) + (themePillDot.visible ? Style.space(18) : 0)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: themePill.on ? root.glow(0.22) : root.tint(themePillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: themePill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Rectangle {
+                  id: themePillDot
+                  visible: themePill.modelData.background !== undefined
+                  anchors.left: parent.left
+                  anchors.leftMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: Style.space(14)
+                  height: Style.space(14)
+                  radius: width / 2
+                  color: themePill.modelData.background !== undefined ? themePill.modelData.background : "transparent"
+                  border.width: 2
+                  border.color: themePill.modelData.accent ? themePill.modelData.accent : root.tint(0.4)
+                }
+
+                Text {
+                  id: themePillText
+                  anchors.verticalCenter: parent.verticalCenter
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  anchors.horizontalCenterOffset: themePillDot.visible ? Style.space(9) : 0
+                  textFormat: Text.PlainText
+                  text: themePill.modelData.id === "" ? root.tr("myTheme") : themePill.modelData.name
+                  color: themePill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: themePillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) { root.hostWidget.save("theme", themePill.modelData.id); root.hostWidget.setLook("terminal") }
+                }
+              }
+            }
+          }
+
+          Rectangle {
+            width: parent.width
+            height: 1
+            color: root.tint(0.12)
+          }
+
+          Text {
+            textFormat: Text.PlainText
             text: root.tr("language")
             color: root.fg
             opacity: 0.7
@@ -729,6 +886,114 @@ Panel {
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   onClicked: if (root.hostWidget) root.hostWidget.setLang(langPill.modelData[0])
+                }
+              }
+            }
+          }
+
+          Rectangle {
+            width: parent.width
+            height: 1
+            color: root.tint(0.12)
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("more")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? ["submit", "developers", "contact", "legal", "about"] : []
+
+              Item {
+                id: morePill
+                required property var modelData
+                readonly property bool on: false
+                width: morePillText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: morePill.on ? root.glow(0.22) : root.tint(morePillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: morePill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: morePillText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: root.tr(morePill.modelData)
+                  color: morePill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: morePillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) { var id = morePill.modelData; root.close(); root.hostWidget.openLink(id) }
+                }
+              }
+            }
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("community")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? [["discord", "Discord"], ["youtube", "YouTube"], ["tiktok", "TikTok"], ["x", "X"], ["telegram", "Telegram"]] : []
+
+              Item {
+                id: socialPill
+                required property var modelData
+                readonly property bool on: false
+                width: socialPillText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: socialPill.on ? root.glow(0.22) : root.tint(socialPillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: socialPill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: socialPillText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: socialPill.modelData[1]
+                  color: socialPill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: socialPillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) { var id = socialPill.modelData[0]; root.close(); root.hostWidget.openLink(id) }
                 }
               }
             }
@@ -889,7 +1154,7 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
             text: "\u{F06B0}"
-            color: "#0b0a16"
+            color: root.accentInk
             font.family: root.iconFamily
             font.pixelSize: Style.font.icon
           }
@@ -901,7 +1166,7 @@ Panel {
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
             text: root.tr("openUpdates")
-            color: "#0b0a16"
+            color: root.accentInk
             font.family: root.family
             font.pixelSize: Style.font.body
             font.bold: true
@@ -1291,7 +1556,7 @@ Panel {
                     anchors.bottomMargin: root.glass ? 0 : Style.space(2)
                     radius: root.glass ? height / 2 : root.radius
                     color: act.primary ? root.glow(act.hot ? 1 : 0.85)
-                                       : (root.glass ? root.tint(act.hot ? 0.18 : 0.08) : Qt.tint(Commons.Color.popups.background, root.tint(act.hot ? 0.22 : 0.1)))
+                                       : (root.glass ? root.tint(act.hot ? 0.18 : 0.08) : Qt.tint(root.surface, root.tint(act.hot ? 0.22 : 0.1)))
                     border.width: 1
                     border.color: act.hot ? root.fg : root.tint(0.18)
                   }
@@ -1304,7 +1569,7 @@ Panel {
                     anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
                     textFormat: Text.PlainText
                     text: act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
-                    color: act.primary ? "#0b0a16" : root.fg
+                    color: act.primary ? root.accentInk : root.fg
                     font.family: root.iconFamily
                     font.pixelSize: Style.font.icon
                   }
@@ -1316,7 +1581,7 @@ Panel {
                     anchors.verticalCenter: actIcon.verticalCenter
                     textFormat: Text.PlainText
                     text: root.tr(act.modelData)
-                    color: act.primary ? "#0b0a16" : root.fg
+                    color: act.primary ? root.accentInk : root.fg
                     font.family: root.family
                     font.pixelSize: Style.font.body
                     font.bold: act.primary

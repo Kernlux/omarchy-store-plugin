@@ -28,5 +28,17 @@
   "settings": "Impostazioni",
   "language": "Lingua",
   "auto": "Come il sistema",
-  "version": "Versione %1"
+  "version": "Versione %1",
+  "look": "Aspetto",
+  "theme": "Tema del Terminale",
+  "myTheme": "Il mio tema Omarchy",
+  "more": "Altro",
+  "community": "Comunità",
+  "submit": "Invia un'app",
+  "developers": "Sviluppatori: Richiedi o Rimuovi",
+  "contact": "Contatto · Segnala · Suggerisci",
+  "legal": "Legale & Privacy",
+  "about": "Informazioni su di noi",
+  "dark": "Scuro",
+  "white": "Bianco"
 }

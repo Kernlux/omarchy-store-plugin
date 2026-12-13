@@ -28,5 +28,17 @@
   "settings": "Einstellungen",
   "language": "Sprache",
   "auto": "Wie das System",
-  "version": "Version %1"
+  "version": "Version %1",
+  "look": "Aussehen",
+  "theme": "Terminal-Theme",
+  "myTheme": "Mein Omarchy-Theme",
+  "more": "Mehr",
+  "community": "Community",
+  "submit": "App einreichen",
+  "developers": "Entwickler: Eintragungen beanspruchen oder entfernen",
+  "contact": "Kontakt · Bericht · Vorschlag",
+  "legal": "Rechtliches & Datenschutz",
+  "about": "Über Uns",
+  "dark": "Dunkel",
+  "white": "Weiß"
 }

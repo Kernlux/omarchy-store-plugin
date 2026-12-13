@@ -50,37 +50,40 @@ BarWidget {
     if (path !== "" && url !== "") Commons.Util.execArgv(["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url])
   }
 
-  // Glass or Terminal: the one setting this plugin keeps, saved by the shell with the bar layout.
-  property string chosenLook: ""
-  readonly property string look: Model.look(chosenLook !== "" ? chosenLook : (settings ? settings.look : ""))
+  // What the widget remembers: the look (Glass or Terminal), Glass's shade, the theme Terminal wears, and the
+  // language. A choice applies at once; the shell then saves it with the bar layout. Every value is checked.
+  property var local: ({})
+  readonly property var prefs: Object.assign({}, settings || {}, local)
+  readonly property string look: Model.look(prefs.look)
+  readonly property string shade: Model.glassMode(prefs.glass)
+  readonly property string theme: Model.themeId(prefs.theme)
+  readonly property string lang: Model.lang(prefs.lang)
 
-  function setLook(name) {
-    if (Model.look(name) === look) return
-    chosenLook = Model.look(name)   // switches at once; the shell then remembers it
+  function save(key, value) {
+    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "theme" ? Model.themeId(value) : key === "lang" ? Model.lang(value) : null
+    if (checked === null) return
+    var next = Object.assign({}, local)
+    next[key] = checked
+    local = next
     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
     var entry = JSON.parse(JSON.stringify(settings || {}))
-    entry.look = Model.look(name)
+    for (var k in next) { if (next[k] === "") delete entry[k]; else entry[k] = next[k] }
     root.bar.shell.updateEntryInline(root.moduleName, entry)
   }
 
-  // The language: the shell's own, or one picked in the widget's Settings (saved like the look). The widget reads
-  // its own word lists, so it works the same on every Omarchy version.
-  property string chosenLang: "-"
-  readonly property string lang: Model.lang(chosenLang !== "-" ? chosenLang : (settings ? settings.lang : ""))
+  function setLook(name) { save("look", name) }
+  function setLang(code) { save("lang", code) }
+
+  // One of the store's own More or Community pages, in the browser. The address comes from a fixed list.
+  function openLink(id) {
+    var link = Model.linkUrl(id)
+    if (link !== "") Commons.Util.execArgv(["xdg-open", link])
+  }
+
   property string systemLang: Model.systemLanguage("", Quickshell.env("LANG"))
   readonly property string language: lang !== "" ? lang : systemLang
   property var words: ({})
   property var english: ({})
-
-  function setLang(code) {
-    var next = Model.lang(code)
-    if (next === lang) return
-    chosenLang = next
-    if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
-    var entry = JSON.parse(JSON.stringify(settings || {}))
-    if (next === "") delete entry.lang; else entry.lang = next
-    root.bar.shell.updateEntryInline(root.moduleName, entry)
-  }
 
   function tr(key) { return Model.word(words, key) || Model.word(english, key) || key }
   function trn(key, n) { return Model.wordFor(words, language, key, n) || Model.wordFor(english, "en", key, n) || key }

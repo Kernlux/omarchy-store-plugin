@@ -27,5 +27,17 @@
   "settings": "设置",
   "language": "语言",
   "auto": "跟随系统",
-  "version": "版本 %1"
+  "version": "版本 %1",
+  "look": "外观",
+  "theme": "终端主题",
+  "myTheme": "我的 Omarchy 主题",
+  "more": "更多",
+  "community": "社区",
+  "submit": "提交应用",
+  "developers": "开发者：声明或删除",
+  "contact": "联系 · 报告 · 建议",
+  "legal": "法律与隐私。",
+  "about": "关于我们",
+  "dark": "深色",
+  "white": "白色"
 }

@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.1.3"
+var VERSION = "1.2.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -198,8 +198,92 @@ function openInAppScript() {
     + '"$a" --open "$1"; [ $? -eq 2 ] || exit 0; "$a" & sleep 0.4; exec omarchy-launch-or-focus com.omarchystore.Store true'
 }
 
-// The two looks of the store. Anything else in the saved settings means the default.
+// The store's looks: Glass (in its three shades: Glass, Dark, White) or Terminal (wearing a theme).
+// Anything else in the saved settings means the default.
 function look(v) { return v === "terminal" ? "terminal" : "glass" }
+function glassMode(v) { return v === "dark" || v === "white" ? v : "glass" }
+function themeId(v) { return typeof v === "string" && ID_RE.test(v) ? v : "" }   // "" = the desktop's own theme
+
+// ---- Colours, by the store's own rules (skin.js): the theme gives background and accent, text must always read ----
+function rgb(c) {
+  if (typeof c !== "string") return null
+  var h = /^#(?:[0-9a-fA-F]{2})?([0-9a-fA-F]{6})$/.exec(c)
+  return h ? [parseInt(h[1].slice(0, 2), 16), parseInt(h[1].slice(2, 4), 16), parseInt(h[1].slice(4, 6), 16)] : null
+}
+function lum(c) {
+  var v = rgb(c)
+  if (!v) return 0
+  function f(x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4) }
+  return 0.2126 * f(v[0]) + 0.7152 * f(v[1]) + 0.0722 * f(v[2])
+}
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+function mix(a, b, k) {
+  var x = rgb(a), y = rgb(b)
+  if (!x || !y) return a
+  var out = "#"
+  for (var i = 0; i < 3; i++) out += ("0" + Math.round(x[i] * k + y[i] * (1 - k)).toString(16)).slice(-2)
+  return out
+}
+// Text colour that reads on a filled button of colour c.
+function ink(c) { return contrast("#0b0a16", c) >= contrast("#ffffff", c) ? "#0b0a16" : "#ffffff" }
+
+var SHADES = {
+  glass: { bg0: "#241d4a", bg1: "#141127", bg2: "#0b0a16", fg: "#f5f3ff", accent: "#4CC2FF" },
+  dark: { bg0: "#232326", bg1: "#1c1c1e", bg2: "#161618", fg: "#f2f2f7", accent: "#0a84ff" },
+  white: { bg0: "#ffffff", bg1: "#ffffff", bg2: "#f5f5f7", fg: "#1d1d1f", accent: "#0071e3" }
+}
+
+// The colours of the mini store. null = Terminal in the desktop's own theme (the shell's colours are used).
+function palette(lookName, shade, theme) {
+  var p
+  if (look(lookName) === "terminal") {
+    if (!theme || !rgb(theme.background)) return null
+    var bg = theme.background, dark = lum(bg) < 0.4, safe = dark ? "#f2f5fa" : "#101318"
+    var fg = rgb(theme.foreground) ? theme.foreground : safe
+    if (contrast(fg, bg) < 4.5) fg = safe
+    var ac = rgb(theme.accent) ? theme.accent : "#7aa2f7"
+    if (contrast(ac, bg) < 2.2) ac = mix(ac, safe, 0.45)
+    p = { bg0: bg, bg1: bg, bg2: bg, fg: fg, accent: ac }
+  } else {
+    var s = SHADES[glassMode(shade)]
+    p = { bg0: s.bg0, bg1: s.bg1, bg2: s.bg2, fg: s.fg, accent: s.accent }
+  }
+  p.ink = ink(p.accent)
+  p.light = lum(p.bg1) > 0.4
+  return p
+}
+
+// The themes Terminal can wear (assets/term-themes.json, the store's curated list). Every colour is checked.
+function parseTermThemes(text) {
+  var out = [], o
+  if (typeof text !== "string" || text.length === 0 || text.length > 200000) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!Array.isArray(o)) return out
+  for (var i = 0; i < o.length && out.length < 40; i++) {
+    var t = o[i]
+    if (!t || typeof t !== "object" || typeof t.id !== "string" || !ID_RE.test(t.id) || typeof t.background !== "string" || !HEX_RE.test(t.background)) continue
+    var name = clean(t.name, 40)
+    if (name === "") continue
+    out.push({ id: t.id, name: name, background: t.background, foreground: typeof t.foreground === "string" && HEX_RE.test(t.foreground) ? t.foreground : "",
+               accent: typeof t.accent === "string" && HEX_RE.test(t.accent) ? t.accent : "" })
+  }
+  return out
+}
+
+function termTheme(list, id) {
+  if (!Array.isArray(list) || themeId(id) === "") return null
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]
+  return null
+}
+
+// ---- The store's More and Community links. Fixed addresses; they open in the browser on a click. ----
+var LINKS = {
+  submit: "https://omarchystore.com/submit/", developers: "https://omarchystore.com/developers/", contact: "https://omarchystore.com/contact/",
+  legal: "https://omarchystore.com/legal/", about: "https://omarchystore.com/about/",
+  discord: "https://discord.gg/zC5P7VtcZH", youtube: "https://www.youtube.com/@OmarchyStore", tiktok: "https://www.tiktok.com/@omarchy.store",
+  x: "https://x.com/omarchystore", telegram: "https://t.me/omarchystore"
+}
+function linkUrl(id) { return typeof id === "string" && Object.prototype.hasOwnProperty.call(LINKS, id) ? LINKS[id] : "" }
 
 // The list of app icons shipped with this plugin (assets/icons/index.json): ids only, each one checked.
 function parseIconIndex(text) {
