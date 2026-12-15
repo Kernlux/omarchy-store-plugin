@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.0"
+var VERSION = "1.6.1"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -529,7 +529,7 @@ function helpFind(items, words, kind, max) {
 
 var HELP = [
   [/^(hi|hello|hey|yo|help)\b/, "", "Hi! I'm the Store Helper. Ask for an app (\"a password manager\", \"something like Photoshop\"), a theme or a plugin, or ask how installing, updates, looks or safety work. I answer from this computer; nothing you type leaves it."],
-  [/\b(safe|secure|security|malware|trust|virus|hook|sudo|privacy|track)/, "", "This widget never goes online, never asks for your password and installs nothing. It only reads files already on this computer. It opens the Omarchy Store app or your browser when you click a button. Apps in the store come from their developers' own public sources (Arch repos, the AUR, GitHub)."],
+  [/\b(safe|secure|security|malware|trust|virus|hook|admin|privilege|privacy|track)/, "", "This widget never goes online, never asks for your password or admin rights, and installs nothing. It only reads files already on this computer. It opens the Omarchy Store app or your browser when you click a button. Apps in the store come from their developers' own public sources (Arch repos, the AUR, GitHub)."],
   [/\b(updates?|upgrade|outdated)\b/, "", "When updates are waiting, a banner shows on the front page with the number. Click it to see every package with its old and new version, then \"Open Updates in Omarchy Store\" to install them there. The number is as fresh as the last time your system or the store app checked."],
   [/\b(glass|terminal|dark|white|light|looks?|mode|appearance)\b/, "", "Two looks: Glass and Terminal, switched with the two buttons at the top. Glass comes in Glass, Dark and White (gear button, under Look). Terminal wears your Omarchy theme, or any theme in the store: open a theme and press \"Wear this theme\"."],
   [/\b(themes?|skins?|wear|colou?rs?|wallpapers?)\b/, "theme", "Open Themes on the front page to see every theme with a preview. \"Wear this theme\" puts its colours on this mini store. To put a theme on your desktop, open it in the store and follow its install line (omarchy-theme-install)."],

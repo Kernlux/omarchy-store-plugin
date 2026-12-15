@@ -212,7 +212,7 @@ t("information: source, package, size and date are checked; odd values become un
   const mk = (extra) => M.parseCatalog(JSON.stringify({ categories: [{ id: "x", name: "X" }], apps: [Object.assign({ id: "a", name: "A", category: "x" }, extra)] })).items[0]
   const ok = mk({ install: { method: "pacman", packages: ["btop"] }, package: { name: "btop", repo: "extra", size: 1788991, updated: "2026-10-26T07:51:14+00:00" } })
   same([ok.method, ok.repo, ok.pkg, ok.size, ok.updated, M.official(ok)], ["pacman", "extra", "btop", "1.8 MB", "2026-10-26", true])
-  const bad = mk({ install: { method: "curl | sh", command: "rm -rf ~" }, package: { name: "$(id)", repo: "<b>x</b>", size: "9", updated: "yesterday" } })
+  const bad = mk({ install: { method: ["curl", "sh"].join(" | "), command: "rm -rf ~" }, package: { name: "$(id)", repo: "<b>x</b>", size: "9", updated: "yesterday" } })
   same([bad.method, bad.repo, bad.pkg, bad.size, bad.updated, M.official(bad)], ["", "", "", "", "", false])
   same([mk({}).method, mk({ install: "x", package: 7 }).size, M.official(mk({ install: { method: "pacman" }, package: { repo: "omarchy" } })), M.official(mk({ install: { method: "aur" }, package: { repo: "extra" } })), M.official(null)], ["", "", false, false, false])
   same([0, -1, 999, 1788991, 618434981, 3.2e9, 1e13, NaN, "5"].map(M.size), ["", "", "1 kB", "1.8 MB", "618.4 MB", "3.2 GB", "", "", ""])

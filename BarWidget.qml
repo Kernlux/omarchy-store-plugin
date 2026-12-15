@@ -178,9 +178,11 @@ BarWidget {
   // line glyphs to stay readable, so it fills the icon slot.
   Image {
     readonly property real side: Math.min(Style.space(20), Style.bar.iconSlot - Style.space(6))
+    // On a vertical bar the button is as wide as the bar, so the icon sits in its middle.
+    readonly property bool upright: root.bar ? root.bar.vertical === true : false
     width: side
     height: side
-    x: Math.round(button.x + button.width - (Style.bar.iconSlot + side) / 2)
+    x: Math.round(upright ? button.x + (button.width - side) / 2 : button.x + button.width - (Style.bar.iconSlot + side) / 2)
     y: Math.round(button.y + (button.height - side) / 2)
     source: Qt.resolvedUrl("assets/icon.png")
     sourceSize: Qt.size(128, 128)

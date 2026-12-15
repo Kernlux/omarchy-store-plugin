@@ -120,6 +120,8 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   your browser, when you click a store page or one of the fixed More and Community links.
 - No timers and no polling. Nothing runs on a schedule.
 - No elevated privileges, no installers, no background services, no hooks.
+- Bar position: built and tested on the horizontal bar (top or bottom). On a vertical bar the icon centres itself
+  in the bar; that layout has not been tested yet.
 - No writes of its own: the only things it saves are your look, its shade or the worn theme's three colours, and your language, through the
   shell's own settings, when you click them. It never touches the compositor config.
 - No markup: every text item is `Text.PlainText`.

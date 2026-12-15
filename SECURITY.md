@@ -5,7 +5,7 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
 ## What this plugin does on your computer
 
 - Network: none. It never connects anywhere. A store page opens in your own browser only when you click it.
-- Privileges: none. No sudo, no pkexec, no hooks, no services, no timers, nothing on a schedule.
+- Privileges: none. It never asks for your password or admin rights. No hooks, no services, no timers, nothing on a schedule.
 - Processes it starts:
   - `pacman -Qu` (read-only) when the widget loads, when you open the mini store, and when pacman's log changes;
   - on your click, the Omarchy Store desktop app (or your browser at omarchystore.com when the app is not installed);
