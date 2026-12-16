@@ -5,7 +5,7 @@ Omarchy, from the bar.
 
 By Kernlux Development Labs. An independent community project, not affiliated with Omarchy or 37signals.
 
-![The store button on the bar](preview.png)
+![The mini store: its front page and an app page](preview.png)
 
 ## What it does
 
@@ -15,9 +15,12 @@ A mini Omarchy Store under a bar button.
 - **New Apps:** what was added to the store in the last 30 days, newest first, with two drop-downs to narrow it by
   category or by the day it was added.
 - **Install, Update, Remove:** shown on an app's page only when the installed Omarchy Store desktop app says it
-  accepts them. The button hands the app to the desktop app, which runs its own safety check and opens your terminal.
-  This widget installs, updates and removes nothing itself. Remove is never offered for an app that is part of
-  Omarchy: the widget reads Omarchy's own package lists, and offers no Remove at all if it cannot read them.
+  accepts them. The button hands the app to the desktop app, which shows its own safety check and then opens your
+  terminal with the command on screen; nothing runs until you press Enter there. This widget installs, updates and
+  removes nothing itself.
+- **No Remove for system apps:** Remove is shown only after the desktop app itself answered that this app may be
+  removed, and never for an app that is part of Omarchy (the widget reads Omarchy's own package lists). If either
+  answer is missing, there is no Remove button.
 - **Information:** an app's page shows where it comes from (Arch Linux repository, AUR or Omarchy's installer), its
   package name, size and last update, and one sentence on what that source means. These are facts from the catalog,
   not the store's live safety check.
@@ -54,6 +57,12 @@ Keys: type to search, arrows to move, Enter to open, Left or Escape to go back, 
 It works with or without the desktop app. Without it, the catalog shipped inside the plugin is used and every button
 opens omarchystore.com in your browser.
 
+## Use
+
+Left click the store icon on the bar: the mini store opens. Type to search, or click a category, then an app or
+theme to read its page. Right click the icon to open the full Omarchy Store app (or omarchystore.com without it).
+The gear button holds language, look and links; the ? button is the Store Helper.
+
 ## Install
 
 ```sh
@@ -70,7 +79,8 @@ Update later with `omarchy plugin update kernlux.omarchy-store`.
 
 - Omarchy with the Quattro shell (`pacman` is used to count updates).
 - Optional: the Omarchy Store desktop app (`omarchy-store-desktop`), from <https://omarchystore.com/get-desktop/>.
-  With it the buttons open the app and the catalog is the app's current one.
+  With it the buttons open the app and the catalog is the app's current one. Install, Update and Remove buttons need
+  version 1.1.20 or newer; the app's own answer on Remove needs 1.1.21 or newer.
 
 Nothing else: no packages, services, build steps or accounts.
 
@@ -113,10 +123,18 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   loads, when you open the mini store, and when pacman's log changes (something was installed or updated). If the
   package-list copy kept by `checkupdates` exists, that fresher copy is read. The plugin never refreshes package
   lists itself, so the number is as current as the last time your system or the store app checked.
+- `pacman -Qq`, a read-only list of installed package names, once each time the mini store opens, and only when the
+  desktop app accepts Install, Update or Remove. It decides which of those buttons an app page shows.
+- `omarchy-store-desktop --can-remove <id>`, when the page of an installed app is open and the desktop app offers
+  that question (1.1.21 or newer). It answers by exit code only, opens no window and removes nothing.
 - On a click, one of three fixed commands (see `Model.js`) that start `omarchy-store-desktop`, optionally with
   `--updates` or `--installed`, and bring its window to the front with `omarchy-launch-or-focus`.
-- On a click on an entry, `xdg-open https://omarchystore.com/app/<id>/` (or `/theme/<id>/`). The id is checked
-  against a strict pattern and the address is passed as a single argument, never through a shell.
+- On a click on "Open Omarchy Store app", `omarchy-store-desktop --open /app/<id>/` (or `/theme/<id>/`).
+- On a click on Install, Update or Remove, `omarchy-store-desktop --install <id>` (or `--update`, `--remove`). The
+  desktop app then shows its own sheet; this plugin starts no package command and no terminal.
+- On a click on "Open on the web", or on any of the above without the desktop app,
+  `xdg-open https://omarchystore.com/app/<id>/` (or `/theme/<id>/`). The id is checked against a strict pattern and
+  passed as a single argument.
 
 ## What it never does
 
