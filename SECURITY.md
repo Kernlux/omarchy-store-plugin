@@ -11,6 +11,8 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
   - on your click, the Omarchy Store desktop app (or your browser at omarchystore.com when the app is not installed);
   - while the mini store is open, and only when the desktop app takes hand-offs: `pacman -Qq`, a read-only list of
     the packages on this computer (no network, no privileges).
+  - Remove is never offered for an app that is part of Omarchy (read from Omarchy's own package lists and the
+    catalog's source field). If those lists cannot be read, no Remove button is shown at all.
   - on your click of Install, Update or Remove: the Omarchy Store desktop app with that app's checked id. The
     desktop app does the work, after its own safety check, in your own terminal.
   - on your click, `xdg-open` with one checked omarchystore.com address, or with one of ten fixed addresses

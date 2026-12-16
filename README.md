@@ -16,7 +16,8 @@ A mini Omarchy Store under a bar button.
   category or by the day it was added.
 - **Install, Update, Remove:** shown on an app's page only when the installed Omarchy Store desktop app says it
   accepts them. The button hands the app to the desktop app, which runs its own safety check and opens your terminal.
-  This widget installs, updates and removes nothing itself.
+  This widget installs, updates and removes nothing itself. Remove is never offered for an app that is part of
+  Omarchy: the widget reads Omarchy's own package lists, and offers no Remove at all if it cannot read them.
 - **Information:** an app's page shows where it comes from (Arch Linux repository, AUR or Omarchy's installer), its
   package name, size and last update, and one sentence on what that source means. These are facts from the catalog,
   not the store's live safety check.
@@ -98,6 +99,8 @@ Removing the plugin leaves nothing behind: it writes no files of its own.
 - App icons from `assets/icons/`, copies shipped with this plugin (64 px PNGs, about 3.5 MB). Nothing is fetched:
   an app without a shipped icon shows its first letter.
 - The output of `pacman -Qu`, to count pending updates.
+- Omarchy's own package lists (`$OMARCHY_PATH/install/omarchy-*.packages`), while the mini store is open and the
+  desktop app accepts Remove, to know which apps are part of the system. Those never get a Remove button.
 - Whether `omarchy-store-desktop` exists in `~/.local/bin`, `/usr/bin` or `/usr/local/bin`, while the mini store is
   open, to know if the desktop app is installed.
 

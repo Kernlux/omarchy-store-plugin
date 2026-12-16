@@ -111,7 +111,7 @@ Panel {
     showSettings = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; installed = Model.parseInstalled("") }
+    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); installed = Model.parseInstalled("") }
   }
   onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
@@ -180,7 +180,8 @@ Panel {
   property var api: Model.parseApi("")
   property var installed: Model.parseInstalled("")
   readonly property bool handsOff: appInstalled && (api.install || api.update || api.remove)
-  readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry) : []
+  property var base: Model.parseBase("")   // Omarchy's own package lists: what is part of the system (never removable)
+  readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry, base) : []
   readonly property string onComputer: handsOff ? Model.isInstalled(installed, entry) : ""
   readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(handOffs.filter(function(a) { return a !== "remove" }))
     .concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"]).concat(handOffs.indexOf("remove") !== -1 ? ["remove"] : [])   // Remove comes last and is never the highlighted button
@@ -394,6 +395,29 @@ Panel {
                 root.api = a
                 if (home) root.apiFromHome = true
               }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // What belongs to Omarchy itself (its own install lists): those apps never get a Remove button. Not readable = no
+  // Remove button for anything.
+  Loader {
+    active: root.opened && root.handsOff && root.api.remove
+    sourceComponent: Component {
+      Item {
+        Repeater {
+          model: Model.baseFiles(Quickshell.env("OMARCHY_PATH"))
+          Item {
+            id: baseProbe
+            required property string modelData
+            required property int index
+            FileView {
+              path: baseProbe.modelData
+              printErrors: false
+              onLoaded: root.base = Model.addBase(root.base, text(), baseProbe.index === 0)
             }
           }
         }

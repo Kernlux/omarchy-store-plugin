@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.4"
+var VERSION = "1.6.5"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -627,13 +627,44 @@ function hasUpdate(updates, entry) {
   for (var i = 0; i < updates.length; i++) if (entry.pkgs.indexOf(updates[i].name) !== -1) return true
   return false
 }
+// ---- System apps are never offered for removal. ----
+// The plugin keeps no list of its own. It reads Omarchy's own package lists (the files Omarchy installs from) and
+// the catalog's source field. If those lists cannot be read, Remove is not offered for anything.
+var BASE_FILES = ["omarchy-base.packages", "omarchy-other.packages", "omarchy-x86_64-only.packages", "omarchy-aarch64.packages", "omarchy-other-aarch64.packages"]
+function baseFiles(omarchyPath) {
+  var root = typeof omarchyPath === "string" && /^\/[A-Za-z0-9._\/-]{1,200}$/.test(omarchyPath) && omarchyPath.indexOf("..") === -1 ? omarchyPath.replace(/\/+$/, "") : "/usr/share/omarchy"
+  return BASE_FILES.map(function(f) { return root + "/install/" + f })
+}
+function parseBase(text) {
+  var out = { known: false, has: {} }
+  return addBase(out, text, true)
+}
+// main = the base list itself; only that one can make the set "known".
+function addBase(base, text, main) {
+  var out = { known: !!(base && base.known), has: {} }, k, count = 0
+  if (base && base.has) for (k in base.has) if (base.has[k] === true) out.has[k] = true
+  if (typeof text !== "string" || text.length === 0 || text.length > MAX_OUTPUT) return out
+  var lines = text.split("\n")
+  for (var i = 0; i < lines.length && i < 5000; i++) { var n = lines[i].replace(/#.*$/, "").trim(); if (PKG_RE.test(n)) { out.has["p:" + n] = true; count++ } }
+  if (main === true && count >= 20) out.known = true
+  return out
+}
+// May Remove be offered for this entry? Only a plain pacman/AUR app that is no part of Omarchy.
+function removable(base, entry) {
+  if (!base || base.known !== true || !entry || entry.kind !== "app" || !Array.isArray(entry.pkgs) || entry.pkgs.length === 0) return false
+  if (entry.method !== "pacman" && entry.method !== "aur") return false
+  if (entry.repo === "omarchy" || /^omarchy/.test(entry.id)) return false
+  for (var i = 0; i < entry.pkgs.length; i++) if (base.has["p:" + entry.pkgs[i]] === true || /^omarchy/.test(entry.pkgs[i])) return false
+  return true
+}
+
 // Which of install / update / remove to offer for this entry.
-function handOffs(api, installed, updates, entry) {
+function handOffs(api, installed, updates, entry, base) {
   var out = [], state = isInstalled(installed, entry)
   if (!api || state === "") return out
   if (state === "no" && api.install) out.push("install")
   if (state === "yes" && api.update && hasUpdate(updates, entry)) out.push("update")
-  if (state === "yes" && api.remove) out.push("remove")
+  if (state === "yes" && api.remove && removable(base, entry)) out.push("remove")
   return out
 }
 function handOff(v) { return HAND_OFFS.indexOf(v) !== -1 ? v : "" }
