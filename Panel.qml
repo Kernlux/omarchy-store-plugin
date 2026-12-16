@@ -111,7 +111,7 @@ Panel {
     showSettings = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); installed = Model.parseInstalled("") }
+    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; installed = Model.parseInstalled("") }
   }
   onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
@@ -373,20 +373,27 @@ Panel {
     }
   }
 
-  // What the desktop app accepts (its own plugin-api.json). Without that file no install button is ever shown.
+  // What the desktop app accepts (its own plugin-api.json, next to the app). Without that file no install button is
+  // ever shown. The copy in the user's home wins: that is the app this plugin starts first.
+  property bool apiFromHome: false
   Loader {
     active: root.opened
     sourceComponent: Component {
       Item {
         Repeater {
-          model: [Quickshell.env("HOME") + "/.local/share/omarchy-store/plugin-api.json", "/usr/share/omarchy-store/plugin-api.json"]
+          model: [Quickshell.env("HOME") + "/.local/share/omarchy-store/plugin-api.json", "/usr/share/omarchy-store-desktop/plugin-api.json"]
           Item {
             id: apiProbe
             required property string modelData
             FileView {
               path: apiProbe.modelData
               printErrors: false
-              onLoaded: { var a = Model.parseApi(text()); if (a.open || a.install || a.update || a.remove) root.api = a }
+              onLoaded: {
+                var a = Model.parseApi(text()), home = apiProbe.modelData.charAt(1) !== "u"
+                if (!(a.open || a.install || a.update || a.remove) || (root.apiFromHome && !home)) return
+                root.api = a
+                if (home) root.apiFromHome = true
+              }
             }
           }
         }
