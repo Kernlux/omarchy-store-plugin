@@ -19,8 +19,13 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
     desktop app does the work, after its own safety check, in your own terminal.
   - on your click, `xdg-open` with one checked omarchystore.com address, or with one of ten fixed addresses
     (five store pages, five community channels) listed in `Model.js`.
-- Files it reads: the store catalog (the app's local copy or the one shipped here), the shipped icons, and whether
-  the store app's launcher exists. Everything read is validated and drawn as plain text, never as markup.
+- Files it reads: the store catalog (the app's local copy or the one shipped here), the shipped icons, the desktop
+  app's hand-off list, Omarchy's package lists, the shell's language setting, and whether the store app's launcher
+  exists. Everything read is validated and drawn as plain text, never as markup.
+- Size limits before reading: a file that does not ship with this plugin is passed through `head -c` with a fixed
+  limit for its kind (catalog 8 MiB, package list 256 KiB, hand-off list 2 KiB, language 64 bytes) and must be a
+  regular file. The limit applies before the content reaches the shell; an oversized file is refused whole and the
+  shipped catalog is used instead.
 - Files it writes: none. Your look, its shade or theme, and your language are saved by the shell in its own settings.
 
 `node tests/selfcheck.js` checks these rules against the source.

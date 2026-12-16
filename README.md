@@ -111,8 +111,15 @@ Removing the plugin leaves nothing behind: it writes no files of its own.
 - The output of `pacman -Qu`, to count pending updates.
 - Omarchy's own package lists (`$OMARCHY_PATH/install/omarchy-*.packages`), while the mini store is open and the
   desktop app accepts Remove, to know which apps are part of the system. Those never get a Remove button.
+- The desktop app's hand-off list, `plugin-api.json` next to the app, and the shell's language setting
+  `~/.config/omarchy/language`.
 - Whether `omarchy-store-desktop` exists in `~/.local/bin`, `/usr/bin` or `/usr/local/bin`, while the mini store is
-  open, to know if the desktop app is installed.
+  open, to know if the desktop app is installed. Only its presence is checked; the file is not read.
+
+Every file that does not ship with this plugin is read through a size limit that applies before any of it enters
+the shell: a fixed `head -c` command passes on at most 8 MiB of the store app's catalog, 256 KiB of a package list,
+2 KiB of the hand-off list and 64 bytes of the language setting, and only from a regular file. A file over its limit
+is not used at all; for the catalog the copy shipped with the plugin is shown instead.
 
 Both are treated as untrusted: ids must be plain lowercase ids, every text is cut to length and stripped of control
 characters, only well-formed lines are counted, and everything is drawn as plain text.
@@ -125,6 +132,8 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   lists itself, so the number is as current as the last time your system or the store app checked.
 - `pacman -Qq`, a read-only list of installed package names, once each time the mini store opens, and only when the
   desktop app accepts Install, Update or Remove. It decides which of those buttons an app page shows.
+- `head -c <limit>` on each file listed above that does not ship with this plugin, and a test for the desktop
+  app's launcher (`[ -x ... ]`). Both are fixed text in `Model.js` and change nothing.
 - `omarchy-store-desktop --can-remove <id>`, when the page of an installed app is open and the desktop app offers
   that question (1.1.21 or newer). It answers by exit code only, opens no window and removes nothing.
 - On a click, one of three fixed commands (see `Model.js`) that start `omarchy-store-desktop`, optionally with

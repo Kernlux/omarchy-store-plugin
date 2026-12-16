@@ -291,11 +291,11 @@ Panel {
   Loader {
     active: root.opened && !root.useShipped
     sourceComponent: Component {
-      FileView {
+      BoundedFile {
         path: root.appCatalogPath
-        printErrors: false
-        onLoaded: root.applyCatalog(text())
-        onLoadFailed: root.applyCatalog("")
+        kind: "catalog"
+        onLoaded: function(text) { root.applyCatalog(text) }
+        onFailed: root.applyCatalog("")
       }
     }
   }
@@ -357,23 +357,15 @@ Panel {
     }
   }
 
-  // Is the Omarchy Store app here? Its launcher sits in one of these places; only whether it loads matters.
+  // Is the Omarchy Store app here? Its launcher sits in one of three fixed places; nothing of it is read.
   Loader {
     active: root.opened
     sourceComponent: Component {
-      Item {
-        Repeater {
-          model: [Quickshell.env("HOME") + "/.local/bin/omarchy-store-desktop", "/usr/bin/omarchy-store-desktop", "/usr/local/bin/omarchy-store-desktop"]
-          Item {
-            id: probe
-            required property string modelData
-            FileView {
-              path: probe.modelData
-              printErrors: false
-              onLoaded: root.appInstalled = true
-            }
-          }
-        }
+      Process {
+        id: appInstalledProcess
+        command: ["bash", "-c", Model.appInstalledScript()]
+        running: true
+        onExited: function(exitCode) { root.appInstalled = exitCode === 0 }
       }
     }
   }
@@ -390,11 +382,11 @@ Panel {
           Item {
             id: apiProbe
             required property string modelData
-            FileView {
+            BoundedFile {
               path: apiProbe.modelData
-              printErrors: false
-              onLoaded: {
-                var a = Model.parseApi(text()), home = apiProbe.modelData.charAt(1) !== "u"
+              kind: "api"
+              onLoaded: function(text) {
+                var a = Model.parseApi(text), home = apiProbe.modelData.charAt(1) !== "u"
                 if (!(a.open || a.install || a.update || a.remove) || (root.apiFromHome && !home)) return
                 root.api = a
                 if (home) root.apiFromHome = true
@@ -418,10 +410,10 @@ Panel {
             id: baseProbe
             required property string modelData
             required property int index
-            FileView {
+            BoundedFile {
               path: baseProbe.modelData
-              printErrors: false
-              onLoaded: root.base = Model.addBase(root.base, text(), baseProbe.index === 0)
+              kind: "packages"
+              onLoaded: function(text) { root.base = Model.addBase(root.base, text, baseProbe.index === 0) }
             }
           }
         }

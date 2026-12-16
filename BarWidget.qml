@@ -96,10 +96,10 @@ BarWidget {
   function tr(key) { return Model.word(words, key) || Model.word(english, key) || key }
   function trn(key, n) { return Model.wordFor(words, language, key, n) || Model.wordFor(english, "en", key, n) || key }
 
-  FileView {
+  BoundedFile {
     path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/language"
-    printErrors: false
-    onLoaded: root.systemLang = Model.systemLanguage(text(), Quickshell.env("LANG"))
+    kind: "language"
+    onLoaded: function(text) { root.systemLang = Model.systemLanguage(text, Quickshell.env("LANG")) }
   }
 
   FileView {

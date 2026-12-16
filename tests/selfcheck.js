@@ -133,7 +133,7 @@ t("every Text item is PlainText", () => {
 })
 t("no rich/auto text anywhere", () => assert(!/Text\.(RichText|StyledText|MarkdownText|AutoText)/.test(qml)))
 t("no Timer, sockets or web requests", () => assert(!/\b(Timer|XMLHttpRequest|WebSocket|Socket|fetch|execDetached)\b|0\.0\.0\.0/.test(code)))
-t("two processes only, both fixed and read-only: the update count, and the installed list when the desktop app takes hand-offs", () => { same(code.match(/\bProcess \{/g), ["Process {", "Process {", "Process {"]); assert(/active: root\.opened && root\.removeAsk !== ""/.test(qml) && /command: \["bash", "-c", Model\.canRemoveScript\(\), "omarchy-store", ask\.modelData\]/.test(qml) && /exitCode === 0 && ask\.modelData === root\.removeAsk/.test(qml)); assert(/active: root\.opened && root\.handsOff\s*sourceComponent: Component \{\s*Process \{\s*id: installedProcess\s*command: \["bash", "-c", Model\.installedCommand\(\)\]/.test(qml)); assert.strictEqual(M.installedCommand(), "LC_ALL=C exec pacman -Qq"); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
+t("two processes only, both fixed and read-only: the update count, and the installed list when the desktop app takes hand-offs", () => { same(code.match(/\bProcess \{/g), ["Process {", "Process {", "Process {", "Process {", "Process {"]); assert(/active: root\.opened && root\.removeAsk !== ""/.test(qml) && /command: \["bash", "-c", Model\.canRemoveScript\(\), "omarchy-store", ask\.modelData\]/.test(qml) && /exitCode === 0 && ask\.modelData === root\.removeAsk/.test(qml)); assert(/active: root\.opened && root\.handsOff\s*sourceComponent: Component \{\s*Process \{\s*id: installedProcess\s*command: \["bash", "-c", Model\.installedCommand\(\)\]/.test(qml)); assert.strictEqual(M.installedCommand(), "LC_ALL=C exec pacman -Qq"); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
 t("pacman's log is watched, never read", () => assert(/path: "\/var\/log\/pacman\.log"\s*preload: false/.test(qml)))
 t("pictures are shipped files only: the store's logo and wordmark, and app icons by checked id", () => { for (const f of ["assets/icon.png", "assets/lockup.png", "assets/wordmark-light.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
   same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ['Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', 'Qt.resolvedUrl("assets/wordmark-light.png")', "Qt.resolvedUrl(pageLogo.file)", "Qt.resolvedUrl(pagePreview.file)", "Qt.resolvedUrl(rowLogo.file)"])
@@ -167,10 +167,33 @@ t("commands run only through Model.command", () => { same([...qml.matchAll(/bar\
   assert(/var command = Model\.command\(view\)/.test(qml)) })
 t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\((\[[^\]]*\])\)/g)].map((m) => m[1]).sort(), ['["bash", "-c", Model.handOffScript(), "omarchy-store", id, url, what]', '["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url]', '["xdg-open", link]', '["xdg-open", url]']); assert(/var link = Model\.linkUrl\(id\)/.test(qml))
   assert(/var url = Model\.pageUrl\(kind, id\)/.test(qml)) })
-t("the catalog is read only while the menu is open", () => same([...qml.matchAll(/Loader \{\s*active: (root\.opened && !?root\.useShipped)\s*sourceComponent: Component \{\s*FileView \{\s*path: (root\.\w+)/g)].map((m) => m[1] + " " + m[2]),
+t("the catalog is read only while the menu is open", () => same([...qml.matchAll(/Loader \{\s*active: (root\.opened && !?root\.useShipped)\s*sourceComponent: Component \{\s*(?:FileView|BoundedFile) \{\s*path: (root\.\w+)/g)].map((m) => m[1] + " " + m[2]),
   ["root.opened && !root.useShipped root.appCatalogPath", "root.opened && root.useShipped root.shippedCatalogPath"]))
 t("no number on the bar button", () => assert(!/labelText/.test(read("BarWidget.qml"))))
-t("the app is looked for in three fixed places", () => assert(qml.includes('model: [Quickshell.env("HOME") + "/.local/bin/omarchy-store-desktop", "/usr/bin/omarchy-store-desktop", "/usr/local/bin/omarchy-store-desktop"]')))
+t("the app is looked for in three fixed places, and nothing of it is read", () => { assert.strictEqual(M.appInstalledScript(), 'for a in "$HOME/.local/bin/omarchy-store-desktop" /usr/bin/omarchy-store-desktop /usr/local/bin/omarchy-store-desktop; do [ -f "$a" ] && [ -x "$a" ] && exit 0; done; exit 1')
+  assert(/Process \{\s*id: appInstalledProcess\s*command: \["bash", "-c", Model\.appInstalledScript\(\)\]\s*running: true\s*onExited: function\(exitCode\) \{ root\.appInstalled = exitCode === 0 \}/.test(qml)) })
+t("files that are not the plugin's own are read with a size limit applied before they enter the shell", () => {
+  // every FileView left reads a file shipped inside the plugin, or only watches (pacman's log, never read)
+  const views = [...qml.matchAll(/FileView \{\s*path: ([^\n]+)/g)].map((m) => m[1])
+  assert(views.length >= 6); for (const v of views) assert(/^Qt\.resolvedUrl\(|^root\.shippedCatalogPath$|^"\/var\/log\/pacman\.log"$/.test(v), v)
+  assert(/readonly property string shippedCatalogPath: Qt\.resolvedUrl\("assets\/catalog\.json"\)/.test(qml))
+  same([...qml.matchAll(/BoundedFile \{\s*path: ([^\n]+)\s*kind: "(\w+)"/g)].map((m) => m[2] + " " + m[1]).sort(), ['api apiProbe.modelData', 'catalog root.appCatalogPath', 'language (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/language"', 'packages baseProbe.modelData'])
+  same(["catalog", "api", "packages", "language", "", "x", "__proto__", "constructor", null, 7].map(M.readLimit), [8388608, 2048, 262144, 64, 0, 0, 0, 0, 0, 0])
+  assert(/command: \["bash", "-c", Model\.boundedReadScript\(\), "omarchy-store", file\.path, String\(Model\.readLimit\(file\.kind\) \+ 1\)\]/.test(qml) && /text\.length > 0 && text\.length <= Model\.readLimit\(file\.kind\)\) file\.loaded\(text\)\s*else file\.failed\(\)/.test(qml))
+  // the command itself, run for real: a small file passes whole, an oversized or odd one passes nothing
+  const cp = require("child_process"), os = require("os"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "bounded-")), run = (f, n) => cp.spawnSync("bash", ["-c", M.boundedReadScript(), "omarchy-store", f, String(n)], { encoding: "utf8", maxBuffer: 1 << 26 })
+  try {
+    const small = path.join(tmp, "small"), exact = path.join(tmp, "exact"), big = path.join(tmp, "big"), link = path.join(tmp, "link"), odd = path.join(tmp, "-n odd name")
+    fs.writeFileSync(small, "hello\n"); fs.writeFileSync(exact, "x".repeat(100)); fs.writeFileSync(big, "x".repeat(101)); fs.symlinkSync("/dev/zero", link); fs.writeFileSync(odd, "ok")
+    same([run(small, 101).stdout, run(small, 101).status], ["hello\n", 0]); same([run(exact, 101).stdout.length, run(exact, 101).status], [100, 0])
+    same([run(big, 101).stdout, run(big, 101).status], ["", 4]); same([run(link, 101).stdout, run(link, 101).status], ["", 3]); same([run("/dev/zero", 101).stdout, run(tmp, 101).stdout, run(path.join(tmp, "none"), 101).stdout], ["", "", ""])
+    same([run(odd, 101).stdout, run(small, "9; id").stdout, run(small, "").stdout, run(small, "-1").stdout], ["ok", "", "", ""])
+    const huge = path.join(tmp, "huge"), fd = fs.openSync(huge, "w"); fs.ftruncateSync(fd, 3 * 1024 * 1024 * 1024); fs.closeSync(fd)   // 3 GiB sparse
+    const r = run(huge, M.readLimit("catalog") + 1); same([r.stdout.length, r.status], [0, 4])
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+  // a cache that cannot be read within the limit falls back to the shipped catalog
+  assert(/onFailed: root\.applyCatalog\(""\)/.test(qml) && /if \(!r\.valid && !useShipped\) \{ Qt\.callLater\(function\(\) \{ root\.useShipped = root\.opened \}\); return \}/.test(qml))
+  assert(M.parseCatalog("x".repeat(M.readLimit("catalog") + 1)).valid === false) })
 t("settings: four checked values, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
   assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : null'))
   same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); const w = "nord|#2e3440|#d8dee9|#81a1c1"; same([w, "", "nord", "nord|#2e3440|#d8dee9", "../x|#2e3440|#d8dee9|#81a1c1", "nord|red|#d8dee9|#81a1c1", w + "|x", null, 7].map(M.wearPref), [w, "", "", "", "", "", "", "", ""])
@@ -262,7 +285,7 @@ t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:tru
   if (!f.startsWith(".git") && !f.startsWith("screenshots") && fs.statSync(p).isFile() && !/\.(png|jpg|webp)$/.test(f)) assert(!/old ?marquee/i.test(fs.readFileSync(p, "utf8")), f) } })
 t("manifest", () => { const m = JSON.parse(read("manifest.json")); assert.strictEqual(m.id, "kernlux.omarchy-store"); assert.strictEqual(m.license, "MIT")
   assert.strictEqual(m.author, "Kernlux Development Labs"); assert(fs.existsSync(path.join(dir, m.entryPoints.barWidget)))
-  for (const f of qmlFiles) assert(read(f).includes(`moduleName: "${m.id}"`), f) })
+  for (const f of ["BarWidget.qml", "Panel.qml"]) assert(read(f).includes(`moduleName: "${m.id}"`), f) })
 t("i18n catalogs: same keys as en, every used key exists", () => { const en = JSON.parse(read("i18n/en.json")), keys = Object.keys(en).sort()
   for (const f of fs.readdirSync(path.join(dir, "i18n"))) same(Object.keys(JSON.parse(read("i18n/" + f))).sort(), keys)
   for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])

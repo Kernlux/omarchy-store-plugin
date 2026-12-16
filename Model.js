@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.6"
+var VERSION = "1.6.7"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -21,6 +21,21 @@ function parseUpdates(text) {
     if (p.length === 4 && p[2] === "->" && PKG_RE.test(p[0]) && VER_RE.test(p[1]) && VER_RE.test(p[3])) out.push({ name: p[0], from: p[1], to: p[3] })
   }
   return out
+}
+
+// ---- Files that do not belong to this plugin are read with a size limit that applies before they enter the shell ----
+// One limit per kind of file, in bytes. An unknown kind has no limit and is never read.
+var READ_LIMITS = { catalog: 8 * 1024 * 1024, api: 2048, packages: 256 * 1024, language: 64 }
+function readLimit(kind) { return typeof kind === "string" && READ_LIMITS.hasOwnProperty(kind) ? READ_LIMITS[kind] : 0 }
+// Fixed text. $1 = the file, $2 = limit + 1 (a number from the table above). Only a readable regular file is read.
+// It is measured first, reading at most limit + 1 bytes; a file over the limit is refused whole (exit 4), never cut.
+// The second read is capped the same way, so a file that grows in between still cannot pass more than that.
+function boundedReadScript() {
+  return 'case "$2" in ""|*[!0-9]*) exit 2;; esac; [ -f "$1" ] && [ -r "$1" ] || exit 3; n=$(head -c "$2" -- "$1" | wc -c); [ "$n" -lt "$2" ] || exit 4; exec head -c "$2" -- "$1"'
+}
+// Is the desktop app here? Fixed text, three fixed places, answered by exit code; no file is read.
+function appInstalledScript() {
+  return 'for a in "$HOME/.local/bin/omarchy-store-desktop" /usr/bin/omarchy-store-desktop /usr/local/bin/omarchy-store-desktop; do [ -f "$a" ] && [ -x "$a" ] && exit 0; done; exit 1'
 }
 
 // Counts updates from package lists already on this computer; it downloads nothing. If a fresher copy of the lists
@@ -46,7 +61,7 @@ function command(view) {
 // Read only while the menu is open, never fetched by this plugin. Untrusted like everything else: ids are checked,
 // every string is cut to length and stripped of control and direction-override characters, and the widget draws
 // them as plain text.
-var MAX_CATALOG_BYTES = 20 * 1024 * 1024
+var MAX_CATALOG_BYTES = 8 * 1024 * 1024
 var MAX_ITEMS = 10000
 var ID_RE = /^[a-z0-9][a-z0-9._+-]{0,63}$/
 var BAD_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g
