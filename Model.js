@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.3"
+var VERSION = "1.6.4"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.

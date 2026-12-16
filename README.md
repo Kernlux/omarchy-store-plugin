@@ -56,11 +56,12 @@ opens omarchystore.com in your browser.
 ## Install
 
 ```sh
-omarchy plugin add https://codeberg.org/kernlux/omarchy-store-plugin.git --enable
+omarchy plugin add https://github.com/Kernlux/omarchy-store-plugin.git --enable
 ```
 
-The command shows what it is about to add and asks where on the bar to put it. The source lives on Codeberg;
-<https://github.com/Kernlux/omarchy-store-plugin> is a mirror.
+The command shows what it is about to add and asks where on the bar to put it. The same code is on Codeberg, where it is
+developed: `omarchy plugin add https://codeberg.org/kernlux/omarchy-store-plugin.git --enable` installs the same
+plugin from there.
 
 Update later with `omarchy plugin update kernlux.omarchy-store`.
 
