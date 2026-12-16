@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.5"
+var VERSION = "1.6.6"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -599,12 +599,14 @@ function dayParts(day) {
 // says it accepts, in its own small file plugin-api.json.
 var HAND_OFFS = ["install", "update", "remove"]
 function parseApi(text) {
-  var out = { open: false, install: false, update: false, remove: false }
+  var out = { open: false, install: false, update: false, remove: false, removeCheck: "" }
   if (typeof text !== "string" || text.length === 0 || text.length > 2048) return out
   var o
   try { o = JSON.parse(text) } catch (e) { return out }
   if (!o || typeof o !== "object" || Array.isArray(o) || o.version !== 1 || !Array.isArray(o.actions)) return out
-  for (var i = 0; i < o.actions.length && i < 16; i++) if (typeof o.actions[i] === "string" && out.hasOwnProperty(o.actions[i])) out[o.actions[i]] = true
+  for (var i = 0; i < o.actions.length && i < 16; i++) if (typeof o.actions[i] === "string" && HAND_OFFS.concat("open").indexOf(o.actions[i]) !== -1) out[o.actions[i]] = true
+  // "query": this desktop app answers `--can-remove <id>` itself; Remove is then shown only after it said yes.
+  if (o.removeCheck === "query") out.removeCheck = "query"
   return out
 }
 // The packages on this computer, from a read-only local list (`pacman -Qq`: no network, no privileges).
@@ -659,13 +661,24 @@ function removable(base, entry) {
 }
 
 // Which of install / update / remove to offer for this entry.
-function handOffs(api, installed, updates, entry, base) {
+// okId: the app id the desktop app has just said yes to (only asked for when api.removeCheck is "query").
+function handOffs(api, installed, updates, entry, base, okId) {
   var out = [], state = isInstalled(installed, entry)
   if (!api || state === "") return out
   if (state === "no" && api.install) out.push("install")
   if (state === "yes" && api.update && hasUpdate(updates, entry)) out.push("update")
-  if (state === "yes" && api.remove && removable(base, entry)) out.push("remove")
+  if (state === "yes" && api.remove && removable(base, entry) && (api.removeCheck !== "query" || (typeof okId === "string" && okId !== "" && okId === entry.id))) out.push("remove")
   return out
+}
+// The app to ask the desktop app about: one that passes every check of this plugin first. "" = nothing to ask.
+function removeCandidate(api, installed, entry, base) {
+  if (!api || api.remove !== true || api.removeCheck !== "query" || isInstalled(installed, entry) !== "yes" || !removable(base, entry)) return ""
+  return typeof entry.id === "string" && /^[a-z0-9][a-z0-9._+-]{0,63}$/.test(entry.id) ? entry.id : ""
+}
+// Fixed text. $1 = the app's id (checked). The desktop app answers by exit code only: 0 = may be removed. Anything
+// else, or no desktop app, means no Remove button. It opens no window and removes nothing.
+function canRemoveScript() {
+  return 'a="$HOME/.local/bin/omarchy-store-desktop"; [ -x "$a" ] || a=$(command -v omarchy-store-desktop) || exit 2; exec "$a" --can-remove "$1"'
 }
 function handOff(v) { return HAND_OFFS.indexOf(v) !== -1 ? v : "" }
 // Fixed text. $1 = the app's id, $2 = its page on the web, $3 = install | update | remove (all checked before).

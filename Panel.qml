@@ -111,7 +111,7 @@ Panel {
     showSettings = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); installed = Model.parseInstalled("") }
+    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); removeOk = ""; installed = Model.parseInstalled("") }
   }
   onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
 
@@ -181,7 +181,11 @@ Panel {
   property var installed: Model.parseInstalled("")
   readonly property bool handsOff: appInstalled && (api.install || api.update || api.remove)
   property var base: Model.parseBase("")   // Omarchy's own package lists: what is part of the system (never removable)
-  readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry, base) : []
+  // With a desktop app that answers `--can-remove`, Remove waits for its yes for exactly this app.
+  readonly property string removeAsk: handsOff ? Model.removeCandidate(api, installed, entry, base) : ""
+  property string removeOk: ""
+  onRemoveAskChanged: removeOk = ""
+  readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry, base, removeOk) : []
   readonly property string onComputer: handsOff ? Model.isInstalled(installed, entry) : ""
   readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(handOffs.filter(function(a) { return a !== "remove" }))
     .concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"]).concat(handOffs.indexOf("remove") !== -1 ? ["remove"] : [])   // Remove comes last and is never the highlighted button
@@ -418,6 +422,29 @@ Panel {
               path: baseProbe.modelData
               printErrors: false
               onLoaded: root.base = Model.addBase(root.base, text(), baseProbe.index === 0)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // The desktop app's own answer on Remove for the app on screen: one short read-only question, only while that
+  // page is open. A new process per question, so an answer can never be taken for another app.
+  Loader {
+    active: root.opened && root.removeAsk !== ""
+    sourceComponent: Component {
+      Item {
+        Repeater {
+          model: [root.removeAsk]
+          Item {
+            id: ask
+            required property string modelData
+            Process {
+              id: canRemoveProcess
+              command: ["bash", "-c", Model.canRemoveScript(), "omarchy-store", ask.modelData]
+              running: true
+              onExited: function(exitCode) { if (exitCode === 0 && ask.modelData === root.removeAsk) root.removeOk = ask.modelData }
             }
           }
         }

@@ -13,6 +13,8 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
     the packages on this computer (no network, no privileges).
   - Remove is never offered for an app that is part of Omarchy (read from Omarchy's own package lists and the
     catalog's source field). If those lists cannot be read, no Remove button is shown at all.
+  - when an installed app's page is open and the desktop app offers it: `omarchy-store-desktop --can-remove <id>`,
+    a question answered by exit code only. Remove is shown only after the desktop app said yes for that app.
   - on your click of Install, Update or Remove: the Omarchy Store desktop app with that app's checked id. The
     desktop app does the work, after its own safety check, in your own terminal.
   - on your click, `xdg-open` with one checked omarchystore.com address, or with one of ten fixed addresses
