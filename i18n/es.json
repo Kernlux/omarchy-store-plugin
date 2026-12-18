@@ -65,5 +65,11 @@
   "install": "Instalar",
   "update": "Actualizar",
   "remove": "Quitar",
-  "onComputer": "Instalada en este equipo"
+  "onComputer": "Instalada en este equipo",
+  "sort": "Ordenar",
+  "sortStore": "Orden de la tienda",
+  "sortMatch": "Mejor coincidencia",
+  "sortNew": "Más recientes",
+  "sortPopular": "Más populares",
+  "sortName": "Nombre A–Z"
 }

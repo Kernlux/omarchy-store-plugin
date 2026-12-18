@@ -64,5 +64,11 @@
   "install": "安装",
   "update": "更新",
   "remove": "移除",
-  "onComputer": "已安装在此电脑上"
+  "onComputer": "已安装在此电脑上",
+  "sort": "排序",
+  "sortStore": "商店顺序",
+  "sortMatch": "最佳匹配",
+  "sortNew": "最新",
+  "sortPopular": "最受欢迎",
+  "sortName": "名称 A–Z"
 }

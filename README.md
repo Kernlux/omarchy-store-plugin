@@ -12,6 +12,9 @@ By Kernlux Development Labs. An independent community project, not affiliated wi
 A mini Omarchy Store under a bar button.
 
 - **Browse:** every category of the Omarchy Store catalog, with its number of apps; click one to list what is in it.
+- **Sort:** a drop-down above every category list and above search results: the store's order (or best match),
+  newest, most popular, or by name. Most popular uses the store's own chart weights (GitHub stars, package
+  popularity and votes, review count); the store has no user ratings, so there is no "highest rated".
 - **New Apps:** what was added to the store in the last 30 days, newest first, with two drop-downs to narrow it by
   category or by the day it was added.
 - **Install, Update, Remove:** shown on an app's page only when the installed Omarchy Store desktop app says it

@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.6.7"
+var VERSION = "1.7.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -112,6 +112,40 @@ function official(e) { return !!e && e.method === "pacman" && (e.repo === "core"
 // A licence name as people write it: "LicenseRef-proprietary=https://..." is just "proprietary".
 function licence(v) { return clean(clean(v, 200).replace(/^LicenseRef-/i, "").replace(/=.*$/, ""), 40) }
 
+// ---- Sorting a list: the store's order (as given), newest, most popular, or by name ----
+// A count from the catalog: a real number, never negative; anything else is 0.
+function count(v) { return typeof v === "number" && isFinite(v) && v > 0 ? Math.min(v, 1e9) : 0 }
+// How popular an app is, with the weights the store uses for its own charts: GitHub stars, package popularity
+// and votes, review count, and a head start for Arch's own repositories. Themes and plugins: GitHub stars.
+function popularity(kind, o) {
+  if (kind !== "app") return count(kind === "plugin" ? o.s : o.stars)
+  var k = o.package && typeof o.package === "object" ? o.package : {}
+  return count(o.stars) * 3 + count(k.popularity) * 40 + count(k.votes) * 0.5 + count(o.reviews) * 0.2 + (typeof k.repo === "string" && k.repo !== "" && k.repo !== "aur" ? 60 : 0)
+}
+// The day an entry arrived: apps and plugins when they were added to the store, themes when they last changed.
+function arrived(kind, o) {
+  var v = kind === "app" ? o.added : kind === "plugin" ? o.add : o.updated, day = typeof v === "string" ? v.slice(0, 10) : ""
+  return DATE_RE.test(day) ? day : ""
+}
+var SORTS = ["", "new", "popular", "name"]
+function sortMode(v) { return typeof v === "string" && SORTS.indexOf(v) > 0 ? v : "" }
+// A sorted copy; the given list is never changed. Ties keep the order they came in. Entries with no date go last.
+function sortItems(list, mode) {
+  if (!Array.isArray(list)) return []
+  var how = sortMode(mode), rows = [], out = [], i
+  if (how === "") return list
+  for (i = 0; i < list.length; i++) rows.push({ n: i, it: list[i] })
+  rows.sort(function(a, b) {
+    var x = a.it, y = b.it
+    if (how === "new" && x.when !== y.when) return x.when === "" ? 1 : y.when === "" ? -1 : x.when < y.when ? 1 : -1
+    if (how !== "name" && x.pop !== y.pop) return y.pop - x.pop
+    if (how === "name" && x.nameLow !== y.nameLow) return x.nameLow < y.nameLow ? -1 : 1
+    return a.n - b.n
+  })
+  for (i = 0; i < rows.length; i++) out.push(rows[i].it)
+  return out
+}
+
 function item(kind, o, tag) {
   if (!o || typeof o !== "object" || typeof o.id !== "string" || !ID_RE.test(o.id)) return null
   var name = clean(o.name, 60)
@@ -124,7 +158,7 @@ function item(kind, o, tag) {
     for (var i = 0; i < o.palette.length && colors.length < 9; i++) if (typeof o.palette[i] === "string" && HEX_RE.test(o.palette[i])) colors.push(o.palette[i])
   var from = kind === "app" ? origin(o) : { pkgs: [], method: "", repo: "", pkg: "", size: "", updated: "" }
   return { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: licence(o.license), version: version(o), colors: colors,
-           added: "", pkgs: from.pkgs, method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
+           added: "", when: arrived(kind, o), pop: popularity(kind, o), pkgs: from.pkgs, method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
            tag: tag, cat: kind === "theme" ? "themes" : (typeof o.category === "string" ? o.category : ""),
            nameLow: name.toLowerCase(), low: (name + " " + o.id + " " + summary + " " + tag + " " + by).toLowerCase() }
 }
@@ -368,7 +402,7 @@ function parsePlugins(text) {
     var cat = typeof c.c === "string" && names["c:" + c.c] ? c.c : "other", summary = clean(c.d, 200), by = clean(c.a, 60), v = clean(c.v, 24)
     seen["p:" + c.id] = true; counts["c:" + cat] = (counts["c:" + cat] || 0) + 1
     out.items.push({ kind: "plugin", id: c.id, name: name, summary: summary, about: summary, by: by, license: clean(c.l, 40),
-                     version: /^[0-9A-Za-z][0-9A-Za-z._+~-]{0,23}$/.test(v) ? v : "", colors: [], verified: c.ok === true,
+                     version: /^[0-9A-Za-z][0-9A-Za-z._+~-]{0,23}$/.test(v) ? v : "", colors: [], verified: c.ok === true, when: arrived("plugin", c), pop: popularity("plugin", c),
                      tag: names["c:" + cat] || "", cat: "plugin:" + cat, nameLow: name.toLowerCase(), low: (name + " " + c.id + " " + summary + " " + by).toLowerCase() })
   }
   if (Array.isArray(o.categories)) for (i = 0; i < o.categories.length && i < 100; i++) {

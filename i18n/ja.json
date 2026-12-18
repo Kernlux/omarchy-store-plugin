@@ -64,5 +64,11 @@
   "install": "インストール",
   "update": "更新",
   "remove": "削除",
-  "onComputer": "このコンピューターにインストール済み"
+  "onComputer": "このコンピューターにインストール済み",
+  "sort": "並べ替え",
+  "sortStore": "ストアの順序",
+  "sortMatch": "関連度順",
+  "sortNew": "新着順",
+  "sortPopular": "人気順",
+  "sortName": "名前 A–Z"
 }

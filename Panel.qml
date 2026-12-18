@@ -75,7 +75,15 @@ Panel {
   function tr(key) { return hostWidget ? hostWidget.tr(key) : key }
   function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : key }
   readonly property bool listing: query !== "" || section !== ""
-  readonly property var shown: showHelp ? (help ? help.items : []) : query !== "" ? Model.search(catalog ? catalog.items : [], query, 60) : sectionList
+  // Sorting: a drop-down above category lists and search results. The choice is kept with the look and language.
+  readonly property string sort: hostWidget ? hostWidget.sort : ""
+  property bool sortOpen: false
+  readonly property bool sortView: listing && !entry && !showHelp && !showUpdates && !showSettings && !freshView && (query !== "" || section !== "featured")
+  // Lives here, not in the clicked row: choosing closes the drop-down, which destroys that row.
+  function pickSort(mode) { if (hostWidget) hostWidget.setSort(mode); sortOpen = false; cursor = 0 }
+  function sortName(mode) { return mode === "new" ? tr("sortNew") : mode === "popular" ? tr("sortPopular") : mode === "name" ? tr("sortName") : query !== "" ? tr("sortMatch") : tr("sortStore") }
+  readonly property var listed: showHelp ? (help ? help.items : []) : query !== "" ? Model.search(catalog ? catalog.items : [], query, sortView && sort !== "" ? 400 : 60) : sectionList
+  readonly property var shown: sortView && sort !== "" ? Model.sortItems(listed, sort) : listed
   // The store app's own catalog when the app is installed and has one; otherwise the copy shipped with this plugin.
   readonly property string appCatalogPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/omarchy-store/catalog.json"
   readonly property string shippedCatalogPath: Qt.resolvedUrl("assets/catalog.json").toString().replace(/^file:\/\//, "")
@@ -101,7 +109,7 @@ Panel {
   function open() { root.controller.show() }
   function close() { root.controller.hide() }
 
-  function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; cursor = 0 }
+  function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; sortOpen = false; cursor = 0 }
 
   onOpenedChanged: {
     filterInput.text = ""
@@ -113,7 +121,7 @@ Panel {
     group = ""
     if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); removeOk = ""; installed = Model.parseInstalled("") }
   }
-  onQueryChanged: { cursor = 0; entry = null; if (query !== "") { showUpdates = false; showSettings = false } }
+  onQueryChanged: { cursor = 0; entry = null; sortOpen = false; if (query !== "") { showUpdates = false; showSettings = false } }
 
   function applyCatalog(text) {
     var r = Model.parseCatalog(text)
@@ -214,6 +222,7 @@ Panel {
 
   function back() {
     if (freshView && freshMenu !== "") freshMenu = ""
+    else if (sortOpen) sortOpen = false
     else if (showSettings) showSettings = false
     else if (showHelp && entry) entry = null
     else if (showHelp && helpQuery !== "") filterInput.text = ""
@@ -746,7 +755,23 @@ Panel {
             Keys.priority: Keys.BeforeItem
             Keys.forwardTo: [keys]
             Keys.onPressed: function(event) { if (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) event.accepted = true }
-            cursorDelegate: Item {}
+            // The caret: a thin bar in the accent colour that blinks while the mini store is open.
+            cursorDelegate: Rectangle {
+              id: caret
+              width: Math.max(2, Style.space(2))
+              radius: width / 2
+              color: root.accent
+              visible: filterInput.activeFocus
+              SequentialAnimation {
+                running: root.opened && caret.visible
+                loops: Animation.Infinite
+                onRunningChanged: if (!running) caret.opacity = 1
+                PauseAnimation { duration: 560 }
+                PropertyAction { target: caret; property: "opacity"; value: 0 }
+                PauseAnimation { duration: 440 }
+                PropertyAction { target: caret; property: "opacity"; value: 1 }
+              }
+            }
             onCursorPositionChanged: if (cursorPosition !== length) cursorPosition = length
             onSelectedTextChanged: if (selectedText) deselect()
             anchors.left: searchIcon.right
@@ -1639,10 +1664,119 @@ Panel {
           }
         }
 
+        // Sort: one drop-down above a category list or search results. Open, it lists its choices in place of the list.
+        Item {
+          id: sortDrop
+          visible: root.sortView && root.listed.length > 1
+          width: parent.width
+          height: Style.space(30)
+
+          Rectangle {
+            anchors.fill: parent
+            radius: root.glass ? Style.space(9) : root.radius
+            color: root.sortOpen || root.sort !== "" ? root.glow(0.18) : root.tint(sortArea.containsMouse ? 0.14 : 0.06)
+            border.width: 1
+            border.color: root.sortOpen || root.sort !== "" ? root.glow(0.6) : root.tint(0.14)
+          }
+
+          Text {
+            id: sortLabel
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Style.space(10)
+            textFormat: Text.PlainText
+            text: root.tr("sort")
+            color: root.fg
+            opacity: 0.6
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          Text {
+            anchors.left: sortLabel.right
+            anchors.right: sortArrow.left
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: Style.space(8)
+            anchors.rightMargin: Style.space(6)
+            textFormat: Text.PlainText
+            text: root.sortName(root.sort)
+            elide: Text.ElideRight
+            color: root.sort !== "" ? root.accent : root.fg
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          Text {
+            id: sortArrow
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin: Style.space(10)
+            textFormat: Text.PlainText
+            text: root.sortOpen ? "\u25B4" : "\u25BE"
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          MouseArea {
+            id: sortArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.sortOpen = !root.sortOpen
+          }
+        }
+
+        Column {
+          visible: sortDrop.visible && root.sortOpen
+          width: parent.width
+
+          Repeater {
+            model: sortDrop.visible && root.sortOpen ? Model.SORTS : []
+
+            Item {
+              id: sortChoice
+              required property string modelData
+              readonly property bool on: modelData === root.sort
+              width: parent.width
+              height: Style.space(30)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.radius
+                color: sortChoice.on ? root.glow(0.18) : root.tint(sortChoiceArea.containsMouse ? 0.12 : 0)
+              }
+
+              Text {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.space(10)
+                anchors.rightMargin: Style.space(10)
+                textFormat: Text.PlainText
+                text: root.sortName(sortChoice.modelData)
+                elide: Text.ElideRight
+                color: sortChoice.on ? root.accent : root.fg
+                font.family: root.family
+                font.pixelSize: Style.font.body
+              }
+
+              MouseArea {
+                id: sortChoiceArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.pickSort(sortChoice.modelData)
+              }
+            }
+          }
+        }
+
         // Apps and themes: a click opens the entry's page, here in the mini store
         ListView {
           id: list
-          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "")
+          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && root.sortOpen)
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
           property real rowHeight: Style.space(44)
@@ -1768,7 +1902,7 @@ Panel {
                   anchors.right: parent.right
                   anchors.baseline: rowName.baseline
                   textFormat: Text.PlainText
-                  text: root.freshView ? root.dayLabel(row.modelData.added) : root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
+                  text: root.freshView ? root.dayLabel(row.modelData.added) : root.sortView && root.sort === "new" ? root.dayLabel(row.modelData.when) : root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
                   color: root.fg
                   opacity: 0.6
                   font.family: root.family

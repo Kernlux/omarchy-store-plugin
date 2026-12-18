@@ -195,7 +195,7 @@ t("files that are not the plugin's own are read with a size limit applied before
   assert(/onFailed: root\.applyCatalog\(""\)/.test(qml) && /if \(!r\.valid && !useShipped\) \{ Qt\.callLater\(function\(\) \{ root\.useShipped = root\.opened \}\); return \}/.test(qml))
   assert(M.parseCatalog("x".repeat(M.readLimit("catalog") + 1)).valid === false) })
 t("settings: four checked values, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
-  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : null'))
+  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : null'))
   same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); const w = "nord|#2e3440|#d8dee9|#81a1c1"; same([w, "", "nord", "nord|#2e3440|#d8dee9", "../x|#2e3440|#d8dee9|#81a1c1", "nord|red|#d8dee9|#81a1c1", w + "|x", null, 7].map(M.wearPref), [w, "", "", "", "", "", "", "", ""])
   same(M.parseWear(w), { id: "nord", background: "#2e3440", foreground: "#d8dee9", accent: "#81a1c1" }); assert.strictEqual(M.parseWear("x"), null) })
 t("wear: any catalog theme with colours; text colour from the ninth, else chosen to read", () => {
@@ -286,6 +286,24 @@ t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:tru
 t("manifest", () => { const m = JSON.parse(read("manifest.json")); assert.strictEqual(m.id, "kernlux.omarchy-store"); assert.strictEqual(m.license, "MIT")
   assert.strictEqual(m.author, "Kernlux Development Labs"); assert(fs.existsSync(path.join(dir, m.entryPoints.barWidget)))
   for (const f of ["BarWidget.qml", "Panel.qml"]) assert(read(f).includes(`moduleName: "${m.id}"`), f) })
+t("sort: store order, newest, most popular and by name; the list given is never changed", () => {
+  same(["new", "popular", "name", "", "store", null, 7, "<b>", "__proto__"].map(M.sortMode), ["new", "popular", "name", "", "", "", "", "", ""]); same(M.SORTS, ["", "new", "popular", "name"])
+  const r = M.parseCatalog(JSON.stringify({ generated_at: "2026-12-17T00:00:00Z", apps: [
+    { id: "b", name: "Beta", added: "2026-11-01", stars: 10 }, { id: "a", name: "alpha", added: "2026-12-01", stars: 5, package: { repo: "extra" } },
+    { id: "c", name: "Gamma", added: "<img>", stars: "9999", reviews: -5, package: { popularity: 1 / 0, votes: null } }, { id: "d", name: "Delta", added: "2026-12-01", stars: 100, added_bulk: true }],
+    themes: [{ id: "t", name: "Th", updated: "2026-12-10T10:00:00Z", stars: 7 }] })), L = r.items, ids = (l) => l.map((i) => i.id).join("")
+  same(L.map((i) => [i.when, i.pop]), [["2026-11-01", 30], ["2026-12-01", 75], ["", 0], ["2026-12-01", 300], ["2026-12-10", 7]])
+  same([ids(M.sortItems(L, "")), ids(M.sortItems(L, "new")), ids(M.sortItems(L, "popular")), ids(M.sortItems(L, "name")), ids(M.sortItems(L, "<b>")), ids(L)], ["bacdt", "tdabc", "dabtc", "abdct", "bacdt", "bacdt"])
+  assert(M.sortItems(L, "") === L && M.sortItems(L, "name") !== L); same([M.sortItems(null, "new"), M.sortItems("x", "name")], [[], []])
+  same(M.parsePlugins(JSON.stringify({ categories: [{ id: "w", name: "W" }], plugins: [{ id: "p", n: "P", c: "w", s: 12, add: "2026-08-20" }, { id: "q", n: "Q", c: "w", s: "x", add: 5 }] })).items.map((i) => [i.when, i.pop]), [["2026-08-20", 12], ["", 0]])
+  // the shipped data really carries what sorting needs, and the store's own New Apps list is unchanged by it
+  const real = M.assemble(M.parseCatalog(read("assets/catalog.json")), M.parsePlugins(read("assets/plugins.json")), null), of = (k) => real.items.filter((i) => i.kind === k)
+  for (const k of ["app", "theme", "plugin"]) { const l = of(k); const few = k === "theme"   // about half the themes carry a date and a quarter have stars; the rest sort last
+    assert(l.filter((i) => i.when !== "").length > l.length * (few ? 0.4 : 0.9), k + " dates"); assert(l.filter((i) => i.pop > 0).length > l.length * (few ? 0.2 : 0.3), k + " popularity") }
+  const g = M.sortItems(M.sectionItems(real, "games"), "new"); assert(g.length > 50); for (let i = 1; i < g.length; i++) assert(g[i - 1].when >= g[i].when || g[i].when === "")
+  // the panel: one saved choice, sorted copy only where the drop-down shows, the caret is drawn
+  assert(qml.includes('readonly property var shown: sortView && sort !== "" ? Model.sortItems(listed, sort) : listed') && qml.includes('function pickSort(mode) { if (hostWidget) hostWidget.setSort(mode); sortOpen = false; cursor = 0 }') && qml.includes('readonly property string sort: Model.sortMode(prefs.sort)'))
+  assert(!qml.includes("cursorDelegate: Item {}") && /cursorDelegate: Rectangle \{[^}]*visible: filterInput\.activeFocus\s*SequentialAnimation \{\s*running: root\.opened && caret\.visible/.test(qml)) })
 t("i18n catalogs: same keys as en, every used key exists", () => { const en = JSON.parse(read("i18n/en.json")), keys = Object.keys(en).sort()
   for (const f of fs.readdirSync(path.join(dir, "i18n"))) same(Object.keys(JSON.parse(read("i18n/" + f))).sort(), keys)
   for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])
