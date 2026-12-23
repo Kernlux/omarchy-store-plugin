@@ -110,9 +110,11 @@ Panel {
   readonly property real unit: Style.space(100) / 100
   readonly property real wideW: (sizing ? liveW : savedSize.w) * unit       // 0 = the usual width
   readonly property real stretch: (sizing ? liveH : savedSize.h) * unit    // extra height for the open page
-  function sizeStart() { liveW = savedSize.w > 0 ? savedSize.w : 464; liveH = savedSize.h; sizing = true; panel.heightLive = false }
+  // Newer shells ease the panel's height; while dragging it has to follow at once. Older shells have no such switch.
+  function easeHeight(on) { if (panel.heightLive !== undefined) panel.heightLive = on }
+  function sizeStart() { liveW = savedSize.w > 0 ? savedSize.w : 464; liveH = savedSize.h; sizing = true; easeHeight(false) }
   function sizeTo(w, h) { var p = Model.parseSize(Model.clampSize(w / unit, h / unit)); liveW = p.w; liveH = p.h }
-  function sizeEnd() { if (!sizing) return; var s = Model.clampSize(liveW, liveH); if (hostWidget) hostWidget.save("size", s === "464x0" ? "" : s); sizing = false; panel.heightLive = root.opened }
+  function sizeEnd() { if (!sizing) return; var s = Model.clampSize(liveW, liveH); if (hostWidget) hostWidget.save("size", s === "464x0" ? "" : s); sizing = false; easeHeight(root.opened) }
   function sizeReset() { sizing = false; if (hostWidget) hostWidget.save("size", "") }
 
   // My themes has two tabs, Themes and Screensavers, and the themes show as cards to move through or as the list.
