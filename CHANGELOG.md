@@ -4,6 +4,7 @@
 
 - My themes: large, nearly square cards you move through to the left and right (swipe, wheel, arrow keys, arrows).
   The card in the middle is the one you choose. "List" brings back the list.
+- Your size: a grip in the panel's lower corner drags it wider or taller, live. Twice on the grip = the usual size.
 - Screensavers: a second tab with Omarchy's own screensaver and every screensaver plugin on the computer as the same
   cards. Choosing one turns it on and the others off, with Omarchy's own switches only. Preview for Omarchy's
   screensaver, Settings for a plugin that has a page.

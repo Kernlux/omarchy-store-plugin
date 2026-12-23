@@ -21,6 +21,10 @@ A mini Omarchy Store under a bar button.
 - **Screenshots:** an app's page shows a screenshot when the store has one (copies shipped with this plugin).
 - **Apply a theme:** the page of a theme that is already on your computer has "Apply to desktop". It hands the
   theme's folder name to Omarchy's own `omarchy-theme-set`; themes you do not have are installed through the store.
+- **Your size:** drag the small grip in the panel's lower corner and the panel follows while you drag: wider shows
+  more cards side by side, taller shows more rows or a bigger card. Click the grip twice for the usual size. The size
+  is kept on this computer with the plugin's other choices (two numbers in Omarchy's own bar settings); the shell
+  keeps the panel on the screen.
 - **Themes and screensavers, sideways:** My themes shows large, nearly square cards you move through to the left and
   right (swipe or drag, mouse wheel, arrow keys, or the two arrows). The card in the middle is the one you choose:
   a tap or Enter puts that theme on the desktop, "Choose picture" opens its pictures first. A second tab,
