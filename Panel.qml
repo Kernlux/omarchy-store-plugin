@@ -3764,7 +3764,7 @@ Panel {
           Row {
             id: versionLine
             anchors.right: parent.right
-            anchors.rightMargin: Style.space(10)
+            anchors.rightMargin: grip.atLeft ? Style.space(10) : Style.space(22)   // clear of the grip
             spacing: Style.space(6)
 
             Text {
@@ -3816,12 +3816,14 @@ Panel {
       Item {
         id: grip
         readonly property bool below: !root.bar || root.bar.position !== "bottom"
+        // on the side where the panel has room to grow: away from a bar at the right, away from the nearer screen edge
+        readonly property bool atLeft: panel.barPos === "right" || (panel.barPos !== "left" && panel.anchorScreenPos.x + panel.anchorW / 2 > panel.screenW / 2)
         visible: !root.showMenu
         width: Style.space(24)
         height: width
-        x: parent.width - width + panel.padding - Style.space(3)
+        x: atLeft ? -panel.padding + Style.space(3) : parent.width - width + panel.padding - Style.space(3)
         y: below ? parent.height - height + panel.padding - Style.space(3) : -panel.padding + Style.space(3)
-        rotation: below ? 0 : -90
+        rotation: below ? (atLeft ? 90 : 0) : (atLeft ? 180 : -90)
 
         Repeater {
           model: 3
@@ -3846,7 +3848,7 @@ Panel {
           anchors.margins: -Style.space(6)
           hoverEnabled: true
           preventStealing: true
-          cursorShape: grip.below ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+          cursorShape: grip.below !== grip.atLeft ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
           property real offX: 0
           property real startY: 0
           property real startH: 0
@@ -3854,14 +3856,15 @@ Panel {
           onPressed: function(mouse) {
             var g = spot(mouse)
             root.sizeStart()
-            offX = panel.cardOrigin.x + panel.contentWidth - g.x
+            offX = (grip.atLeft ? panel.cardOrigin.x : panel.cardOrigin.x + panel.contentWidth) - g.x
             startY = g.y
             startH = root.stretch
           }
           onPositionChanged: function(mouse) {
             if (!pressed || !root.sizing) return
-            var g = spot(mouse), right = g.x + offX, side = panel.barPos === "left" || panel.barPos === "right"
-            var w = side ? (panel.barPos === "left" ? right - panel.cardOrigin.x : panel.contentWidth) : Model.widthForRight(right, panel.anchorScreenPos.x + panel.anchorW / 2, panel.margin)
+            var g = spot(mouse), edge = g.x + offX, c = panel.anchorScreenPos.x + panel.anchorW / 2, far = panel.screenW
+            var w = panel.barPos === "left" ? edge - panel.cardOrigin.x : panel.barPos === "right" ? panel.cardOrigin.x + panel.contentWidth - edge
+              : grip.atLeft ? Model.widthForRight(far - edge, far - c, panel.margin) : Model.widthForRight(edge, c, panel.margin)
             root.sizeTo(Math.min(w, panel.availableCardWidth), startH + (grip.below ? 1 : -1) * (g.y - startY))
           }
           onReleased: root.sizeEnd()
