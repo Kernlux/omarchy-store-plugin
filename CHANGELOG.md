@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.3 (22 December 2026)
+
+- The version is on the front page, under Installed, with **Check for update** beside it: one click reads the
+  newest version number (data only) and, if it is newer, shows the command to update. Nothing installs by itself.
+  After you update the plugin in a terminal, a **Restart the bar
+  now** button finishes it. The plugin itself never fetches code.
+- The store's own screenshots are shipped too (Rabbit Ears, Omarchy Store and nine featured apps).
+- App icons that are dark on a see-through background (Rabbit Ears and 240 others) now sit on a light plate in the
+  dark looks, and pale ones on a dark plate in the White look, so they no longer fade into the row.
+- Right-click the bar button (long press on a touch screen) for a small menu: open the Omarchy Store app, open the
+  mini store, or **turn this plugin off**. Turning it off asks first and uses Omarchy's own command; the question
+  shows the line that brings it back (`omarchy plugin enable kernlux.omarchy-store`).
+
 ## 1.8.2 (22 December 2026)
 
 - After an update the mini store now says that a newer version is installed and that the shell needs one restart

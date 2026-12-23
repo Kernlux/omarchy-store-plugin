@@ -6,7 +6,8 @@ import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
-// Omarchy Store bar button. Left click opens the mini store (Panel.qml), right click opens the full store app.
+// Omarchy Store bar button. Left click opens the mini store (Panel.qml); right click (or a long press on a touch
+// screen) opens a small menu: the full store app, the mini store, and "Turn this plugin off".
 // No timers and nothing in the background. It counts pending updates from package lists already on this computer: once when it
 // loads, when the mini store opens, and when pacman's log changes (something was installed or updated).
 BarWidget {
@@ -24,6 +25,12 @@ BarWidget {
   function open() { if (panelLoader.item) panelLoader.item.open() }
   function close() { if (panelLoader.item) panelLoader.item.close() }
   function toggle() { if (panelLoader.item) panelLoader.item.toggle() }
+  function openMenu() { if (panelLoader.item) panelLoader.item.openMenu() }
+  // Turn this plugin off with Omarchy's own command, after the second click. Nothing is deleted and no setting is
+  // written here; `omarchy plugin enable kernlux.omarchy-store` brings the button back.
+  function turnOff() { Commons.Util.execArgv(["omarchy-plugin-disable", Model.PLUGIN_ID]) }
+  // After an update, on a click: Omarchy's own restart of the shell, so the bar runs the new files.
+  function restartShell() { Commons.Util.execArgv(["omarchy-restart-shell"]) }
   function closeForPopoutSwitch() { if (panelLoader.item) panelLoader.item.closeForPopoutSwitch() }
 
   function injectPanel() {
@@ -193,9 +200,15 @@ BarWidget {
     // No number on the bar: the count is in the tooltip and inside the mini store.
     tooltipText: root.opened ? "" : (root.count > 0 ? root.trn("pending", root.count).arg(Model.num(root.count)) : "Omarchy Store")
     onPressed: function(mouseButton) {
-      if (mouseButton === Qt.RightButton) root.launch("store")
+      if (mouseButton === Qt.RightButton) root.openMenu()
       else root.toggle()
     }
+  }
+
+  // Touch: a long press is the right click
+  TapHandler {
+    acceptedDevices: PointerDevice.TouchScreen
+    onLongPressed: root.openMenu()
   }
 
   // The official Omarchy Store icon, as shipped with the store app. Full colour needs more room than the bar's

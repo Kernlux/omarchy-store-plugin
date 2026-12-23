@@ -1,6 +1,7 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.8.2"
+var VERSION = "1.8.3"
+var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -400,6 +401,26 @@ function parseIconIndex(text) {
   return out
 }
 
+// assets/icon-tones.json: the icons with a see-through background whose artwork is dark, or pale. A dark one gets a
+// light plate on the dark looks, a pale one a dark plate on the White look; otherwise it all but disappears.
+function parseTones(text) {
+  var out = {}, o
+  if (typeof text !== "string" || text.length === 0 || text.length > 256 * 1024) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object") return out
+  var kinds = [["dark", "d:"], ["light", "l:"]]
+  for (var k = 0; k < kinds.length; k++) { var l = o[kinds[k][0]]
+    if (Array.isArray(l)) for (var i = 0; i < l.length && i < MAX_ITEMS; i++) if (typeof l[i] === "string" && ID_RE.test(l[i])) out[kinds[k][1] + l[i]] = true }
+  return out
+}
+// "light", "dark" or "" (no plate) for an entry's icon on a light or a dark look.
+function iconPlate(tones, entry, lightLook) {
+  if (!tones || !entry || entry.kind !== "app" || typeof entry.id !== "string") return ""
+  if (lightLook !== true && tones["d:" + entry.id] === true) return "light"
+  if (lightLook === true && tones["l:" + entry.id] === true) return "dark"
+  return ""
+}
+
 // File name of an entry's shipped icon, or "" when there is none. The id is checked again here.
 function iconFile(icons, entry) {
   if (!icons || !entry || entry.kind !== "app" || typeof entry.id !== "string" || !ID_RE.test(entry.id) || icons["i:" + entry.id] !== true) return ""
@@ -534,6 +555,24 @@ function manifestVersion(text) {
   try { o = JSON.parse(text) } catch (e) { return "" }
   return o && typeof o === "object" && typeof o.version === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(o.version) ? o.version : ""
 }
+// ---- "Check for update": on a click, one small download of DATA: the manifest of the newest release, to read its
+// version number. Nothing is installed and no code is fetched or run. One fixed https address, 4 KiB at most, 15 s at
+// most, no redirects, nothing written to disk. The text is parsed by manifestVersion() like our own manifest.
+var VERSION_URL = "https://raw.githubusercontent.com/Kernlux/omarchy-store-plugin/main/manifest.json"
+function versionCheckScript() {
+  return '[ "$1" = "' + VERSION_URL + '" ] || exit 2; '
+    + 'curl --proto =https --proto-redir =https --tlsv1.2 --max-redirs 0 --max-filesize 4096 --max-time 15 -fs -- "$1" | head -c 4096'
+}
+function versionParts(v) { var m = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/.exec(typeof v === "string" ? v : ""); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null }
+// "newer" (the release is newer than what is on this computer), "same" (nothing newer) or "" (the answer was not a version).
+function versionAnswer(text, here) {
+  var a = versionParts(manifestVersion(text)), b = versionParts(here)
+  if (!a || !b) return ""
+  for (var i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i] ? "newer" : "same"
+  return "same"
+}
+// Shown, never run: what the person types to update.
+var UPDATE_HINT = "omarchy plugin update " + PLUGIN_ID
 function restartNeeded(disk) { return typeof disk === "string" && disk !== "" && disk !== VERSION }
 
 // The number of plugins in the shipped list (assets/plugins-head.json), for the front page's tile: the long list

@@ -26,6 +26,14 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
   - on your second click of "Remove theme" (the first click only asks): Omarchy's own `omarchy-theme-remove` with
     the checked folder name. It is offered only for a real folder among your own themes, never for a theme that
     comes with Omarchy, a linked folder, or the theme in use; the script checks that again before it runs;
+  - on your click of "Check for update": one `curl` call for a 4 KiB data file with the newest version number (one
+    fixed https address at raw.githubusercontent.com, no redirects, nothing saved). It is read as a version number
+    and nothing else; no code is fetched, and nothing is installed;
+  - on your click of "Restart the bar now" (shown only after you updated the plugin yourself in a terminal):
+    `omarchy-restart-shell`. The plugin has no update function of its own: it never downloads or pulls code;
+  - on your second click of "Turn this plugin off" in the right-click menu (the first click only asks): Omarchy's
+    own `omarchy-plugin-disable` with this plugin's own fixed id. No file is deleted and no setting is written by
+    the plugin; `omarchy plugin enable kernlux.omarchy-store` turns it on again;
   - on your click of Refresh: the one `curl` call described above;
   - Remove is never offered for an app that is part of Omarchy (read from Omarchy's own package lists and the
     catalog's source field). If those lists cannot be read, no Remove button is shown at all.

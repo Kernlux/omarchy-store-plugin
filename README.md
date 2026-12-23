@@ -97,6 +97,22 @@ Update later with `omarchy plugin update kernlux.omarchy-store`, then restart th
 `omarchy restart shell`: the bar keeps running the code it started with, so until that restart it still shows the
 old version. From 1.8.2 on, the mini store says so itself when newer files are waiting.
 
+## Turn off / on
+
+Right-click the Omarchy Store button on the bar (long press on a touch screen) and choose "Turn this plugin off".
+It asks once, then the button disappears from the bar. Nothing is deleted and your settings stay. The same from a
+terminal:
+
+```sh
+omarchy plugin disable kernlux.omarchy-store
+```
+
+Bring it back with:
+
+```sh
+omarchy plugin enable kernlux.omarchy-store
+```
+
 ## Dependencies
 
 - Omarchy with the Quattro shell (`pacman` is used to count updates).
@@ -177,6 +193,14 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   use, then `omarchy-theme-bg-set <that picture>`: Omarchy's own commands, with checked names as arguments.
 - On the second click of "Remove theme" (the first only asks), `omarchy-theme-remove <folder name>`: Omarchy's own
   command, and only for a real folder among your own themes that is not in use.
+- On a click on "Check for update" on the front page, `curl` fetches one small data file: the manifest of the newest
+  release (`raw.githubusercontent.com/Kernlux/omarchy-store-plugin/main/manifest.json`, https only, 4 KiB and 15 s at
+  most, no redirects, nothing written to disk), to read its version number. If it is newer, the mini store says so
+  and shows the command to type. Nothing is installed by the click.
+- On a click on "Restart the bar now", shown only after you updated the plugin yourself: `omarchy-restart-shell`.
+  The plugin never updates itself and never fetches code.
+- On the second click of "Turn this plugin off" (the first only asks), `omarchy-plugin-disable kernlux.omarchy-store`:
+  Omarchy's own command, with this plugin's own fixed name. Nothing else is touched.
 - On a click on Refresh, and only when the desktop app is not installed, `curl` with one fixed address,
   `https://omarchystore.com/catalog.json`: https only, no redirects, at most 8 MiB and 40 seconds, written to
   `~/.cache/omarchy-store-plugin/catalog.json`. It is a list of apps and themes (data, never code), and it is then
@@ -219,7 +243,7 @@ python3 tools/snapshot-icons.py <store site checkout>   # maintainers: refresh t
 python3 tools/snapshot-icons-extra.py                    # maintainers: add icons the catalog lacks (Flathub, the app's own Arch package or repository)
 python3 tools/snapshot-previews.py <store site dist folder>   # maintainers: refresh the shipped theme previews
 node tools/snapshot-extras.js <store site dist folder>   # maintainers: refresh the plugin list and translations
-python3 tools/snapshot-shots.py   # maintainers: refresh the shipped app screenshots (downloads them once)
+python3 tools/snapshot-shots.py <store site checkout>   # maintainers: refresh the shipped app screenshots
 python3 tools/snapshot-dates.py   # maintainers: refresh the days of undated themes (asks GitHub's public feed)
 ```
 

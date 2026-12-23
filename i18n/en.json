@@ -116,5 +116,16 @@
   "mineAbout": "Store page",
   "mineEmpty": "No themes found on this computer.",
   "mineVideo": "Video",
-  "restartNeeded": "Version %1 is installed, but the bar is still running the old one. Restart the shell once to finish the update:"
+  "restartNeeded": "Version %1 is installed, but the bar is still running the old one. Restart the shell once to finish the update:",
+  "menuMini": "Open the mini store",
+  "turnOff": "Turn this plugin off",
+  "turnOffAsk": "The Omarchy Store button disappears from the bar. Nothing is deleted. Bring it back with:",
+  "turnOffYes": "Turn off",
+  "restartNow": "Restart the bar now",
+  "checkUpdate": "Check for update",
+  "checking": "Checking…",
+  "upToDate": "Up to date",
+  "newVersion": "Version %1 is available",
+  "checkFailed": "Could not check",
+  "updateAvailable": "Version %1 is available. To update, type this in a terminal, then restart the bar:"
 }

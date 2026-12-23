@@ -58,6 +58,30 @@ Panel {
   property bool appInstalled: false
   property bool showUpdates: false          // the list of waiting updates is open
   property bool showSettings: false         // language and version
+  // The small menu behind a right click on the bar button: the store app, the mini store, turn this plugin off
+  property bool showMenu: false
+  property bool menuWanted: false
+  property bool menuAsk: false               // "Turn it off?" is showing
+  property int menuChoice: 0                 // in that question: 0 = Cancel (where the keyboard starts), 1 = Turn off
+  readonly property var menuRows: ["open", "menuMini", "turnOff"]
+  function openMenu() {
+    if (opened) { goHome(); showMenu = true; menuAsk = false; cursor = 0 }
+    else { menuWanted = true; open() }
+  }
+  function menuRun(id) {
+    if (id === "open") launch("store")
+    else if (id === "menuMini") { showMenu = false; cursor = 0 }
+    else if (id === "turnOff") { menuChoice = 0; menuAsk = true }
+  }
+  // The answer to "Turn it off?". Omarchy's own command does it; the bar button is gone a moment later.
+  function menuAnswer(yes) {
+    var host = hostWidget
+    menuAsk = false
+    if (!yes || !host) return
+    host.turnOff()
+    root.close()
+  }
+
   // My themes: every theme on this computer, and inside one, the picture it starts with (MyThemes.qml draws it)
   property bool showMine: false
   property string mineTheme: ""             // the theme whose pictures are open
@@ -112,6 +136,8 @@ Panel {
   }
   property var icons: ({})                  // ids of the app icons shipped with this plugin
   property var previews: ({})               // ids of the theme previews shipped with this plugin
+  property var tones: ({})                  // icons that need a plate behind them (Model.parseTones)
+  function entryPlate(e) { return Model.iconFile(icons, e) === "" ? "" : Model.iconPlate(tones, e, light) }
   property bool showHelp: false             // the Store Helper is open
   property string helpQuery: ""
   readonly property var help: showHelp ? Model.helperAnswer(helpQuery, catalog ? catalog.items : []) : null
@@ -145,7 +171,7 @@ Panel {
 
   readonly property int count: hostWidget ? hostWidget.count : 0
   readonly property var updates: hostWidget ? hostWidget.updates : []
-  readonly property bool front: !listing && !entry && !showUpdates && !showSettings && !showHelp && !showMine
+  readonly property bool front: !listing && !entry && !showUpdates && !showSettings && !showHelp && !showMine && !showMenu
   readonly property var sections: catalog ? (group === "plugins" ? catalog.pluginSections : catalog.sections) : []
   readonly property string language: hostWidget ? hostWidget.language : "en"
   readonly property string translationFile: Model.translationFile(language)
@@ -225,10 +251,12 @@ Panel {
     showUpdates = false
     showSettings = false
     showMine = false; mineTheme = ""; minePick = ""; mineAsk = false
+    showMenu = opened && menuWanted; menuWanted = false; menuAsk = false; menuChoice = 0
+    if (checkState !== "running" && checkState !== "newer") checkState = ""
     reset()
     group = ""
     show = ""; shelf = "featured"; refreshHelp = false; refreshState = ""; refreshing = false
-    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 5; if (!warm) shippedReads = 0 }
+    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 6; if (!warm) shippedReads = 0 }
     else {
       if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)
       // What was read stays until the shell restarts, so the next opening is instant. Every opening still reads
@@ -239,7 +267,7 @@ Panel {
       mine = Model.parseMyThemes(""); mineNow = null; mineGone = ({})
     }
   }
-  onQueryChanged: { cursor = 0; entry = null; sortOpen = false; showOpen = false; if (query !== "") { showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false } }
+  onQueryChanged: { cursor = 0; entry = null; sortOpen = false; showOpen = false; if (query !== "") { showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false; showMenu = false; menuAsk = false } }
 
   // The small lists shipped with the plugin (logos, pictures, screenshots, theme days, plugin count) are read once.
   property int shippedReads: 0
@@ -300,6 +328,11 @@ Panel {
   }
 
   function move(dx, dy) {
+    if (showMenu) {
+      if (menuAsk) menuChoice = Math.max(0, Math.min(1, menuChoice + dx + dy))
+      else cursor = Math.max(0, Math.min(menuRows.length - 1, cursor + dy))
+      return
+    }
     if (showSettings) { if (dx < 0) back(); return }
     if (showMine) {
       if (mineOpen) {
@@ -324,6 +357,7 @@ Panel {
   }
 
   function activate(index) {
+    if (showMenu) { if (menuAsk) menuAnswer(menuChoice === 1); else menuRun(menuRows[index]); return }
     if (showSettings) return
     if (showMine) {
       if (!mineOpen) { if (mineList[index]) openMineTheme(mineList[index].name) }
@@ -338,7 +372,7 @@ Panel {
   }
 
   // The front page, from anywhere: a click on the Omarchy Store wordmark.
-  function goHome() { showHelp = false; helpQuery = ""; filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false; group = ""; reset() }
+  function goHome() { showHelp = false; helpQuery = ""; filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false; showMenu = false; menuAsk = false; group = ""; reset() }
   function openHelp() { goHome(); showHelp = true }
 
   // What an entry's page offers: wear it (a theme with colours), open it in the store app, open it on the web.
@@ -384,6 +418,8 @@ Panel {
     else if (sortOpen) sortOpen = false
     else if (showOpen) showOpen = false
     else if (refreshHelp) refreshHelp = false
+    else if (showMenu && menuAsk) menuAsk = false
+    else if (showMenu) root.close()
     else if (showSettings) showSettings = false
     else if (showMine && mineAsk) mineAsk = false
     else if (showMine && mineTheme !== "") mineTheme = ""
@@ -503,7 +539,31 @@ Panel {
       FileView {
         path: Qt.resolvedUrl("manifest.json").toString().replace(/^file:\/\//, "")
         printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: root.diskVersion = Model.manifestVersion(text())
+      }
+    }
+  }
+
+  // "Check for update": only on a click. It reads the version number of the newest release (data, 4 KiB at most)
+  // and says whether it is newer. It installs nothing: updating stays a command the person runs.
+  property string checkState: ""            // "", "running", "same", "newer", "failed"
+  property string newVersion: ""
+  function checkUpdate() { if (checkState !== "running") { newVersion = ""; checkState = "running" } }
+  Loader {
+    active: root.opened && root.checkState === "running"
+    sourceComponent: Component {
+      Process {
+        command: ["bash", "-c", Model.versionCheckScript(), "omarchy-store", Model.VERSION_URL]
+        running: true
+        stdout: StdioCollector {
+          onStreamFinished: {
+            var here = root.diskVersion !== "" ? root.diskVersion : Model.VERSION, a = Model.versionAnswer(text, here)
+            root.newVersion = a === "newer" ? Model.manifestVersion(text) : ""
+            root.checkState = a === "" ? "failed" : a
+          }
+        }
       }
     }
   }
@@ -579,6 +639,17 @@ Panel {
         path: Qt.resolvedUrl("assets/icons/index.json").toString().replace(/^file:\/\//, "")
         printErrors: false
         onLoaded: { root.icons = Model.parseIconIndex(text()); root.shippedReads++ }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/icon-tones.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.tones = Model.parseTones(text()); root.shippedReads++ }
       }
     }
   }
@@ -738,7 +809,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: filterInput
-    contentWidth: panel.fittedContentWidth(Style.space(464))
+    contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : Style.space(464))
     contentHeight: panel.fittedContentHeight(column.implicitHeight)
 
     Item {
@@ -806,6 +877,7 @@ Panel {
 
         // Header: the official Omarchy Store wordmark, and the look switch
         Item {
+          visible: !root.showMenu
           width: parent.width
           height: Style.space(26)
 
@@ -986,6 +1058,7 @@ Panel {
 
         // Search line
         Item {
+          visible: !root.showMenu
           width: parent.width
           height: Style.space(36)
 
@@ -1155,11 +1228,40 @@ Panel {
           }
         }
 
+        // "Check for update" found a newer release: say so and show the command. Nothing is installed from here.
+        Item {
+          visible: root.front && root.group === "" && root.checkState === "newer" && !Model.restartNeeded(root.diskVersion)
+          width: parent.width
+          height: newText.implicitHeight + Style.space(18)
+
+          Rectangle {
+            anchors.fill: parent
+            radius: root.radius
+            color: root.glow(0.18)
+            border.width: 1
+            border.color: root.glow(0.5)
+          }
+
+          Text {
+            id: newText
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: Style.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: root.tr("updateAvailable").arg(root.newVersion) + "\n" + Model.UPDATE_HINT
+            color: root.fg
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
         // After an update: the new files are on disk, the bar still runs the old code until the shell restarts
         Item {
           visible: root.front && root.group === "" && Model.restartNeeded(root.diskVersion)
           width: parent.width
-          height: restartText.implicitHeight + Style.space(18)
+          height: restartText.implicitHeight + restartButton.implicitHeight + Style.space(24)
 
           Rectangle {
             anchors.fill: parent
@@ -1173,8 +1275,9 @@ Panel {
             id: restartText
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.topMargin: Style.space(9)
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             text: root.tr("restartNeeded").arg(root.diskVersion) + "\nomarchy restart shell"
@@ -1182,11 +1285,25 @@ Panel {
             font.family: root.family
             font.pixelSize: Style.font.bodySmall
           }
+
+          Button {
+            id: restartButton
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(6)
+            anchors.top: restartText.bottom
+            anchors.topMargin: Style.space(4)
+            iconText: "\u{F0453}"
+            text: root.tr("restartNow")
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.family
+            onClicked: if (root.hostWidget) root.hostWidget.restartShell()
+          }
         }
 
         // Inside a category or an entry's page: where you are, and the way back
         Item {
-          visible: root.showHelp || root.showSettings || root.showMine || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
+          visible: !root.showMenu && (root.showHelp || root.showSettings || root.showMine || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === ""))
           width: parent.width
           height: backButton.implicitHeight
 
@@ -1339,6 +1456,7 @@ Panel {
                   height: Style.space(40)
                   entry: pick.modelData
                   file: root.entryFile(pick.modelData)
+                  plate: root.entryPlate(pick.modelData)
                   glass: root.glass
                   accent: root.accent
                   family: root.family
@@ -2671,6 +2789,7 @@ Panel {
               id: rowLogo
               entry: row.modelData
               file: root.entryFile(row.modelData)
+              plate: root.entryPlate(row.modelData)
               glass: root.glass
               accent: root.accent
               family: root.family
@@ -2819,6 +2938,7 @@ Panel {
                   id: pageLogo
                   entry: root.entry
                   file: root.entryFile(root.entry)
+                  plate: root.entryPlate(root.entry)
                   glass: root.glass
                   accent: root.accent
                   family: root.family
@@ -3136,6 +3256,7 @@ Panel {
                         height: Style.space(36)
                         entry: like.modelData
                         file: root.entryFile(like.modelData)
+                        plate: root.entryPlate(like.modelData)
                         glass: root.glass
                         accent: root.accent
                         family: root.family
@@ -3276,14 +3397,192 @@ Panel {
           sourceComponent: Component { MyThemes { store: root } }
         }
 
+        // The small menu behind a right click on the bar button
+        Column {
+          visible: root.showMenu && !root.menuAsk
+          width: parent.width
+          spacing: Style.space(6)
+
+          Repeater {
+            model: root.showMenu ? root.menuRows : []
+
+            Item {
+              id: menuRow
+              required property string modelData
+              required property int index
+              readonly property bool hot: root.cursor === menuRow.index || menuRowArea.containsMouse
+              readonly property bool last: menuRow.modelData === "turnOff"
+              width: parent.width
+              height: Style.space(38)
+
+              Slab {
+                anchors.fill: parent
+                glass: root.glass
+                light: root.light
+                fg: root.fg
+                accent: root.accent
+                surface: root.surface
+                radius: root.radius
+                hot: menuRow.hot
+              }
+
+              Text {
+                id: menuRowIcon
+                anchors.left: parent.left
+                anchors.leftMargin: Style.space(13)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                textFormat: Text.PlainText
+                text: menuRow.modelData === "open" ? "\u{F04DC}" : menuRow.modelData === "menuMini" ? "\u{F0349}" : "\u{F0425}"
+                color: menuRow.last ? root.fg : root.accent
+                opacity: menuRow.last ? 0.7 : 1
+                font.family: root.iconFamily
+                font.pixelSize: Style.font.icon
+              }
+
+              Text {
+                anchors.left: menuRowIcon.right
+                anchors.leftMargin: Style.space(10)
+                anchors.right: parent.right
+                anchors.rightMargin: Style.space(12)
+                anchors.verticalCenter: menuRowIcon.verticalCenter
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: root.tr(menuRow.modelData === "open" ? (root.appInstalled ? "openApp" : "open") : menuRow.modelData)
+                color: root.fg
+                font.family: root.family
+                font.pixelSize: Style.font.body
+              }
+
+              MouseArea {
+                id: menuRowArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPositionChanged: root.cursor = menuRow.index
+                onClicked: root.menuRun(menuRow.modelData)
+              }
+            }
+          }
+
+          Text {
+            width: parent.width
+            topPadding: Style.space(4)
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: "Omarchy Store  \u00b7  " + root.tr("version").arg(Model.VERSION)
+            color: root.fg
+            opacity: 0.55
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        // "Turn it off?": Cancel is where the keyboard starts; nothing happens without the second click
+        Column {
+          visible: root.showMenu && root.menuAsk
+          width: parent.width
+          spacing: Style.space(10)
+
+          Text {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: root.tr("turnOffAsk")
+            color: root.fg
+            font.family: root.family
+            font.pixelSize: Style.font.body
+          }
+
+          Item {
+            width: parent.width
+            height: turnOnLine.implicitHeight + Style.space(14)
+
+            Rectangle {
+              anchors.fill: parent
+              radius: Style.space(4)
+              color: root.tint(0.08)
+              border.width: 1
+              border.color: root.tint(0.14)
+            }
+
+            Text {
+              id: turnOnLine
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.margins: Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+              wrapMode: Text.WrapAnywhere
+              textFormat: Text.PlainText
+              text: "omarchy plugin enable " + Model.PLUGIN_ID
+              color: root.fg
+              font.family: root.iconFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+
+          Row {
+            spacing: Style.space(8)
+
+            Repeater {
+              model: root.showMenu && root.menuAsk ? ["cancel", "turnOffYes"] : []
+
+              Item {
+                id: answer
+                required property string modelData
+                required property int index
+                readonly property bool hot: root.menuChoice === answer.index || answerArea.containsMouse
+                width: answerText.implicitWidth + Style.space(30)
+                height: Style.space(34)
+
+                Slab {
+                  anchors.fill: parent
+                  glass: root.glass
+                  light: root.light
+                  fg: root.fg
+                  accent: root.accent
+                  surface: root.surface
+                  radius: root.glass ? height / 2 : root.radius
+                  filled: answer.index === 0
+                  hot: answer.hot
+                }
+
+                Text {
+                  id: answerText
+                  anchors.centerIn: parent
+                  anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                  textFormat: Text.PlainText
+                  text: root.tr(answer.modelData)
+                  color: answer.index === 0 ? root.accentInk : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                  font.bold: answer.index === 0
+                }
+
+                MouseArea {
+                  id: answerArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onPositionChanged: root.menuChoice = answer.index
+                  onClicked: root.menuAnswer(answer.index === 1)
+                }
+              }
+            }
+          }
+        }
+
         // Shortcuts into the full store app
         Rectangle {
+          visible: !root.showMenu
           width: parent.width
           height: 1
           color: root.tint(0.12)
         }
 
         Item {
+          visible: !root.showMenu
           width: parent.width
           height: openButton.implicitHeight
 
@@ -3318,6 +3617,62 @@ Panel {
               accent: root.accent
               fontFamily: root.family
               onClicked: root.launch("installed")
+            }
+          }
+        }
+
+        // Under "Installed": one slim line: "Check for update" and the version that is running. The check reads a
+        // version number only; the plugin never updates itself and never fetches code.
+        Item {
+          visible: !root.showMenu
+          width: parent.width
+          height: versionLine.implicitHeight
+
+          Row {
+            id: versionLine
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(10)
+            spacing: Style.space(6)
+
+            Text {
+              id: checkLink
+              readonly property bool live: root.checkState === "" || root.checkState === "failed"
+              textFormat: Text.PlainText
+              text: root.checkState === "running" ? root.tr("checking") : root.checkState === "same" ? root.tr("upToDate")
+                : root.checkState === "newer" ? root.tr("newVersion").arg(root.newVersion) : root.checkState === "failed" ? root.tr("checkFailed") : root.tr("checkUpdate")
+              color: root.checkState === "" || root.checkState === "newer" ? root.accent : root.fg
+              opacity: root.checkState === "same" || root.checkState === "running" ? 0.5 : (checkArea.containsMouse ? 1 : 0.9)
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+              font.underline: live && checkArea.containsMouse
+
+              MouseArea {
+                id: checkArea
+                anchors.fill: parent
+                anchors.margins: -Style.space(4)
+                enabled: checkLink.live
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.checkUpdate()
+              }
+            }
+
+            Text {
+              textFormat: Text.PlainText
+              text: "\u00b7"
+              color: root.fg
+              opacity: 0.5
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            Text {
+              textFormat: Text.PlainText
+              text: root.tr("version").arg(Model.VERSION)
+              color: root.fg
+              opacity: 0.6
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
             }
           }
         }

@@ -116,5 +116,16 @@
   "mineAbout": "Page du store",
   "mineEmpty": "Aucun thème trouvé sur cet ordinateur.",
   "mineVideo": "Vidéo",
-  "restartNeeded": "La version %1 est installée, mais la barre utilise encore l'ancienne. Redémarrez le shell une fois pour terminer la mise à jour :"
+  "restartNeeded": "La version %1 est installée, mais la barre utilise encore l'ancienne. Redémarrez le shell une fois pour terminer la mise à jour :",
+  "menuMini": "Ouvrir le mini store",
+  "turnOff": "Désactiver ce plugin",
+  "turnOffAsk": "Le bouton Omarchy Store disparaît de la barre. Rien n'est supprimé. Pour le faire revenir :",
+  "turnOffYes": "Désactiver",
+  "restartNow": "Redémarrer la barre maintenant",
+  "checkUpdate": "Rechercher une mise à jour",
+  "checking": "Vérification…",
+  "upToDate": "À jour",
+  "newVersion": "Version %1 disponible",
+  "checkFailed": "Vérification impossible",
+  "updateAvailable": "La version %1 est disponible. Pour mettre à jour, tapez ceci dans un terminal, puis redémarrez la barre :"
 }

@@ -8,6 +8,7 @@ Item {
 
   property var entry: null
   property string file: ""         // a file inside this plugin, from Model.iconFile / Model.previewFile; "" = the letter
+  property string plate: ""        // "light" or "dark": a plain plate behind an icon that would vanish on this look
   property bool glass: true
   property color accent: "#4cc2ff"
   property string family: "sans-serif"
@@ -39,8 +40,16 @@ Item {
     font.bold: true
   }
 
+  Rectangle {
+    visible: logo.file !== "" && logo.plate !== ""
+    anchors.fill: parent
+    radius: logo.glass ? Math.min(width, height) * 0.25 : logo.corner
+    color: logo.plate === "light" ? "#e9edf3" : "#262b36"
+  }
+
   Loader {
     anchors.fill: parent
+    anchors.margins: logo.plate !== "" ? Math.round(Math.min(logo.width, logo.height) * 0.09) : 0
     active: logo.file !== ""
     sourceComponent: Component {
       Image {

@@ -116,5 +116,16 @@
   "mineAbout": "Store-Seite",
   "mineEmpty": "Auf diesem Computer wurden keine Themes gefunden.",
   "mineVideo": "Video",
-  "restartNeeded": "Version %1 ist installiert, aber die Leiste läuft noch mit der alten. Starte die Shell einmal neu, um das Update abzuschließen:"
+  "restartNeeded": "Version %1 ist installiert, aber die Leiste läuft noch mit der alten. Starte die Shell einmal neu, um das Update abzuschließen:",
+  "menuMini": "Mini-Store öffnen",
+  "turnOff": "Dieses Plugin ausschalten",
+  "turnOffAsk": "Die Omarchy-Store-Schaltfläche verschwindet aus der Leiste. Nichts wird gelöscht. So kommt sie zurück:",
+  "turnOffYes": "Ausschalten",
+  "restartNow": "Leiste jetzt neu starten",
+  "checkUpdate": "Nach Update suchen",
+  "checking": "Prüfe…",
+  "upToDate": "Aktuell",
+  "newVersion": "Version %1 ist verfügbar",
+  "checkFailed": "Prüfung nicht möglich",
+  "updateAvailable": "Version %1 ist verfügbar. Zum Aktualisieren im Terminal eingeben, dann die Leiste neu starten:"
 }

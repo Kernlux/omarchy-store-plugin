@@ -114,5 +114,16 @@
   "mineAbout": "商店页面",
   "mineEmpty": "这台电脑上没有找到主题。",
   "mineVideo": "视频",
-  "restartNeeded": "版本 %1 已安装，但顶栏仍在运行旧版本。重启一次 shell 即可完成更新："
+  "restartNeeded": "版本 %1 已安装，但顶栏仍在运行旧版本。重启一次 shell 即可完成更新：",
+  "menuMini": "打开迷你商店",
+  "turnOff": "关闭此插件",
+  "turnOffAsk": "Omarchy Store 按钮会从顶栏消失。不会删除任何内容。恢复方法：",
+  "turnOffYes": "关闭",
+  "restartNow": "立即重启顶栏",
+  "checkUpdate": "检查更新",
+  "checking": "正在检查…",
+  "upToDate": "已是最新",
+  "newVersion": "有新版本 %1",
+  "checkFailed": "无法检查",
+  "updateAvailable": "版本 %1 可用。要更新，请在终端输入以下命令，然后重启顶栏："
 }

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "kernlux.omarchy-store",
   "name": "Omarchy Store",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "author": "Kernlux Development Labs",
   "license": "MIT",
   "description": "A mini Omarchy Store in the bar: browse and search apps, themes and plugins, preview themes, see updates waiting, and hand installs to the Omarchy Store app.",
