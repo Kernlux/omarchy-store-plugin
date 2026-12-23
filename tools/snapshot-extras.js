@@ -12,6 +12,7 @@ const p = JSON.parse(fs.readFileSync(path.join(site, "plugins.json"), "utf8"))
 const plugins = { generated_at: p.generated_at, categories: (p.categories || []).map((c) => ({ id: c.id, name: c.name })),
   plugins: p.plugins.filter((x) => ID.test(x.id)).map((x) => ({ id: x.id, n: cut(x.n, 60), d: cut(x.d, 200), a: cut(typeof x.a === "string" ? x.a.replace(/\s*<[^>]*@[^>]*>/g, "").replace(/\S+@\S+\.\S+/g, "") : "", 60), v: cut(x.v, 24), c: x.c, l: cut(x.l, 40), ok: x.ok === true, s: x.s || undefined, add: cut(x.add, 10) || undefined })) }
 fs.writeFileSync(path.join(assets, "plugins.json"), JSON.stringify(plugins) + "\n")
+fs.writeFileSync(path.join(assets, "plugins-head.json"), JSON.stringify({ count: plugins.plugins.length }) + "\n")
 console.log(`${plugins.plugins.length} plugins, ${fs.statSync(path.join(assets, "plugins.json")).size} bytes -> assets/plugins.json`)
 
 const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache"), "omarchy-store", "catalog.json")

@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.7.0"
+var VERSION = "1.8.0"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -66,14 +66,18 @@ var MAX_ITEMS = 10000
 var ID_RE = /^[a-z0-9][a-z0-9._+-]{0,63}$/
 var BAD_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g
 
+// Most strings are already clean (no control characters, single spaces, no edge spaces): those are only measured.
+// One test instead of two rewrites keeps opening the mini store quick; the result is the same either way.
+var NEEDS_CLEAN = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]|[^\S ]|  |^ | $/
 function clean(s, max) {
   if (typeof s !== "string") return ""
-  return s.replace(BAD_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, max)
+  if (NEEDS_CLEAN.test(s)) s = s.replace(BAD_CHARS, " ").replace(/\s+/g, " ").trim()
+  return s.length > max ? s.slice(0, max) : s
 }
 
 // A long text cut at a word, ending in an ellipsis.
 function brief(s, max) {
-  var t = clean(s, 4000)
+  var t = clean(typeof s === "string" && s.length > 8000 ? s.slice(0, 8000) : s, 4000)
   if (t.length <= max) return t
   t = t.slice(0, max - 1)
   var at = t.lastIndexOf(" ")
@@ -146,25 +150,40 @@ function sortItems(list, mode) {
   return out
 }
 
+// A theme's folder name on this computer (~/.config/omarchy/themes/<name>), as the catalog gives it.
+var THEME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
+
 function item(kind, o, tag) {
   if (!o || typeof o !== "object" || typeof o.id !== "string" || !ID_RE.test(o.id)) return null
   var name = clean(o.name, 60)
   if (name === "") return null
-  var about = brief(o.description, 700)
+  // An app's long text is only cut and checked when its page is opened (see the end of this function).
+  var about = kind === "app" ? "" : brief(o.description, 700)
   var summary = kind === "app" ? clean(o.summary, 160) : about.slice(0, 160)
   var by = clean(kind === "app" ? o.developer : o.author, 60)
   var colors = []
   if (kind === "theme" && Array.isArray(o.palette))
     for (var i = 0; i < o.palette.length && colors.length < 9; i++) if (typeof o.palette[i] === "string" && HEX_RE.test(o.palette[i])) colors.push(o.palette[i])
   var from = kind === "app" ? origin(o) : { pkgs: [], method: "", repo: "", pkg: "", size: "", updated: "" }
-  return { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: licence(o.license), version: version(o), colors: colors,
+  var it = { kind: kind, id: o.id, name: name, summary: summary, about: about, by: by, license: licence(o.license), version: version(o), colors: colors,
            added: "", when: arrived(kind, o), pop: popularity(kind, o), pkgs: from.pkgs, method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
            tag: tag, cat: kind === "theme" ? "themes" : (typeof o.category === "string" ? o.category : ""),
+           install: kind === "theme" && typeof o.install_name === "string" && THEME_RE.test(o.install_name) ? o.install_name : "",
            nameLow: name.toLowerCase(), low: (name + " " + o.id + " " + summary + " " + tag + " " + by).toLowerCase() }
+  if (kind === "app" && typeof o.description === "string" && o.description !== "") later(it, o.description)
+  return it
 }
+// "about" worked out the first time it is read, then kept as a plain value.
+function later(it, raw) {
+  Object.defineProperty(it, "about", { enumerable: true, configurable: true,
+    get: function() { var v = brief(raw, 700); Object.defineProperty(it, "about", { value: v, writable: true, enumerable: true, configurable: true }); return v },
+    set: function(v) { Object.defineProperty(it, "about", { value: v, writable: true, enumerable: true, configurable: true }) } })
+}
+// A short mark of a catalog text: has this exact text been read before? (its size, its start with the day it was made, its end)
+function stamp(text) { return typeof text === "string" && text.length > 0 ? text.length + ":" + text.slice(0, 80) + ":" + text.slice(-40) : "" }
 
 function parseCatalog(text) {
-  var out = { items: [], featured: [], fresh: [], sections: [], valid: false }
+  var out = { items: [], featured: [], fresh: [], sections: [], made: "", valid: false }
   if (typeof text !== "string" || text.length === 0 || text.length > MAX_CATALOG_BYTES) return out
   var o
   try { o = JSON.parse(text) } catch (e) { return out }
@@ -176,6 +195,7 @@ function parseCatalog(text) {
   }
   // New Apps, as the store counts them: first listed in the 30 days before this catalog was made, bulk imports left out.
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/, made = typeof o.generated_at === "string" ? o.generated_at.slice(0, 10) : "", madeAt = DAY_RE.test(made) ? Date.parse(made + "T00:00:00Z") : NaN, fresh = []
+  out.made = DAY_RE.test(made) ? made : ""
   var apps = {}, seen = {}, it
   for (i = 0; i < o.apps.length && out.items.length < MAX_ITEMS; i++) {
     c = o.apps[i]
@@ -203,7 +223,7 @@ function parseCatalog(text) {
       for (i = 0; i < f.collections[0].apps.length && i < 40; i++) picks.push(f.collections[0].apps[i])
   }
   var used = {}
-  for (i = 0; i < picks.length && out.featured.length < 12; i++) {
+  for (i = 0; i < picks.length && out.featured.length < MAX_PICKS; i++) {
     if (typeof picks[i] !== "string" || used["a:" + picks[i]] || !apps["a:" + picks[i]]) continue
     used["a:" + picks[i]] = true; out.featured.push(apps["a:" + picks[i]])
   }
@@ -212,7 +232,7 @@ function parseCatalog(text) {
   for (i = 0; i < out.items.length; i++) counts["c:" + out.items[i].cat] = (counts["c:" + out.items[i].cat] || 0) + 1
   fresh.sort(function(a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1] - b[1] })   // newest first
   for (i = 0; i < fresh.length; i++) out.fresh.push(fresh[i][2])
-  if (out.featured.length > 0) out.sections.push({ id: "featured", name: "", count: out.featured.length })
+  if (out.featured.length > 0) out.sections.push({ id: "featured", name: "", count: Math.min(out.featured.length, MAX_FEATURED) })
   if (out.fresh.length > 0) out.sections.push({ id: "new", name: "", count: out.fresh.length })
   if (Array.isArray(o.categories)) for (i = 0; i < o.categories.length && i < 100; i++) {
     c = o.categories[i]
@@ -224,9 +244,19 @@ function parseCatalog(text) {
   return out
 }
 
+// The Featured shelf: the store's picks in the store's order, those with a shipped logo. The store lists brand-new
+// apps first and many of those have no logo yet; they stay out of the shelf while enough picks have one.
+var MAX_PICKS = 60, MAX_FEATURED = 12
+function featuredPicks(list, icons) {
+  var have = [], rest = [], i
+  if (!Array.isArray(list)) return have
+  for (i = 0; i < list.length; i++) (iconFile(icons, list[i]) !== "" ? have : rest).push(list[i])
+  return (have.length >= 5 ? have : have.concat(rest)).slice(0, MAX_FEATURED)
+}
+
 function sectionItems(catalog, id) {
   if (!catalog || !Array.isArray(catalog.items)) return []
-  if (id === "featured") return catalog.featured
+  if (id === "featured") return catalog.featured.slice(0, MAX_FEATURED)
   if (id === "new") return Array.isArray(catalog.fresh) ? catalog.fresh : []
   var out = []
   for (var i = 0; i < catalog.items.length; i++) if (catalog.items[i].cat === id) out.push(catalog.items[i])
@@ -354,7 +384,7 @@ function palette(lookName, shade, theme) {
 // ---- The store's More and Community links. Fixed addresses; they open in the browser on a click. ----
 var LINKS = {
   submit: "https://omarchystore.com/submit/", developers: "https://omarchystore.com/developers/", contact: "https://omarchystore.com/contact/",
-  legal: "https://omarchystore.com/legal/", about: "https://omarchystore.com/about/",
+  legal: "https://omarchystore.com/legal/", about: "https://omarchystore.com/about/", desktop: "https://omarchystore.com/get-desktop/",
   discord: "https://discord.gg/zC5P7VtcZH", youtube: "https://www.youtube.com/@OmarchyStore", tiktok: "https://www.tiktok.com/@omarchy.store",
   x: "https://x.com/omarchystore", telegram: "https://t.me/omarchystore"
 }
@@ -435,10 +465,10 @@ function parseStrings(text) {
   try { o = JSON.parse(text) } catch (e) { return out }
   if (!o || typeof o !== "object" || Array.isArray(o)) return out
   for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && /^[A-Za-z]{1,40}$/.test(k)) {
-    if (typeof o[k] === "string") out["s:" + k] = clean(o[k], 200)
+    if (typeof o[k] === "string") out["s:" + k] = clean(o[k], MAX_WORD)
     else if (o[k] && typeof o[k] === "object" && !Array.isArray(o[k])) {
       var forms = {}
-      for (var f in o[k]) if (Object.prototype.hasOwnProperty.call(o[k], f) && /^(zero|one|two|few|many|other)$/.test(f) && typeof o[k][f] === "string") forms[f] = clean(o[k][f], 200)
+      for (var f in o[k]) if (Object.prototype.hasOwnProperty.call(o[k], f) && /^(zero|one|two|few|many|other)$/.test(f) && typeof o[k][f] === "string") forms[f] = clean(o[k][f], MAX_WORD)
       out["s:" + k] = forms
     }
   }
@@ -459,6 +489,7 @@ function pluralForm(code, n) {
 }
 
 // A word from the chosen language, or "" so the caller falls back to the shell's own lookup.
+var MAX_WORD = 400   // the longest sentence in any word list is well under this; a check keeps it so
 function word(strings, key) {
   var v = strings ? strings["s:" + key] : null
   if (v && typeof v === "object") v = v.other
@@ -495,20 +526,34 @@ function parseTranslations(text) {
 
 // Puts the parts together for the mini store: catalog + plugins, with translated names and texts where there are any.
 // Returns a new object; the English text stays searchable.
-function assemble(catalog, plugins, tr) {
+// The number of plugins in the shipped list (assets/plugins-head.json), for the front page's tile: the long list
+// itself is only read when it is needed.
+function parsePluginHead(text) {
+  var o
+  if (typeof text !== "string" || text.length === 0 || text.length > 200) return 0
+  try { o = JSON.parse(text) } catch (e) { return 0 }
+  return o && typeof o === "object" && typeof o.count === "number" && isFinite(o.count) && o.count > 0 && o.count <= 20000 ? Math.floor(o.count) : 0
+}
+// Do these saved or recently viewed keys name a plugin?
+function hasPluginKey(keys) { return typeof keys === "string" && /(^|,)p:/.test(keys) }
+
+function assemble(catalog, plugins, tr, dates, pluginTotal) {
   if (!catalog || !catalog.valid) return null
-  var t = tr && tr.valid ? tr : { cats: {}, apps: {} }
+  var t = tr && tr.valid ? tr : { cats: {}, apps: {} }, days = dates && typeof dates === "object" ? dates : {}
   function catName(id, name) { return t.cats["c:" + id] || name }
   function one(it) {
     var x = it.kind === "app" ? t.apps["a:" + it.id] : null, tag = it.kind === "theme" ? it.tag : catName(it.cat.replace(/^plugin:/, ""), it.tag)
-    if (!x && tag === it.tag) return it
+    // A theme the catalog has no date for: the day of its last change, from the list shipped with this plugin.
+    var day = it.kind === "theme" && it.when === "" && typeof days["t:" + it.id] === "string" ? days["t:" + it.id] : ""
+    if (!x && tag === it.tag && day === "") return it
     var c = {}
     for (var k in it) c[k] = it[k]
     c.tag = tag
+    if (day !== "") c.when = day
     if (x) { if (x[0] !== "") c.summary = x[0]; if (x[1] !== "") c.about = x[1]; c.low = it.low + " " + x[0].toLowerCase() }
     return c
   }
-  var out = { items: [], featured: [], fresh: [], sections: [], pluginSections: [], pluginCount: 0, valid: true }, byId = {}, i, it
+  var out = { items: [], featured: [], fresh: [], sections: [], pluginSections: [], pluginCount: 0, made: typeof catalog.made === "string" ? catalog.made : "", valid: true }, byId = {}, i, it
   for (i = 0; i < catalog.items.length; i++) { it = one(catalog.items[i]); out.items.push(it); if (it.kind === "app") byId["a:" + it.id] = it }
   for (i = 0; i < catalog.featured.length; i++) out.featured.push(byId["a:" + catalog.featured[i].id] || catalog.featured[i])
   if (Array.isArray(catalog.fresh)) for (i = 0; i < catalog.fresh.length; i++) out.fresh.push(byId["a:" + catalog.fresh[i].id] || catalog.fresh[i])
@@ -518,7 +563,7 @@ function assemble(catalog, plugins, tr) {
     for (i = 0; i < plugins.sections.length; i++) out.pluginSections.push({ id: plugins.sections[i].id, name: catName(plugins.sections[i].id.replace(/^plugin:/, ""), plugins.sections[i].name), count: plugins.sections[i].count })
     out.pluginCount = plugins.items.length
     out.sections.push({ id: "plugins", name: "", count: plugins.items.length })
-  }
+  } else if (plugins === undefined) out.sections.push({ id: "plugins", name: "", count: typeof pluginTotal === "number" && pluginTotal > 0 ? pluginTotal : -1 })   // not read yet
   return out
 }
 
@@ -735,4 +780,321 @@ function handOff(v) { return HAND_OFFS.indexOf(v) !== -1 ? v : "" }
 function handOffScript() {
   return 'a="$HOME/.local/bin/omarchy-store-desktop"; [ -x "$a" ] || a=$(command -v omarchy-store-desktop) || exec xdg-open "$2"; '
     + '"$a" "--$3" "$1"; [ $? -eq 2 ] || exit 0; exec xdg-open "$2"'
+}
+
+// ---- The day the catalog shipped with this plugin was made. A catalog found on this computer is used only when it
+// is at least this new. tools/snapshot-catalog.js keeps this line equal to assets/catalog.json. ----
+var SHIPPED_DAY = "2026-12-22"
+// Of two parsed catalogs, the one made later (the first wins a tie); null when neither is valid.
+function newer(a, b) {
+  var x = a && a.valid ? a : null, y = b && b.valid ? b : null
+  if (!x || !y) return x || y
+  return y.made > x.made ? y : x
+}
+function fresh(c) { return !!c && c.valid === true && typeof c.made === "string" && c.made >= SHIPPED_DAY }
+
+// ---- Refreshing the catalog by hand, for people without the Omarchy Store desktop app ----
+// The one download this plugin can make, and only on a click on Refresh: the store's own catalog, a list of apps
+// and themes (data, never code). Fixed text; $1 is the fixed address below. https only, no redirects, at most 8 MiB
+// and 40 seconds. It lands in the plugin's own cache folder, is then read with the same size limit and checks as
+// every other catalog, and anything that is not a valid catalog is ignored.
+var CATALOG_URL = "https://omarchystore.com/catalog.json"
+function refreshScript() {
+  return '[ "$1" = "' + CATALOG_URL + '" ] || exit 2; d="${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-store-plugin"; mkdir -p "$d" && t=$(mktemp "$d/catalog.XXXXXX") || exit 3; '
+    + 'if curl --proto =https --proto-redir =https --tlsv1.2 --max-redirs 0 --max-filesize 8388608 --max-time 40 --compressed -fs -o "$t" -- "$1" && [ -s "$t" ] && [ "$(head -c 8388609 -- "$t" | wc -c)" -le 8388608 ]; '
+    + 'then mv -f -- "$t" "$d/catalog.json" && exit 0; fi; rm -f -- "$t"; exit 4'
+}
+
+// ---- Saved (the heart) and recently viewed: short lists of entries, kept as "a:vlc,t:nord,p:some.plugin" ----
+var MAX_FAVS = 200, MAX_RECENT = 12
+var KEY_RE = /^[atp]:[a-z0-9][a-z0-9._+-]{0,63}$/
+function keyOf(e) {
+  if (!e || typeof e !== "object" || typeof e.id !== "string" || !ID_RE.test(e.id)) return ""
+  return e.kind === "app" ? "a:" + e.id : e.kind === "theme" ? "t:" + e.id : e.kind === "plugin" ? "p:" + e.id : ""
+}
+// The valid keys of a saved list, in order, each once, at most max.
+function parseKeys(v, max) {
+  var out = [], seen = {}
+  if (typeof v !== "string" || v === "" || v.length > 20000) return out
+  var parts = v.split(",")
+  for (var i = 0; i < parts.length && out.length < max; i++) if (KEY_RE.test(parts[i]) && !seen["k" + parts[i]]) { seen["k" + parts[i]] = true; out.push(parts[i]) }
+  return out
+}
+function favsPref(v) { return parseKeys(v, MAX_FAVS).join(",") }
+function recentPref(v) { return parseKeys(v, MAX_RECENT).join(",") }
+function hasKey(v, key) { return key !== "" && parseKeys(v, MAX_FAVS).indexOf(key) !== -1 }
+// Saved: a second click takes it off the list again. Newest first.
+function toggleKey(v, key, max) {
+  var keys = parseKeys(v, max), at = keys.indexOf(key)
+  if (!KEY_RE.test(key)) return keys.join(",")
+  if (at !== -1) keys.splice(at, 1); else keys.unshift(key)
+  return keys.slice(0, max).join(",")
+}
+// Recently viewed: the entry moves to the front.
+function pushKey(v, key, max) {
+  var keys = parseKeys(v, max), at = keys.indexOf(key)
+  if (!KEY_RE.test(key)) return keys.join(",")
+  if (at !== -1) keys.splice(at, 1)
+  keys.unshift(key)
+  return keys.slice(0, max).join(",")
+}
+// The entries of a saved list that are still in the catalog, in the list's order.
+function itemsFor(items, keys) {
+  var out = [], want = {}, found = {}, i
+  if (!Array.isArray(items) || !Array.isArray(keys) || keys.length === 0) return out
+  for (i = 0; i < keys.length; i++) want["k" + keys[i]] = true
+  for (i = 0; i < items.length; i++) { var k = keyOf(items[i]); if (k !== "" && want["k" + k] && !found["k" + k]) found["k" + k] = items[i] }
+  for (i = 0; i < keys.length; i++) if (found["k" + keys[i]]) out.push(found["k" + keys[i]])
+  return out
+}
+
+// ---- Themes on this computer: the folders Omarchy itself lists, and the one in use. Read-only, fixed text. ----
+function themesScript() {
+  return 'for d in "$HOME/.config/omarchy/themes"/*/ "${OMARCHY_PATH:-/usr/share/omarchy}/themes"/*/; do [ -d "$d" ] || continue; b=${d%/}; printf "%s\\n" "${b##*/}"; done | head -n 2000; '
+    + 'printf "=%s\\n" "$(head -c 80 -- "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null | head -n 1)"'
+}
+function parseThemes(text) {
+  var out = { known: false, has: {}, current: "" }
+  if (typeof text !== "string" || text.length === 0 || text.length > 200000) return out
+  var lines = text.split("\n")
+  for (var i = 0; i < lines.length && i < 2100; i++) {
+    var n = lines[i].trim()
+    if (n.charAt(0) === "=") { out.known = true; if (THEME_RE.test(n.slice(1))) out.current = n.slice(1) }
+    else if (THEME_RE.test(n)) out.has["t:" + n] = true
+  }
+  return out
+}
+// The folder name to hand to Omarchy's own `omarchy-theme-set`, or "" when this theme is not on this computer.
+function themeName(themes, entry) {
+  if (!themes || !themes.known || !entry || entry.kind !== "theme" || typeof entry.install !== "string" || !THEME_RE.test(entry.install)) return ""
+  return themes.has["t:" + entry.install] === true ? entry.install : ""
+}
+function themeArg(name) { return typeof name === "string" && THEME_RE.test(name) ? name : "" }
+
+// ---- My themes: every theme on this computer as a card, and inside a theme the picture it starts with ----
+// Folder names as Omarchy itself accepts them for hand-made themes (letters, digits, space, . _ + -), never a path.
+var MY_THEME_RE = /^[A-Za-z0-9_][A-Za-z0-9._+ -]{0,63}$/
+var WALL_RE = /^[A-Za-z0-9_][A-Za-z0-9._+ ()@,-]{0,119}\.(jpg|jpeg|png|webp|gif|bmp)$/i
+var CLIP_RE = /^[A-Za-z0-9_][A-Za-z0-9._+ ()@,-]{0,119}\.(mp4|m4v|mov|webm|mkv|avi)$/i
+var MAX_MY_THEMES = 400, MAX_WALLS = 80, MAX_WALL_PIXELS = 20000000
+// May this picture be drawn as a thumbnail? From its first 32 bytes (hex): a JPEG (decoded at reduced size), or a
+// PNG, WebP, GIF or BMP whose own header says it is no larger than MAX_WALL_PIXELS. Anything else is shown by name.
+function drawable(hex) {
+  if (typeof hex !== "string" || !/^[0-9a-f]{64}$/.test(hex)) return false
+  function at(i) { return parseInt(hex.substr(i * 2, 2), 16) }
+  var w = 0, h = 0
+  if (hex.indexOf("ffd8ff") === 0) return true
+  if (hex.indexOf("89504e470d0a1a0a") === 0 && hex.substr(24, 8) === "49484452") { w = at(16) * 16777216 + at(17) * 65536 + at(18) * 256 + at(19); h = at(20) * 16777216 + at(21) * 65536 + at(22) * 256 + at(23) }
+  else if (hex.indexOf("52494646") === 0 && hex.substr(16, 8) === "57454250") {
+    var chunk = hex.substr(24, 8)
+    if (chunk === "56503858") { w = 1 + at(24) + at(25) * 256 + at(26) * 65536; h = 1 + at(27) + at(28) * 256 + at(29) * 65536 }
+    else if (chunk === "56503820") { w = (at(26) + at(27) * 256) & 0x3fff; h = (at(28) + at(29) * 256) & 0x3fff }
+    else if (chunk === "5650384c") { w = 1 + (at(21) | ((at(22) & 0x3f) << 8)); h = 1 + ((at(22) >> 6) | (at(23) << 2) | ((at(24) & 0x0f) << 10)) }
+  }
+  else if (hex.indexOf("474946383761") === 0 || hex.indexOf("474946383961") === 0) { w = at(6) + at(7) * 256; h = at(8) + at(9) * 256 }
+  else if (hex.indexOf("424d") === 0) { w = at(18) + at(19) * 256 + at(20) * 65536 + at(21) * 16777216; h = at(22) + at(23) * 256 + at(24) * 65536 + at(25) * 16777216; if (h > 2147483647) h = 4294967296 - h }
+  return w > 0 && h > 0 && w * h <= MAX_WALL_PIXELS
+}
+// One fixed read-only listing: the theme in use, the picture showing, every theme folder (yours and Omarchy's own),
+// the picture Omarchy remembers for each, and the picture files in their backgrounds folders. Names only; no file
+// is opened here except for its first 32 bytes (what kind of picture it is and how large). Pictures over about
+// 40 MB are left out.
+function myThemesScript() {
+  return '{ u="$HOME/.config/omarchy/themes"; s="${OMARCHY_PATH:-/usr/share/omarchy}/themes"; p="${OMARCHY_PACKAGED_THEMES_PATH:-/usr/share/omarchy/themes}"; o="$HOME/.config/omarchy/backgrounds"\n'
+    + 'c="$HOME/.local/state/omarchy/current"; m="$HOME/.local/state/omarchy/theme-backgrounds"\n'
+    + 'n=; [ -f "$c/theme.name" ] && IFS= read -r n < "$c/theme.name"; printf "=%s\\n" "$n"\n'
+    + 'printf "+%s\\n" "$(readlink -- "$c/background" 2>/dev/null)"\n'
+    + 'printf "r\\tu\\t%s\\nr\\to\\t%s\\nr\\ts\\t%s\\nr\\tp\\t%s\\n" "$u" "$o" "$s" "$p"\n'
+    + 'for d in "$u"/*/ "$s"/*/; do [ -d "$d" ] || continue; d=${d%/}; n=${d##*/}; k=s\n'
+    + '  case "$d" in "$u"/*) k=u; [ -L "$d" ] && k=l ;; *) [ -e "$u/$n" ] && continue; if [ -f "$d/hardware" ]; then omarchy-theme-available "$n" >/dev/null 2>&1 || continue; fi ;; esac\n'
+    + '  r=; [ -f "$m/$n" ] && IFS= read -r r < "$m/$n"; printf "t\\t%s\\t%s\\t%s\\n" "$n" "$k" "${r##*/}"\n'
+    + 'done\n'
+    + 'mapfile -d "" -t f < <(find "$u"/*/backgrounds/ "$s"/*/backgrounds/ "$p"/*/backgrounds/ -maxdepth 1 -type f -size +31c -size -41M -print0 2>/dev/null; '
+    + 'find -L "$o"/*/ -maxdepth 1 -type f -size +31c -size -41M -print0 2>/dev/null)\n'
+    + '[ "${#f[@]}" -gt 0 ] && [ "${#f[@]}" -le 4000 ] || exit 0\n'
+    + 'printf "%s\\n" "${f[@]}"; printf "#\\n"; head -qc 32 -- "${f[@]}" 2>/dev/null | od -An -v -tx1 -w32; } | head -n 9000'
+}
+function wallName(f) { return typeof f === "string" && (WALL_RE.test(f) || CLIP_RE.test(f)) ? f : "" }
+function parseMyThemes(text) {
+  var out = { known: false, current: "", shown: "", roots: {}, themes: [] }
+  if (typeof text !== "string" || text.length === 0 || text.length > 2000000) return out
+  var lines = text.split("\n"), by = {}, i, j, l, f, t, seen = {}, files = [], heads = [], inHeads = false
+  for (i = 0; i < lines.length && i < 9100; i++) {
+    l = lines[i]
+    if (inHeads) { if (l !== "") heads.push(l.replace(/ /g, "")); continue }
+    if (l === "#") { inHeads = true; continue }
+    if (l.charAt(0) === "/") files.push(null)
+    if (l.charAt(0) === "=") { out.known = true; if (MY_THEME_RE.test(l.slice(1))) out.current = l.slice(1) }
+    else if (l.charAt(0) === "+") out.shown = l.slice(1)
+    else if (l.charAt(0) === "r") { f = l.split("\t"); if (f.length === 3 && /^[uosp]$/.test(f[1]) && /^\/[^\u0000-\u001f]{1,300}$/.test(f[2]) && f[2].indexOf("/../") === -1) out.roots[f[1]] = f[2].replace(/\/+$/, "") }
+    else if (l.charAt(0) === "t") {
+      f = l.split("\t")
+      if (f.length !== 4 || !MY_THEME_RE.test(f[1]) || !/^[uls]$/.test(f[2]) || by["t:" + f[1]] || out.themes.length >= MAX_MY_THEMES) continue
+      t = { name: f[1], kind: f[2], start: wallName(f[3]), walls: [] }
+      by["t:" + f[1]] = t; out.themes.push(t)
+    } else if (l.charAt(0) === "/") {
+      // a picture file: <themes folder>/<theme>/backgrounds/<file>, or <your backgrounds>/<theme>/<file>
+      var tags = ["u", "s", "p", "o"]
+      for (j = 0; j < tags.length; j++) {
+        var root = out.roots[tags[j]]
+        if (!root || l.indexOf(root + "/") !== 0) continue
+        var rest = l.slice(root.length + 1).split("/"), own = tags[j] === "o"
+        if (own ? rest.length !== 2 : (rest.length !== 3 || rest[1] !== "backgrounds")) continue
+        t = by["t:" + rest[0]]; f = wallName(rest[rest.length - 1])
+        if (!t || f === "" || t.walls.length >= MAX_WALLS) continue
+        var key = (own ? "o/" : "t/") + f
+        if (seen[t.name + "/" + key]) continue
+        seen[t.name + "/" + key] = true
+        files[files.length - 1] = { key: key, file: f, video: CLIP_RE.test(f), thumb: false, path: l }
+        t.walls.push(files[files.length - 1])
+        break
+      }
+    }
+  }
+  // which of them may be drawn: only when every listed file has its header line, so the two lists cannot be out of step
+  if (heads.length === files.length) for (i = 0; i < files.length; i++) if (files[i] && !files[i].video) files[i].thumb = drawable(heads[i])
+  // the picture showing now, as a key of the theme in use
+  var o = out.roots.o, s = out.shown, base = wallName(s.slice(s.lastIndexOf("/") + 1))
+  out.shown = base === "" ? "" : (o && out.current !== "" && s === o + "/" + out.current + "/" + base ? "o/" : "t/") + base
+  return out
+}
+// 1-a, 2-b, 10-c: numbers in a name count as numbers.
+function natural(a, b) {
+  var x = a.toLowerCase().split(/(\d+)/), y = b.toLowerCase().split(/(\d+)/)
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    if (x[i] === y[i]) continue
+    if (i % 2 === 1) { var d = parseInt(x[i], 10) - parseInt(y[i], 10); if (d !== 0) return d }
+    return x[i] < y[i] ? -1 : 1
+  }
+  return x.length - y.length
+}
+function themeTitle(name) {
+  return typeof name !== "string" ? "" : name.replace(/[-_]+/g, " ").replace(/(^| )([a-z])/g, function(m, a, b) { return a + b.toUpperCase() })
+}
+// What the two screens show. `now` = what was just applied from here ({ name, key }), `gone` = themes just removed.
+function myThemeList(my, items, now, gone) {
+  var out = [], i, j
+  if (!my || !my.known) return out
+  var entries = {}
+  for (i = 0; items && i < items.length; i++) if (items[i].kind === "theme" && items[i].install !== "") entries["t:" + items[i].install] = items[i]
+  var current = now && typeof now.name === "string" ? now.name : my.current
+  for (i = 0; i < my.themes.length; i++) {
+    var t = my.themes[i]
+    if (gone && gone["t:" + t.name] === true) continue
+    var walls = t.walls.slice().sort(function(a, b) { return a.key.charAt(0) !== b.key.charAt(0) ? (a.key.charAt(0) === "o" ? -1 : 1) : natural(a.file, b.file) })
+    var mine = current === t.name, start = ""
+    var want = mine ? (now && now.name === t.name ? now.key : my.shown) : (t.start !== "" ? "t/" + t.start : "")
+    for (j = 0; j < walls.length; j++) if (walls[j].key === want) start = want
+    if (start === "" && !mine && t.start !== "") for (j = 0; j < walls.length; j++) if (walls[j].file === t.start) start = walls[j].key
+    var hero = null
+    for (j = 0; j < walls.length; j++) if (walls[j].key === start && walls[j].thumb) hero = walls[j]
+    for (j = 0; j < walls.length && !hero; j++) if (walls[j].thumb) hero = walls[j]
+    var e = entries["t:" + t.name] || null
+    out.push({ name: t.name, title: e ? e.name : themeTitle(t.name), entry: e, kind: t.kind, current: mine, removable: t.kind === "u" && !mine,
+               walls: walls, start: start, first: start !== "" ? start : walls.length > 0 ? walls[0].key : "", hero: hero })
+  }
+  out.sort(function(a, b) { return a.current !== b.current ? (a.current ? -1 : 1) : (a.kind === "s") !== (b.kind === "s") ? (a.kind === "s" ? 1 : -1) : natural(a.title, b.title) })
+  return out
+}
+function myTheme(list, name) { for (var i = 0; list && i < list.length; i++) if (list[i].name === name) return list[i]; return null }
+function wallOf(theme, key) { for (var i = 0; theme && i < theme.walls.length; i++) if (theme.walls[i].key === key) return theme.walls[i]; return null }
+// A picture's file on this computer, as an address for an Image: only a path this listing produced.
+function fileUrl(path) {
+  if (typeof path !== "string" || path.charAt(0) !== "/" || path.indexOf("/../") !== -1 || /[\u0000-\u001f]/.test(path)) return ""
+  return "file://" + path.split("/").map(encodeURIComponent).join("/")
+}
+function wallLabel(file) { return typeof file !== "string" ? "" : themeTitle(file.replace(/\.[^.]+$/, "").replace(/^\d+[-_ ]/, "")) }
+// Put a theme on the desktop and, when a picture is named, start it with that picture. Omarchy's own commands only:
+// omarchy-theme-set <theme>, then omarchy-theme-bg-set <file inside the theme now in use, or your own pictures>.
+// Arguments: theme, "t" (the theme's picture) or "o" (your own), file name ("" = the theme only).
+function useThemeScript() {
+  return 'case "$1" in ""|.*|-*|*/*) exit 1 ;; esac; case "$3" in .*|-*|*/*) exit 1 ;; esac\n'
+    + 'c="$HOME/.local/state/omarchy/current"; n=; [ -f "$c/theme.name" ] && IFS= read -r n < "$c/theme.name"\n'
+    + 'if [ "$n" != "$1" ]; then omarchy-theme-set "$1" || exit 1; fi\n'
+    + '[ -n "$3" ] || exit 0\n'
+    + 'if [ "$2" = o ]; then b="$HOME/.config/omarchy/backgrounds/$1/$3"; else b="$c/theme/backgrounds/$3"; fi\n'
+    + '[ -f "$b" ] || exit 0\n'
+    + '[ "$(readlink -- "$c/background" 2>/dev/null)" = "$b" ] && exit 0\n'
+    + 'exec omarchy-theme-bg-set "$b"'
+}
+// Remove a theme with Omarchy's own command, only when it is a real folder among YOUR themes (never a link, never
+// one that comes with Omarchy) and not the theme in use. Argument: the folder name.
+function removeThemeScript() {
+  return 'case "$1" in ""|.*|-*|*/*) exit 1 ;; esac\n'
+    + 'd="$HOME/.config/omarchy/themes/$1"; [ -d "$d" ] && [ ! -L "$d" ] || exit 1\n'
+    + 'n=; c="$HOME/.local/state/omarchy/current/theme.name"; [ -f "$c" ] && IFS= read -r n < "$c"; [ "$n" != "$1" ] || exit 1\n'
+    + 'exec omarchy-theme-remove "$1"'
+}
+function myThemeArg(name) { return typeof name === "string" && MY_THEME_RE.test(name) ? name : "" }
+// { name, kind: t|o, file } for useThemeScript, or null. The file may be "" (the theme only); a video is a picture too.
+function useThemeArgs(name, key) {
+  var n = myThemeArg(name)
+  if (n === "") return null
+  if (key === "" || key === undefined || key === null) return { name: n, kind: "t", file: "" }
+  if (typeof key !== "string" || !/^[ot]\//.test(key)) return null
+  var f = wallName(key.slice(2))
+  return f === "" ? null : { name: n, kind: key.charAt(0), file: f }
+}
+
+// ---- Show: narrow a list to what is installed, what is not, one source, or verified plugins ----
+var SHOWS = ["installed", "missing", "official", "aur", "verified"]
+function showMode(v) { return typeof v === "string" && SHOWS.indexOf(v) !== -1 ? v : "" }
+function showFits(it, mode, installed, themes) {
+  if (mode === "verified") return it.kind === "plugin" && it.verified === true
+  if (mode === "official") return official(it)
+  if (mode === "aur") return it.kind === "app" && it.method === "aur"
+  var here = it.kind === "app" ? isInstalled(installed, it) : it.kind === "theme" && themes && themes.known ? (themeName(themes, it) !== "" ? "yes" : "no") : ""
+  return mode === "installed" ? here === "yes" : mode === "missing" ? here === "no" : true
+}
+// The choices that make sense for this list: only those that keep some entries and leave some out.
+function showChoices(list, installed, themes) {
+  var out = []
+  if (!Array.isArray(list) || list.length < 2) return out
+  for (var m = 0; m < SHOWS.length; m++) {
+    var n = 0
+    for (var i = 0; i < list.length; i++) if (showFits(list[i], SHOWS[m], installed, themes)) n++
+    if (n > 0 && n < list.length) out.push({ id: SHOWS[m], count: n })
+  }
+  return out
+}
+function showFilter(list, mode, installed, themes) {
+  var how = showMode(mode), out = []
+  if (!Array.isArray(list)) return out
+  if (how === "") return list
+  for (var i = 0; i < list.length; i++) if (showFits(list[i], how, installed, themes)) out.push(list[i])
+  return out
+}
+
+// ---- More like this: a few entries of the same kind and category that share the most words, popular ones first ----
+function similar(items, entry, max) {
+  var out = [], hits = [], words = {}, i, w
+  if (!Array.isArray(items) || !entry || typeof entry.low !== "string") return out
+  var parts = entry.low.split(/[^a-z0-9+#]+/)
+  for (i = 0; i < parts.length; i++) if (parts[i].length > 3 && !STOP.hasOwnProperty(parts[i])) words["w" + parts[i]] = true
+  for (i = 0; i < items.length; i++) {
+    var it = items[i]
+    if (it.kind !== entry.kind || it.cat !== entry.cat || it.id === entry.id) continue
+    var s = 0, seen = {}, p = it.low.split(/[^a-z0-9+#]+/)
+    for (w = 0; w < p.length; w++) if (words["w" + p[w]] && !seen["w" + p[w]]) { seen["w" + p[w]] = true; s += 10 }
+    hits.push([s + Math.min(9, Math.log(1 + (typeof it.pop === "number" ? it.pop : 0))), i])
+  }
+  hits.sort(function(a, b) { return b[0] - a[0] || a[1] - b[1] })
+  for (i = 0; i < hits.length && i < max; i++) out.push(items[hits[i][1]])
+  return out
+}
+
+// ---- App screenshots shipped with this plugin (assets/appshots/<id>.jpg): one small picture per app that has one ----
+function shotFile(shots, entry) {
+  if (!shots || !entry || entry.kind !== "app" || typeof entry.id !== "string" || !ID_RE.test(entry.id) || shots["i:" + entry.id] !== true) return ""
+  return "assets/appshots/" + entry.id + ".jpg"
+}
+
+// The day each undated theme last changed (assets/theme-dates.json): { "<id>": "YYYY-MM-DD" }, each one checked.
+function parseDates(text) {
+  var out = {}, o, n = 0
+  if (typeof text !== "string" || text.length === 0 || text.length > 1024 * 1024) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return out
+  for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && ID_RE.test(k) && typeof o[k] === "string" && DATE_RE.test(o[k]) && dayParts(o[k]) && n++ < MAX_ITEMS) out["t:" + k] = o[k]
+  return out
 }

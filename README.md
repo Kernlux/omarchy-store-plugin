@@ -11,7 +11,24 @@ By Kernlux Development Labs. An independent community project, not affiliated wi
 
 A mini Omarchy Store under a bar button.
 
-- **Browse:** every category of the Omarchy Store catalog, with its number of apps; click one to list what is in it.
+- **Front page:** a strip with three tabs (Featured, Saved, Recently viewed) to open something at once, then every
+  category of the Omarchy Store catalog with its number of apps; click one to list what is in it.
+- **Saved:** a heart on every app, theme and plugin (in lists and on its page) keeps it in your Saved list.
+- **Recently viewed:** the last twelve pages you opened.
+- **Show:** a second drop-down beside Sort narrows a list to what is installed or not installed, to Arch's official
+  repositories or the AUR, or to verified plugins. Each choice shows how many entries it leaves.
+- **More like this:** every page ends with a few entries of the same category, one click away.
+- **Screenshots:** an app's page shows a screenshot when the store has one (copies shipped with this plugin).
+- **Apply a theme:** the page of a theme that is already on your computer has "Apply to desktop". It hands the
+  theme's folder name to Omarchy's own `omarchy-theme-set`; themes you do not have are installed through the store.
+- **My themes:** one row on the front page opens every theme that is on your computer, yours and the ones that
+  come with Omarchy, as picture cards with the one in use marked. Click a theme to see all of its pictures and
+  choose the one it starts with: "Use this picture" for the theme in use, "Apply with this picture" for any other.
+  Omarchy itself remembers that picture for the theme. A theme you installed yourself also has "Remove theme",
+  which asks first; themes that come with Omarchy and the theme in use never have it.
+- **Refresh (only without the desktop app):** the front page says how old the catalog is and has a Refresh button
+  that fetches the store's current catalog. With the desktop app installed the catalog is the app's own, which
+  updates by itself every day, and the button is not shown.
 - **Sort:** a drop-down above every category list and above search results: the store's order (or best match),
   newest, most popular, or by name. Most popular uses the store's own chart weights (GitHub stars, package
   popularity and votes, review count); the store has no user ratings, so there is no "highest rated".
@@ -57,8 +74,8 @@ A click on the Omarchy Store wordmark at the top goes back to the front page fro
 
 Keys: type to search, arrows to move, Enter to open, Left or Escape to go back, Escape again to close.
 
-It works with or without the desktop app. Without it, the catalog shipped inside the plugin is used and every button
-opens omarchystore.com in your browser.
+It works with or without the desktop app. Without it, the catalog shipped inside the plugin is used (or the one you
+fetched with Refresh, when that is newer) and every button opens omarchystore.com in your browser.
 
 ## Use
 
@@ -99,18 +116,32 @@ omarchy bar move kernlux.omarchy-store --section right
 omarchy plugin remove kernlux.omarchy-store
 ```
 
-Removing the plugin leaves nothing behind: it writes no files of its own.
+Removing the plugin leaves one thing behind, and only if you ever pressed Refresh: the catalog it fetched, in
+`~/.cache/omarchy-store-plugin/`. Delete that folder to remove it.
 
 ## What it reads
 
-- The store catalog, only while the mini store is open, dropped from memory when it closes:
-  `$XDG_CACHE_HOME/omarchy-store/catalog.json` (the store app's own local copy) when it exists, otherwise
-  `assets/catalog.json` shipped with this plugin. The plugin never downloads a catalog.
+- The store catalog, read each time the mini store opens. What was read is kept in memory until the shell restarts,
+  so the next opening is instant; a catalog file that changed is taken over at the next opening:
+  `$XDG_CACHE_HOME/omarchy-store/catalog.json` (the store app's own local copy) and
+  `$XDG_CACHE_HOME/omarchy-store-plugin/catalog.json` (what Refresh fetched). The newer of the two is used when it
+  is at least as new as `assets/catalog.json`, the copy shipped with this plugin; otherwise the shipped copy is.
 - The plugin list `assets/plugins.json` and, for a non-English shell, `assets/translations/<language>.json`, both
   shipped with this plugin.
 - Theme preview pictures from `assets/previews/`, copies shipped with this plugin (440 px JPEGs, about 8.5 MB).
-- App icons from `assets/icons/`, copies shipped with this plugin (64 px PNGs, about 3.5 MB). Nothing is fetched:
+- App icons from `assets/icons/`, copies shipped with this plugin (64 px PNGs, about 7.5 MB). Nothing is fetched:
   an app without a shipped icon shows its first letter.
+- App screenshots from `assets/appshots/`, copies shipped with this plugin (one 440 px JPEG per app that has one,
+  about 8 MB). No picture is ever loaded from the network.
+- In My themes only: the pictures inside the theme folders on your computer (`~/.config/omarchy/themes/*/backgrounds`,
+  Omarchy's own themes, and `~/.config/omarchy/backgrounds/*`). A fixed script lists the file names and reads the first
+  32 bytes of each (what kind of picture it is and how large); the pictures are then drawn as small thumbnails
+  while that page is open. A JPEG is decoded at reduced size; a PNG, WebP, GIF or BMP is drawn only when its own
+  header says it has at most 20 million pixels; anything else, and any file over about 40 MB, is listed by name.
+- `assets/theme-dates.json`, shipped with this plugin: the day of the last change for themes the catalog has no
+  date for, so "Newest" can sort them.
+- The names of the theme folders in `~/.config/omarchy/themes` and `$OMARCHY_PATH/themes`, and the name of the
+  theme in use (`~/.local/state/omarchy/current/theme.name`), while the mini store is open.
 - The output of `pacman -Qu`, to count pending updates.
 - Omarchy's own package lists (`$OMARCHY_PATH/install/omarchy-*.packages`), while the mini store is open and the
   desktop app accepts Remove, to know which apps are part of the system. Those never get a Remove button.
@@ -133,8 +164,21 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   loads, when you open the mini store, and when pacman's log changes (something was installed or updated). If the
   package-list copy kept by `checkupdates` exists, that fresher copy is read. The plugin never refreshes package
   lists itself, so the number is as current as the last time your system or the store app checked.
-- `pacman -Qq`, a read-only list of installed package names, once each time the mini store opens, and only when the
-  desktop app accepts Install, Update or Remove. It decides which of those buttons an app page shows.
+- `pacman -Qq`, a read-only list of installed package names, once each time the mini store opens. It marks what is
+  installed, feeds the Show drop-down and decides which of Install, Update and Remove an app page shows.
+- A fixed script that lists theme folder names and the theme in use, once each time the mini store opens.
+- On a click on "Apply to desktop", `omarchy-theme-set <folder name>`: Omarchy's own command, with the checked
+  folder name of a theme that is already on this computer, as one argument.
+- While My themes is open, a fixed read-only listing (shell built-ins, `find`, `head -c 32` and `od`) of your theme
+  folders, the names of their picture files and each file's first 32 bytes.
+- On a click on a picture's button in My themes, `omarchy-theme-set <folder name>` when the theme is not the one in
+  use, then `omarchy-theme-bg-set <that picture>`: Omarchy's own commands, with checked names as arguments.
+- On the second click of "Remove theme" (the first only asks), `omarchy-theme-remove <folder name>`: Omarchy's own
+  command, and only for a real folder among your own themes that is not in use.
+- On a click on Refresh, and only when the desktop app is not installed, `curl` with one fixed address,
+  `https://omarchystore.com/catalog.json`: https only, no redirects, at most 8 MiB and 40 seconds, written to
+  `~/.cache/omarchy-store-plugin/catalog.json`. It is a list of apps and themes (data, never code), and it is then
+  read through the same size limit and checks as every other catalog.
 - `head -c <limit>` on each file listed above that does not ship with this plugin, and a test for the desktop
   app's launcher (`[ -x ... ]`). Both are fixed text in `Model.js` and change nothing.
 - `omarchy-store-desktop --can-remove <id>`, when the page of an installed app is open and the desktop app offers
@@ -150,14 +194,17 @@ characters, only well-formed lines are counted, and everything is drawn as plain
 
 ## What it never does
 
-- No network requests of its own, no telemetry, listeners or downloads. The only thing that touches the network is
-  your browser, when you click a store page or one of the fixed More and Community links.
+- Nothing on the network in the background, no telemetry, no listeners. It connects to one place only, and only when
+  you click Refresh (see above): omarchystore.com, for the catalog. Everything else that touches the network is your
+  browser, when you click a store page or one of the fixed More and Community links.
+- No pictures, scripts or code from the network. The one download is the catalog, which is data.
 - No timers and no polling. Nothing runs on a schedule.
 - No elevated privileges, no installers, no background services, no hooks.
 - Bar position: built and tested on the horizontal bar (top or bottom). On a vertical bar the icon centres itself
   in the bar; that layout has not been tested yet.
-- No writes of its own: the only things it saves are your look, its shade or the worn theme's three colours, and your language, through the
-  shell's own settings, when you click them. It never touches the compositor config.
+- One file of its own, the catalog Refresh fetched. Everything else it remembers (your look, its shade or the worn
+  theme's three colours, your language, the sort order, and your saved and recently viewed entries) is saved through
+  the shell's own settings. It never touches the compositor config.
 - No markup: every text item is `Text.PlainText`.
 
 ## Check it yourself
@@ -167,8 +214,11 @@ omarchy plugin validate .
 node tests/selfcheck.js
 node tools/snapshot-catalog.js   # maintainers: refresh the shipped catalog copy
 python3 tools/snapshot-icons.py <store site checkout>   # maintainers: refresh the shipped app icons
+python3 tools/snapshot-icons-extra.py                    # maintainers: add icons the catalog lacks (Flathub, the app's own Arch package or repository)
 python3 tools/snapshot-previews.py <store site dist folder>   # maintainers: refresh the shipped theme previews
 node tools/snapshot-extras.js <store site dist folder>   # maintainers: refresh the plugin list and translations
+python3 tools/snapshot-shots.py   # maintainers: refresh the shipped app screenshots (downloads them once)
+python3 tools/snapshot-dates.py   # maintainers: refresh the days of undated themes (asks GitHub's public feed)
 ```
 
 ## Languages

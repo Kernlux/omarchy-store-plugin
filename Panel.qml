@@ -58,19 +58,98 @@ Panel {
   property bool appInstalled: false
   property bool showUpdates: false          // the list of waiting updates is open
   property bool showSettings: false         // language and version
+  // My themes: every theme on this computer, and inside one, the picture it starts with (MyThemes.qml draws it)
+  property bool showMine: false
+  property string mineTheme: ""             // the theme whose pictures are open
+  property string minePick: ""              // the picture chosen there
+  property bool mineAsk: false              // "Remove this theme?" is showing
+  property var mine: Model.parseMyThemes("")
+  property var mineNow: null                // what was just put on the desktop from here: { name, key }
+  property var mineGone: ({})               // themes just removed from here
+  readonly property var mineList: showMine ? Model.myThemeList(mine, catalog ? catalog.items : [], mineNow, mineGone) : []
+  readonly property var mineOpen: mineTheme !== "" ? Model.myTheme(mineList, mineTheme) : null
+  readonly property var mineActions: {
+    var t = mineOpen, a = []
+    if (!t) return a
+    var w = Model.wallOf(t, minePick)
+    if (t.current) { if (w) a.push({ id: "use", word: w.key === t.start ? "mineShowing" : "mineUse", done: w.key === t.start }) }
+    else a.push({ id: "use", word: w ? "mineApplyWith" : "applyTheme", done: false })
+    if (t.entry) a.push({ id: "page", word: "mineAbout", done: false })
+    if (t.removable) a.push({ id: "remove", word: "mineRemove", done: false })   // last, never the highlighted one
+    return a
+  }
+  function openMine() { goHome(); showMine = true }
+  function openMineTheme(name) { var t = Model.myTheme(mineList, name); if (t) { mineAsk = false; minePick = t.first; mineTheme = t.name } }
+  function pickWall(key) { if (mineOpen && Model.wallOf(mineOpen, key)) minePick = key }
+  // A theme, and the picture it starts with, go to Omarchy's own commands as checked names (see BarWidget.useTheme).
+  function mineApply(name, key) {
+    var t = Model.myTheme(mineList, name), host = hostWidget
+    if (!t || !host) return
+    var w = Model.wallOf(t, key)
+    if (t.current && (!w || w.key === t.start)) return
+    host.useTheme(t.name, w ? w.key : "")
+    mineNow = { name: t.name, key: w ? w.key : t.start }
+    if (Model.themeArg(t.name) !== "") appliedTheme = t.name
+  }
+  function mineRun(id) {
+    var t = mineOpen
+    if (!t) return
+    if (id === "use") mineApply(t.name, minePick)
+    else if (id === "page") { var e = t.entry; showMine = false; mineTheme = ""; openEntry(e) }
+    else if (id === "remove" && t.removable) mineAsk = true
+  }
+  // The answer to "Remove this theme?". Only a theme you installed, never the one in use, never one of Omarchy's own.
+  function mineAnswer(yes) {
+    var t = mineOpen, host = hostWidget
+    mineAsk = false
+    if (!yes || !t || !t.removable || !host) return
+    var gone = {}
+    for (var k in mineGone) gone[k] = true
+    gone["t:" + t.name] = true
+    host.removeTheme(t.name)
+    mineTheme = ""
+    mineGone = gone
+  }
   property var icons: ({})                  // ids of the app icons shipped with this plugin
   property var previews: ({})               // ids of the theme previews shipped with this plugin
   property bool showHelp: false             // the Store Helper is open
   property string helpQuery: ""
   readonly property var help: showHelp ? Model.helperAnswer(helpQuery, catalog ? catalog.items : []) : null
 
+  // Saved (the heart) and recently viewed. Both are kept with the look and language; recently viewed is written
+  // once, when the mini store closes.
+  property var shots: ({})                  // ids of the app screenshots shipped with this plugin
+  property var dates: ({})                  // the day undated themes last changed, shipped with this plugin
+  readonly property string favs: hostWidget ? hostWidget.favs : ""
+  property string recent: ""
+  property string shelf: "featured"         // the tab of the front page's strip: featured, saved or recent
+  readonly property var favItems: catalog && favs !== "" ? Model.itemsFor(catalog.items, Model.parseKeys(favs, Model.MAX_FAVS)) : []
+  readonly property var recentItems: catalog && recent !== "" ? Model.itemsFor(catalog.items, Model.parseKeys(recent, Model.MAX_RECENT)) : []
+  readonly property var featuredItems: catalog ? Model.featuredPicks(catalog.featured, icons) : []
+  readonly property var shelfItems: !catalog ? [] : shelf === "saved" ? favItems : shelf === "recent" ? recentItems : featuredItems
+  function isFav(e) { return Model.hasKey(favs, Model.keyOf(e)) }
+  function toggleFav(e) { if (hostWidget && e) hostWidget.save("favs", Model.toggleKey(favs, Model.keyOf(e), Model.MAX_FAVS)) }
+  function openEntry(e) { if (e) { action = 0; entry = e } }
+  onEntryChanged: { pageFlick.contentY = 0; if (entry) recent = Model.pushKey(recent, Model.keyOf(entry), Model.MAX_RECENT) }
+  // The whole list behind one tab of the strip.
+  function openShelf(id) {
+    var name = id === "saved" ? "saved" : id === "recent" ? "recent" : "featured"
+    sectionList = name === "saved" ? favItems : name === "recent" ? recentItems : featuredItems
+    freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""
+    sectionTitle = tr(name)
+    section = name
+    cursor = 0
+  }
+  readonly property var similar: entry && catalog ? Model.similar(catalog.items, entry, 5) : []
+  function entryFile(e) { return Model.iconFile(icons, e) || Model.previewFile(previews, e) }
+
   readonly property int count: hostWidget ? hostWidget.count : 0
   readonly property var updates: hostWidget ? hostWidget.updates : []
-  readonly property bool front: !listing && !entry && !showUpdates && !showSettings && !showHelp
+  readonly property bool front: !listing && !entry && !showUpdates && !showSettings && !showHelp && !showMine
   readonly property var sections: catalog ? (group === "plugins" ? catalog.pluginSections : catalog.sections) : []
   readonly property string language: hostWidget ? hostWidget.language : "en"
   readonly property string translationFile: Model.translationFile(language)
-  onTranslationFileChanged: { translations = null; assemble() }
+  onTranslationFileChanged: { translations = null; translationsOf = ""; assemble() }
 
   function tr(key) { return hostWidget ? hostWidget.tr(key) : key }
   function trn(key, n) { return hostWidget ? hostWidget.trn(key, n) : key }
@@ -82,12 +161,40 @@ Panel {
   // Lives here, not in the clicked row: choosing closes the drop-down, which destroys that row.
   function pickSort(mode) { if (hostWidget) hostWidget.setSort(mode); sortOpen = false; cursor = 0 }
   function sortName(mode) { return mode === "new" ? tr("sortNew") : mode === "popular" ? tr("sortPopular") : mode === "name" ? tr("sortName") : query !== "" ? tr("sortMatch") : tr("sortStore") }
-  readonly property var listed: showHelp ? (help ? help.items : []) : query !== "" ? Model.search(catalog ? catalog.items : [], query, sortView && sort !== "" ? 400 : 60) : sectionList
-  readonly property var shown: sortView && sort !== "" ? Model.sortItems(listed, sort) : listed
-  // The store app's own catalog when the app is installed and has one; otherwise the copy shipped with this plugin.
-  readonly property string appCatalogPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/omarchy-store/catalog.json"
+  readonly property var listed: showHelp ? (help ? help.items : []) : query !== "" ? Model.search(catalog ? catalog.items : [], query, sortView && (sort !== "" || show !== "") ? 400 : 60) : sectionList
+  // Show: a second drop-down that narrows the list (installed, not installed, one source, verified plugins).
+  property string show: ""
+  property bool showOpen: false
+  readonly property var showChoices: sortView ? Model.showChoices(listed, installed, themes) : []
+  readonly property string showOn: { for (var i = 0; i < showChoices.length; i++) if (showChoices[i].id === show) return show; return "" }
+  readonly property var filtered: showOn !== "" ? Model.showFilter(listed, showOn, installed, themes) : listed
+  readonly property var shown: sortView && sort !== "" ? Model.sortItems(filtered, sort) : filtered
+  function toggleTool(which) { var s = which === "sort" && !sortOpen, f = which === "show" && !showOpen; sortOpen = s; showOpen = f }
+  function pickShow(mode) { show = Model.showMode(mode); showOpen = false; cursor = 0 }
+  function showName(mode) { return mode === "installed" ? tr("installed") : mode === "missing" ? tr("showMissing") : mode === "official" ? tr("showOfficial") : mode === "aur" ? tr("showAur") : mode === "verified" ? tr("showVerified") : tr("showAll") }
+  // Where the catalog comes from. The catalogs found on this computer are read one after the other: the store
+  // app's own, then the one Refresh fetched. The newer of the two is used if it is at least as new as the copy
+  // shipped with this plugin; otherwise the shipped copy is.
+  readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")
+  readonly property string appCatalogPath: cacheHome + "/omarchy-store/catalog.json"
+  readonly property string ownCatalogPath: cacheHome + "/omarchy-store-plugin/catalog.json"
   readonly property string shippedCatalogPath: Qt.resolvedUrl("assets/catalog.json").toString().replace(/^file:\/\//, "")
-  property bool useShipped: false
+  property string stage: "app"              // app, own, then shipped
+  property var found: null
+  property int reads: 0
+  // Refresh, for people without the desktop app: one download of the store's catalog, started only by a click.
+  property bool appChecked: false
+  property bool refreshing: false
+  property string refreshState: ""          // "", done, failed
+  property bool refreshHelp: false
+  readonly property bool canRefresh: appChecked && !appInstalled
+  function refresh() { if (canRefresh && !refreshing) { refreshState = ""; refreshing = true } }
+  function refreshed(ok) { refreshState = ok ? "done" : "failed"; if (ok) { found = null; stage = "app"; reads++ } refreshing = false }
+  // Themes on this computer, and the one in use
+  property var themes: Model.parseThemes("")
+  property string appliedTheme: ""
+  readonly property string themeHere: Model.themeName(themes, entry)
+  readonly property bool themeCurrent: themeHere !== "" && (appliedTheme !== "" ? appliedTheme : themes.current) === themeHere
 
   // ---- The look: Glass (the store's own night colours, soft cards) or Terminal (your theme, monospace, keycaps) ----
   readonly property bool glass: (hostWidget ? hostWidget.look : "glass") !== "terminal"
@@ -109,7 +216,7 @@ Panel {
   function open() { root.controller.show() }
   function close() { root.controller.hide() }
 
-  function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; sortOpen = false; cursor = 0 }
+  function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; sortOpen = false; showOpen = false; show = ""; cursor = 0 }
 
   onOpenedChanged: {
     filterInput.text = ""
@@ -117,21 +224,59 @@ Panel {
     entry = null
     showUpdates = false
     showSettings = false
+    showMine = false; mineTheme = ""; minePick = ""; mineAsk = false
     reset()
     group = ""
-    if (!opened) { catalog = null; baseCatalog = null; pluginList = null; translations = null; catalogState = "loading"; useShipped = false; appInstalled = false; icons = ({}); previews = ({}); api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); removeOk = ""; installed = Model.parseInstalled("") }
+    show = ""; shelf = "featured"; refreshHelp = false; refreshState = ""; refreshing = false
+    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 5; if (!warm) shippedReads = 0 }
+    else {
+      if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)
+      // What was read stays until the shell restarts, so the next opening is instant. Every opening still reads
+      // the catalog files again and takes a new one over if it changed (see applyCatalog).
+      pluginsWanted = false; catalogState = baseCatalog ? "ready" : "loading"; stage = "app"; found = null; appInstalled = false; appChecked = false
+      api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); removeOk = ""; installed = Model.parseInstalled("")
+      themes = Model.parseThemes(""); appliedTheme = ""
+      mine = Model.parseMyThemes(""); mineNow = null; mineGone = ({})
+    }
   }
-  onQueryChanged: { cursor = 0; entry = null; sortOpen = false; if (query !== "") { showUpdates = false; showSettings = false } }
+  onQueryChanged: { cursor = 0; entry = null; sortOpen = false; showOpen = false; if (query !== "") { showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false } }
 
-  function applyCatalog(text) {
+  // The small lists shipped with the plugin (logos, pictures, screenshots, theme days, plugin count) are read once.
+  property int shippedReads: 0
+  property bool warm: false
+  property bool pluginsKept: false
+  property string translationsOf: ""
+  // A catalog text that was already read is not worked through again.
+  property var memo: ({})
+  function parseOnce(text) {
+    var mark = Model.stamp(text), had = memo["s:" + stage]
+    if (had && had.mark === mark) return had.result
     var r = Model.parseCatalog(text)
-    if (!r.valid && !useShipped) { Qt.callLater(function() { root.useShipped = root.opened }); return }   // no app catalog: load the shipped copy
+    memo["s:" + stage] = { mark: mark, result: r }
+    return r
+  }
+  function applyCatalog(text) {
+    var r = parseOnce(text)
+    if (stage === "app") { found = r.valid ? r : null; Qt.callLater(function() { if (root.opened && root.stage === "app") root.stage = "own" }); return }
+    if (stage === "own") {
+      r = Model.newer(found, r)
+      found = null
+      if (!Model.fresh(r)) { Qt.callLater(function() { if (root.opened && root.stage === "own") root.stage = "shipped" }); return }   // nothing new enough here: the shipped copy
+    }
+    if (r.valid && r === baseCatalog && catalog !== null) { catalogState = "ready"; return }   // the one already shown
     baseCatalog = r.valid ? r : null
     catalogState = r.valid ? "ready" : "missing"
     assemble()
   }
 
-  function assemble() { catalog = Model.assemble(baseCatalog, pluginList, translations) }
+  property bool pluginsRead: false
+  property int pluginTotal: 0
+  // The long plugin list (thousands of entries) is read only once something needs it: a search, the Plugins
+  // shelf, the helper, or a saved or recently viewed plugin. The front page shows its number from a tiny file.
+  readonly property bool pluginsNeeded: query !== "" || group !== "" || showHelp || (entry !== null && entry.kind === "plugin") || Model.hasPluginKey(favs) || Model.hasPluginKey(recent)
+  property bool pluginsWanted: false
+  onPluginsNeededChanged: if (pluginsNeeded) pluginsWanted = true
+  function assemble() { catalog = Model.assemble(baseCatalog, pluginsRead ? pluginList : undefined, translations, dates, pluginTotal) }
 
   function sectionName(s) {
     return s.id === "featured" ? root.tr("featured") : s.id === "new" ? root.tr("newApps") : s.id === "themes" ? root.tr("themes") : s.id === "plugins" ? root.tr("plugins") : s.name
@@ -141,7 +286,7 @@ Panel {
     var s = sections[index]
     if (!s) return
     if (s.id === "plugins") { group = "plugins"; cursor = 0; return }
-    sectionList = Model.sectionItems(catalog, s.id)
+    sectionList = s.id === "featured" ? featuredItems : Model.sectionItems(catalog, s.id)
     freshAll = s.id === "new" ? sectionList : []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""
     sectionTitle = sectionName(s)
     section = s.id
@@ -156,6 +301,14 @@ Panel {
 
   function move(dx, dy) {
     if (showSettings) { if (dx < 0) back(); return }
+    if (showMine) {
+      if (mineOpen) {
+        var walls = mineOpen.walls, at = 0
+        for (var w = 0; w < walls.length; w++) if (walls[w].key === minePick) at = w
+        if (walls.length > 0 && !mineAsk) minePick = walls[Math.max(0, Math.min(walls.length - 1, at + dx + dy * 4))].key
+      } else if (mineList.length > 0) { cursor = Math.max(0, Math.min(mineList.length - 1, cursor + dx + dy * 2)); if (mineLoader.item) mineLoader.item.reveal(cursor) }
+      return
+    }
     if (showHelp && !entry) { if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy)); return }
     if (showUpdates) {
       if (dx < 0) { back(); return }
@@ -172,6 +325,11 @@ Panel {
 
   function activate(index) {
     if (showSettings) return
+    if (showMine) {
+      if (!mineOpen) { if (mineList[index]) openMineTheme(mineList[index].name) }
+      else if (!mineAsk && mineActions.length > 0 && mineActions[0].id === "use") mineRun("use")
+      return
+    }
     if (showHelp && !entry) { if (shown[index]) { cursor = index; action = 0; entry = shown[index] } return }
     if (showUpdates) { launch("updates"); return }
     if (entry) { run(actions[action]); return }
@@ -180,7 +338,7 @@ Panel {
   }
 
   // The front page, from anywhere: a click on the Omarchy Store wordmark.
-  function goHome() { showHelp = false; helpQuery = ""; filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; group = ""; reset() }
+  function goHome() { showHelp = false; helpQuery = ""; filterInput.text = ""; entry = null; showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false; group = ""; reset() }
   function openHelp() { goHome(); showHelp = true }
 
   // What an entry's page offers: wear it (a theme with colours), open it in the store app, open it on the web.
@@ -194,13 +352,14 @@ Panel {
   property string removeOk: ""
   onRemoveAskChanged: removeOk = ""
   readonly property var handOffs: handsOff ? Model.handOffs(api, installed, updates, entry, base, removeOk) : []
-  readonly property string onComputer: handsOff ? Model.isInstalled(installed, entry) : ""
-  readonly property var actions: (entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(handOffs.filter(function(a) { return a !== "remove" }))
+  readonly property string onComputer: entry && entry.kind === "theme" ? (themes.known ? (themeHere !== "" ? "yes" : "no") : "") : Model.isInstalled(installed, entry)
+  readonly property var actions: (themeHere !== "" ? ["apply"] : []).concat(entry && Model.wearOf(entry) !== "" ? ["wear"] : []).concat(handOffs.filter(function(a) { return a !== "remove" }))
     .concat(appInstalled ? ["openApp", "openWeb"] : ["openWeb"]).concat(handOffs.indexOf("remove") !== -1 ? ["remove"] : [])   // Remove comes last and is never the highlighted button
   readonly property bool wearing: entry !== null && worn !== null && !glass && entry.kind === "theme" && worn.id === entry.id
 
   function run(name) {
     if (name === "wear") { if (hostWidget && entry) { hostWidget.save("wear", Model.wearOf(entry)); hostWidget.setLook("terminal") } }
+    else if (name === "apply") { if (hostWidget && themeHere !== "" && !themeCurrent) { hostWidget.applyTheme(themeHere); appliedTheme = themeHere } }
     else if (name === "openApp") openInApp()
     else if (name === "openWeb") openWeb()
     else if (Model.handOff(name) !== "") {
@@ -223,7 +382,12 @@ Panel {
   function back() {
     if (freshView && freshMenu !== "") freshMenu = ""
     else if (sortOpen) sortOpen = false
+    else if (showOpen) showOpen = false
+    else if (refreshHelp) refreshHelp = false
     else if (showSettings) showSettings = false
+    else if (showMine && mineAsk) mineAsk = false
+    else if (showMine && mineTheme !== "") mineTheme = ""
+    else if (showMine) { showMine = false; cursor = 0 }
     else if (showHelp && entry) entry = null
     else if (showHelp && helpQuery !== "") filterInput.text = ""
     else if (showHelp) showHelp = false
@@ -298,19 +462,93 @@ Panel {
 
 
   Loader {
-    active: root.opened && !root.useShipped
+    active: root.opened && root.stage !== "shipped"
     sourceComponent: Component {
-      BoundedFile {
-        path: root.appCatalogPath
-        kind: "catalog"
-        onLoaded: function(text) { root.applyCatalog(text) }
-        onFailed: root.applyCatalog("")
+      Item {
+        Repeater {
+          model: [root.stage + "#" + root.reads]
+          Item {
+            id: catalogProbe
+            required property string modelData
+            BoundedFile {
+              path: catalogProbe.modelData.charAt(0) === "a" ? root.appCatalogPath : root.ownCatalogPath
+              kind: "catalog"
+              onLoaded: function(text) { root.applyCatalog(text) }
+              onFailed: root.applyCatalog("")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Refresh: the one download, only after a click, only without the desktop app (see Model.refreshScript)
+  Loader {
+    active: root.opened && root.refreshing && root.canRefresh
+    sourceComponent: Component {
+      Process {
+        id: refreshProcess
+        command: ["bash", "-c", Model.refreshScript(), "omarchy-store", Model.CATALOG_URL]
+        running: true
+        onExited: function(exitCode) { root.refreshed(exitCode === 0) }
+      }
+    }
+  }
+
+  // My themes: the theme folders and the names of their picture files, listed once each time that page is opened
+  Loader {
+    active: root.opened && root.showMine
+    sourceComponent: Component {
+      Process {
+        id: mineProcess
+        command: ["bash", "-c", Model.myThemesScript()]
+        running: true
+        stdout: StdioCollector {
+          onStreamFinished: root.mine = Model.parseMyThemes(text)
+        }
+      }
+    }
+  }
+
+  // The themes on this computer and the one in use: folder names only
+  Loader {
+    active: root.opened
+    sourceComponent: Component {
+      Process {
+        id: themesProcess
+        command: ["bash", "-c", Model.themesScript()]
+        running: true
+        stdout: StdioCollector {
+          onStreamFinished: root.themes = Model.parseThemes(text)
+        }
       }
     }
   }
 
   Loader {
-    active: root.opened && root.useShipped
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/appshots/index.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.shots = Model.parseIconIndex(text()); root.shippedReads++ }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/theme-dates.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.dates = Model.parseDates(text()); root.shippedReads++; root.assemble() }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && root.stage === "shipped"
     sourceComponent: Component {
       FileView {
         path: root.shippedCatalogPath
@@ -322,46 +560,58 @@ Panel {
   }
 
   Loader {
-    active: root.opened
+    active: root.opened && !root.warm
     sourceComponent: Component {
       FileView {
         path: Qt.resolvedUrl("assets/icons/index.json").toString().replace(/^file:\/\//, "")
         printErrors: false
-        onLoaded: root.icons = Model.parseIconIndex(text())
+        onLoaded: { root.icons = Model.parseIconIndex(text()); root.shippedReads++ }
       }
     }
   }
 
   Loader {
-    active: root.opened
+    active: root.opened && !root.warm
     sourceComponent: Component {
       FileView {
         path: Qt.resolvedUrl("assets/previews/index.json").toString().replace(/^file:\/\//, "")
         printErrors: false
-        onLoaded: root.previews = Model.parseIconIndex(text())
+        onLoaded: { root.previews = Model.parseIconIndex(text()); root.shippedReads++ }
       }
     }
   }
 
   Loader {
-    active: root.opened
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/plugins-head.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.pluginTotal = Model.parsePluginHead(text()); root.shippedReads++; if (root.catalog !== null && !root.pluginsRead) root.assemble() }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && root.catalogState !== "loading" && root.pluginsWanted && !root.pluginsKept
     sourceComponent: Component {
       FileView {
         path: Qt.resolvedUrl("assets/plugins.json").toString().replace(/^file:\/\//, "")
         printErrors: false
-        onLoaded: { root.pluginList = Model.parsePlugins(text()); root.assemble() }
+        onLoaded: { root.pluginList = Model.parsePlugins(text()); root.pluginsRead = true; root.assemble() }
+        onLoadFailed: { root.pluginsRead = true; root.assemble() }
       }
     }
   }
 
   // The store's translations of category names and app texts, for the shell's language (English needs none)
   Loader {
-    active: root.opened && root.translationFile !== ""
+    active: root.opened && root.translationFile !== "" && root.translationsOf !== root.translationFile
     sourceComponent: Component {
       FileView {
         path: Qt.resolvedUrl(root.translationFile).toString().replace(/^file:\/\//, "")
         printErrors: false
-        onLoaded: { root.translations = Model.parseTranslations(text()); root.assemble() }
+        onLoaded: { var f = root.translationFile; root.translations = Model.parseTranslations(text()); root.assemble(); Qt.callLater(function() { root.translationsOf = f }) }
       }
     }
   }
@@ -374,7 +624,7 @@ Panel {
         id: appInstalledProcess
         command: ["bash", "-c", Model.appInstalledScript()]
         running: true
-        onExited: function(exitCode) { root.appInstalled = exitCode === 0 }
+        onExited: function(exitCode) { root.appInstalled = exitCode === 0; root.appChecked = true }
       }
     }
   }
@@ -453,9 +703,9 @@ Panel {
     }
   }
 
-  // Which packages are on this computer: asked once per opening, and only when there is a button to decide on.
+  // Which packages are on this computer: asked once per opening (a read-only local list).
   Loader {
-    active: root.opened && root.handsOff
+    active: root.opened
     sourceComponent: Component {
       Process {
         id: installedProcess
@@ -490,8 +740,8 @@ Panel {
         }
         else if (event.key === Qt.Key_Down) { root.move(0, 1); event.accepted = true }
         else if (event.key === Qt.Key_Up) { root.move(0, -1); event.accepted = true }
-        else if (event.key === Qt.Key_PageDown) { root.move(0, 5); event.accepted = true }
-        else if (event.key === Qt.Key_PageUp) { root.move(0, -5); event.accepted = true }
+        else if (event.key === Qt.Key_PageDown) { if (root.entry) pageFlick.turn(1); else root.move(0, 5); event.accepted = true }
+        else if (event.key === Qt.Key_PageUp) { if (root.entry) pageFlick.turn(-1); else root.move(0, -5); event.accepted = true }
         else if (event.key === Qt.Key_Left && root.query === "" && root.helpQuery === "") { root.move(-1, 0); event.accepted = true }
         else if (event.key === Qt.Key_Right && root.query === "" && root.helpQuery === "") { root.move(1, 0); event.accepted = true }
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { root.activate(root.cursor); event.accepted = true }
@@ -724,14 +974,14 @@ Panel {
         // Search line
         Item {
           width: parent.width
-          height: Style.space(34)
+          height: Style.space(36)
 
           Rectangle {
             anchors.fill: parent
             radius: root.glass ? height / 2 : root.radius
-            color: root.tint(0.07)
+            color: root.tint(root.light ? 0.05 : 0.09)
             border.width: 1
-            border.color: root.tint(0.14)
+            border.color: filterInput.text !== "" ? root.glow(0.55) : root.tint(0.12)
           }
 
           Text {
@@ -776,8 +1026,8 @@ Panel {
             onSelectedTextChanged: if (selectedText) deselect()
             anchors.left: searchIcon.right
             anchors.leftMargin: Style.space(8)
-            anchors.right: parent.right
-            anchors.rightMargin: Style.space(12)
+            anchors.right: searchClear.left
+            anchors.rightMargin: Style.space(4)
             anchors.verticalCenter: parent.verticalCenter
             maximumLength: 64
             color: root.fg
@@ -797,6 +1047,36 @@ Panel {
             opacity: 0.5
             font.family: root.family
             font.pixelSize: Style.font.body
+          }
+
+          // Clear what was typed
+          Item {
+            id: searchClear
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(6)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(24)
+            height: Style.space(24)
+
+            Text {
+              visible: filterInput.text !== ""
+              anchors.centerIn: parent
+              textFormat: Text.PlainText
+              text: "\u{F0156}"
+              color: root.fg
+              opacity: searchClearArea.containsMouse ? 1 : 0.55
+              font.family: root.iconFamily
+              font.pixelSize: Style.font.icon
+            }
+
+            MouseArea {
+              id: searchClearArea
+              enabled: filterInput.text !== ""
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: filterInput.text = ""
+            }
           }
         }
 
@@ -864,7 +1144,7 @@ Panel {
 
         // Inside a category or an entry's page: where you are, and the way back
         Item {
-          visible: root.showHelp || root.showSettings || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
+          visible: root.showHelp || root.showSettings || root.showMine || root.showUpdates || root.entry !== null || ((root.section !== "" || root.group !== "") && root.query === "")
           width: parent.width
           height: backButton.implicitHeight
 
@@ -874,9 +1154,10 @@ Panel {
             iconText: "\u{F004D}"
             text: root.showHelp ? (root.glass ? root.tr("helper") : "~/store/helper")
                 : root.showSettings ? (root.glass ? root.tr("settings") : "~/store/settings")
+                : root.showMine ? (root.glass ? (root.mineOpen ? root.mineOpen.title : root.tr("myThemes")) : "~/store/my-themes" + (root.mineOpen ? "/" + root.mineOpen.name : ""))
                 : root.showUpdates ? (root.glass ? root.tr("updates") : "~/store/updates")
-                : root.glass ? (root.query !== "" ? root.tr("searchTitle") : root.section !== "" ? root.sectionTitle : root.tr("plugins"))
-                             : (root.query !== "" ? "~/store" : root.section !== "" ? "~/store/" + root.section.replace("plugin:", "plugins/") : "~/store/plugins")
+                : root.glass ? (root.query !== "" ? root.tr("searchTitle") : root.section !== "" ? root.sectionTitle : root.group !== "" ? root.tr("plugins") : root.tr("back"))
+                             : (root.query !== "" ? "~/store" : root.section !== "" ? "~/store/" + root.section.replace("plugin:", "plugins/") : root.group !== "" ? "~/store/plugins" : "~/store")
             tooltipText: root.tr("back")
             foreground: root.fg
             accent: root.accent
@@ -890,12 +1171,206 @@ Panel {
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: Model.num(root.showUpdates ? root.count : root.section !== "" ? root.sectionList.length : root.catalog ? root.catalog.pluginCount : 0)
+            text: Model.num(root.showMine ? (root.mineOpen ? root.mineOpen.walls.length : root.mineList.length) : root.showUpdates ? root.count : root.section !== "" ? root.shown.length : root.catalog ? root.catalog.pluginCount : 0)
             color: root.fg
             opacity: 0.55
             font.family: root.family
             font.pixelSize: Style.font.bodySmall
           }
+        }
+
+        // Front page: a strip of things to open at once: the store's picks, what you saved, what you looked at last
+        Column {
+          id: shelfBlock
+          visible: root.front && root.group === "" && root.catalog !== null
+          width: parent.width
+          spacing: Style.space(6)
+
+          Item {
+            width: parent.width
+            height: Style.space(24)
+
+            Row {
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(2)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(16)
+
+              Repeater {
+                model: shelfBlock.visible ? ["featured", "saved", "recent"] : []
+
+                Item {
+                  id: shelfTab
+                  required property string modelData
+                  readonly property bool on: root.shelf === modelData
+                  width: shelfTabText.implicitWidth
+                  height: Style.space(24)
+
+                  Text {
+                    id: shelfTabText
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: root.tr(shelfTab.modelData)
+                    color: root.fg
+                    opacity: shelfTab.on ? 1 : shelfTabArea.containsMouse ? 0.85 : 0.5
+                    font.family: root.family
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                  }
+
+                  Rectangle {
+                    visible: shelfTab.on
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    width: parent.width
+                    height: Style.space(2)
+                    radius: root.glass ? height / 2 : 0
+                    color: root.accent
+                  }
+
+                  MouseArea {
+                    id: shelfTabArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.shelf = shelfTab.modelData
+                  }
+                }
+              }
+            }
+
+            Text {
+              id: shelfAll
+              visible: root.shelfItems.length > 5
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(2)
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: root.tr("seeAll") + "  \u203A"
+              color: root.accent
+              opacity: shelfAllArea.containsMouse ? 1 : 0.85
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            MouseArea {
+              id: shelfAllArea
+              enabled: shelfAll.visible
+              anchors.fill: shelfAll
+              anchors.margins: -Style.space(4)
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.openShelf(root.shelf)
+            }
+          }
+
+          Row {
+            visible: root.shelfItems.length > 0
+            spacing: Style.space(6)
+
+            Repeater {
+              model: shelfBlock.visible ? root.shelfItems.slice(0, 5) : []
+
+              Item {
+                id: pick
+                required property var modelData
+                width: (shelfBlock.width - Style.space(6) * 4) / 5
+                height: Style.space(80)
+
+                Slab {
+                  anchors.fill: parent
+                  glass: root.glass
+                  light: root.light
+                  fg: root.fg
+                  accent: root.accent
+                  surface: root.surface
+                  radius: root.radius
+                  hot: pickArea.containsMouse
+                }
+
+                Logo {
+                  id: pickLogo
+                  anchors.horizontalCenter: parent.horizontalCenter
+                  anchors.top: parent.top
+                  anchors.topMargin: Style.space(10)
+                  width: Style.space(40)
+                  height: Style.space(40)
+                  entry: pick.modelData
+                  file: root.entryFile(pick.modelData)
+                  glass: root.glass
+                  accent: root.accent
+                  family: root.family
+                  corner: root.radius
+                }
+
+                Text {
+                  anchors.top: pickLogo.bottom
+                  anchors.topMargin: Style.space(7)
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.leftMargin: Style.space(5)
+                  anchors.rightMargin: Style.space(5)
+                  horizontalAlignment: Text.AlignHCenter
+                  textFormat: Text.PlainText
+                  text: pick.modelData.name
+                  elide: Text.ElideRight
+                  color: root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
+                }
+
+                MouseArea {
+                  id: pickArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.openEntry(pick.modelData)
+                }
+              }
+            }
+          }
+
+          Item {
+            visible: root.shelfItems.length === 0
+            width: parent.width
+            height: Style.space(80)
+
+            Slab {
+              anchors.fill: parent
+              glass: root.glass
+              light: root.light
+              fg: root.fg
+              accent: root.accent
+              surface: root.surface
+              radius: root.radius
+            }
+
+            Text {
+              anchors.fill: parent
+              anchors.margins: Style.space(14)
+              horizontalAlignment: Text.AlignHCenter
+              verticalAlignment: Text.AlignVCenter
+              textFormat: Text.PlainText
+              text: root.shelf === "saved" ? root.tr("nothingSaved") : root.tr("nothingRecent")
+              wrapMode: Text.WordWrap
+              color: root.fg
+              opacity: 0.7
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+        }
+
+        Text {
+          visible: root.front && root.group === "" && root.sections.length > 0
+          leftPadding: Style.space(2)
+          textFormat: Text.PlainText
+          text: root.tr("categories")
+          color: root.fg
+          opacity: 0.55
+          font.family: root.family
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
         }
 
         // Front page: the store's categories
@@ -915,32 +1390,34 @@ Panel {
               required property int index
               readonly property bool hot: root.cursor === tile.index
               width: (grid.width - grid.spacing) / 2
-              height: Style.space(38)
+              height: Style.space(40)
 
-              // Terminal: a keycap, with its lower lip
-              Rectangle {
-                visible: !root.glass
+              Slab {
                 anchors.fill: parent
-                anchors.topMargin: Style.space(2)
+                glass: root.glass
+                light: root.light
+                fg: root.fg
+                accent: root.accent
+                surface: root.surface
                 radius: root.radius
-                color: root.tint(0.2)
+                hot: tile.hot
               }
 
               Rectangle {
-                anchors.fill: parent
-                anchors.bottomMargin: root.glass ? 0 : Style.space(2)
-                radius: root.radius
-                color: root.glass ? root.tint(tile.hot ? 0.16 : 0.07) : Qt.tint(root.surface, root.tint(tile.hot ? 0.2 : 0.08))
-                border.width: 1
-                border.color: tile.hot ? root.glow(0.6) : root.tint(0.13)
+                id: tileBadge
+                anchors.left: parent.left
+                anchors.leftMargin: Style.space(7)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                width: Style.space(26)
+                height: Style.space(26)
+                radius: root.glass ? Style.space(8) : root.radius
+                color: root.glow(tile.hot ? 0.3 : 0.16)
               }
 
               Text {
                 id: tileIcon
-                anchors.left: parent.left
-                anchors.leftMargin: Style.space(12)
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                anchors.centerIn: tileBadge
                 textFormat: Text.PlainText
                 text: Model.glyph(tile.modelData.id)
                 color: root.accent
@@ -949,11 +1426,11 @@ Panel {
               }
 
               Text {
-                anchors.left: tileIcon.right
-                anchors.leftMargin: Style.space(8)
+                anchors.left: tileBadge.right
+                anchors.leftMargin: Style.space(9)
                 anchors.right: tileCount.left
                 anchors.rightMargin: Style.space(6)
-                anchors.verticalCenter: tileIcon.verticalCenter
+                anchors.verticalCenter: tileBadge.verticalCenter
                 textFormat: Text.PlainText
                 text: root.sectionName(tile.modelData)
                 elide: Text.ElideRight
@@ -965,10 +1442,10 @@ Panel {
               Text {
                 id: tileCount
                 anchors.right: parent.right
-                anchors.rightMargin: Style.space(12)
-                anchors.verticalCenter: tileIcon.verticalCenter
+                anchors.rightMargin: Style.space(11)
+                anchors.verticalCenter: tileBadge.verticalCenter
                 textFormat: Text.PlainText
-                text: Model.num(tile.modelData.count)
+                text: tile.modelData.count >= 0 ? Model.num(tile.modelData.count) : ""
                 color: root.fg
                 opacity: 0.55
                 font.family: root.family
@@ -986,12 +1463,301 @@ Panel {
           }
         }
 
+        // My themes: the themes on this computer, and the picture each one starts with
+        Item {
+          visible: root.front && root.group === "" && root.themes.known && root.catalog !== null
+          width: parent.width
+          height: Style.space(38)
+
+          Slab {
+            anchors.fill: parent
+            glass: root.glass
+            light: root.light
+            fg: root.fg
+            accent: root.accent
+            surface: root.surface
+            radius: root.radius
+            hot: mineRowArea.containsMouse
+          }
+
+          Text {
+            id: mineRowIcon
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(13)
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+            textFormat: Text.PlainText
+            text: "\u{F03D8}"
+            color: root.accent
+            font.family: root.iconFamily
+            font.pixelSize: Style.font.icon
+          }
+
+          Text {
+            id: mineRowName
+            anchors.left: mineRowIcon.right
+            anchors.leftMargin: Style.space(9)
+            anchors.verticalCenter: mineRowIcon.verticalCenter
+            textFormat: Text.PlainText
+            text: root.tr("myThemes")
+            color: root.fg
+            font.family: root.family
+            font.pixelSize: Style.font.body
+            font.bold: true
+          }
+
+          Text {
+            anchors.left: mineRowName.right
+            anchors.leftMargin: Style.space(10)
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(13)
+            anchors.verticalCenter: mineRowIcon.verticalCenter
+            horizontalAlignment: Text.AlignRight
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            text: Model.themeTitle(root.appliedTheme !== "" ? root.appliedTheme : root.themes.current) + "  \u203A"
+            color: root.fg
+            opacity: 0.6
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+
+          MouseArea {
+            id: mineRowArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.openMine()
+          }
+        }
+
+        // How old the list is. Without the desktop app also a button that fetches the store's current one
+        Column {
+          id: refreshBlock
+          visible: root.front && root.group === "" && root.appChecked && root.catalog !== null
+          width: parent.width
+          spacing: Style.space(6)
+
+          Item {
+            width: parent.width
+            height: Style.space(36)
+
+            Slab {
+              anchors.fill: parent
+              glass: root.glass
+              light: root.light
+              fg: root.fg
+              accent: root.accent
+              surface: root.surface
+              radius: root.radius
+            }
+
+            Text {
+              id: refreshIcon
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(12)
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: "\u{F0450}"
+              color: root.accent
+              font.family: root.iconFamily
+              font.pixelSize: Style.font.icon
+            }
+
+            Text {
+              anchors.left: refreshIcon.right
+              anchors.leftMargin: Style.space(8)
+              anchors.right: refreshButtons.left
+              anchors.rightMargin: Style.space(8)
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: root.refreshing ? root.tr("refreshing") : root.refreshState === "failed" ? root.tr("refreshFailed")
+                  : root.tr("catalogFrom").arg(root.dayLabel(root.catalog ? root.catalog.made : "")) + (root.refreshState === "done" ? "  \u00B7  " + root.tr("refreshed") : root.appInstalled ? "  \u00B7  " + root.tr("catalogAuto") : "")
+              elide: Text.ElideRight
+              color: root.fg
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            Row {
+              id: refreshButtons
+              visible: root.canRefresh
+              width: visible ? implicitWidth : 0
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(6)
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(6)
+
+              Item {
+                width: refreshGoText.implicitWidth + Style.space(24)
+                height: Style.space(24)
+                opacity: root.refreshing ? 0.5 : 1
+
+                Slab {
+                  anchors.fill: parent
+                  glass: root.glass
+                  light: root.light
+                  fg: root.fg
+                  accent: root.accent
+                  surface: root.surface
+                  radius: root.glass ? height / 2 : root.radius
+                  raised: false
+                  filled: true
+                  hot: refreshGoArea.containsMouse
+                }
+
+                Text {
+                  id: refreshGoText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: root.tr("refresh")
+                  color: root.accentInk
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: true
+                }
+
+                MouseArea {
+                  id: refreshGoArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.refresh()
+                }
+              }
+
+              Item {
+                width: Style.space(24)
+                height: Style.space(24)
+
+                Slab {
+                  anchors.fill: parent
+                  glass: root.glass
+                  light: root.light
+                  fg: root.fg
+                  accent: root.accent
+                  surface: root.surface
+                  radius: root.glass ? height / 2 : root.radius
+                  raised: false
+                  marked: true
+                  hot: refreshWhyArea.containsMouse || root.refreshHelp
+                }
+
+                Text {
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: "?"
+                  color: root.accent
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: true
+                }
+
+                MouseArea {
+                  id: refreshWhyArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.refreshHelp = !root.refreshHelp
+                }
+              }
+            }
+          }
+
+          // The question mark: why this button is here, and what makes it go away
+          Item {
+            visible: root.refreshHelp
+            width: parent.width
+            height: refreshWhyText.implicitHeight + Style.space(62)
+
+            Slab {
+              anchors.fill: parent
+              glass: root.glass
+              light: root.light
+              fg: root.fg
+              accent: root.accent
+              surface: root.surface
+              radius: root.radius
+              marked: true
+            }
+
+            Text {
+              id: refreshWhyText
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.top: parent.top
+              anchors.margins: Style.space(12)
+              textFormat: Text.PlainText
+              text: root.tr("refreshWhy")
+              wrapMode: Text.WordWrap
+              lineHeight: 1.15
+              color: root.fg
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+
+            Item {
+              anchors.left: parent.left
+              anchors.leftMargin: Style.space(12)
+              anchors.top: refreshWhyText.bottom
+              anchors.topMargin: Style.space(10)
+              width: getAppText.implicitWidth + getAppIcon.implicitWidth + Style.space(32)
+              height: Style.space(28)
+
+              Slab {
+                anchors.fill: parent
+                glass: root.glass
+                light: root.light
+                fg: root.fg
+                accent: root.accent
+                surface: root.surface
+                radius: root.glass ? height / 2 : root.radius
+                filled: true
+                hot: getAppArea.containsMouse
+              }
+
+              Text {
+                id: getAppIcon
+                anchors.left: parent.left
+                anchors.leftMargin: Style.space(12)
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: "\u{F01DA}"
+                color: root.accentInk
+                font.family: root.iconFamily
+                font.pixelSize: Style.font.icon
+              }
+
+              Text {
+                id: getAppText
+                anchors.left: getAppIcon.right
+                anchors.leftMargin: Style.space(8)
+                anchors.verticalCenter: parent.verticalCenter
+                textFormat: Text.PlainText
+                text: root.tr("getApp")
+                color: root.accentInk
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+                font.bold: true
+              }
+
+              MouseArea {
+                id: getAppArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openLink("desktop")
+              }
+            }
+          }
+        }
+
         // Notes: no catalog, or nothing found
         Text {
-          visible: root.catalogState === "missing" || (root.catalogState === "ready" && root.query !== "" && root.shown.length === 0)
+          visible: root.catalogState === "missing" || (root.catalogState === "ready" && !root.entry && (root.query !== "" || root.section === "saved" || root.section === "recent") && root.shown.length === 0)
           width: parent.width
           textFormat: Text.PlainText
-          text: root.catalogState === "missing" ? root.tr("noCatalog") : root.tr("noResults")
+          text: root.catalogState === "missing" ? root.tr("noCatalog") : root.query !== "" ? root.tr("noResults") : root.section === "saved" ? root.tr("nothingSaved") : root.tr("nothingRecent")
           wrapMode: Text.WordWrap
           color: root.fg
           opacity: 0.7
@@ -1664,81 +2430,101 @@ Panel {
           }
         }
 
-        // Sort: one drop-down above a category list or search results. Open, it lists its choices in place of the list.
-        Item {
+        // Sort and Show: two drop-downs above a category list or search results. An open one lists its choices in
+        // place of the list.
+        Row {
           id: sortDrop
           visible: root.sortView && root.listed.length > 1
           width: parent.width
-          height: Style.space(30)
+          spacing: Style.space(8)
 
-          Rectangle {
-            anchors.fill: parent
-            radius: root.glass ? Style.space(9) : root.radius
-            color: root.sortOpen || root.sort !== "" ? root.glow(0.18) : root.tint(sortArea.containsMouse ? 0.14 : 0.06)
-            border.width: 1
-            border.color: root.sortOpen || root.sort !== "" ? root.glow(0.6) : root.tint(0.14)
-          }
+          Repeater {
+            model: sortDrop.visible ? (root.showChoices.length > 0 ? ["sort", "show"] : ["sort"]) : []
 
-          Text {
-            id: sortLabel
-            anchors.left: parent.left
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.space(10)
-            textFormat: Text.PlainText
-            text: root.tr("sort")
-            color: root.fg
-            opacity: 0.6
-            font.family: root.family
-            font.pixelSize: Style.font.bodySmall
-          }
+            Item {
+              id: tool
+              required property string modelData
+              readonly property bool isSort: modelData === "sort"
+              readonly property bool open: isSort ? root.sortOpen : root.showOpen
+              readonly property bool narrowed: isSort ? root.sort !== "" : root.showOn !== ""
+              width: root.showChoices.length > 0 ? (sortDrop.width - sortDrop.spacing) / 2 : sortDrop.width
+              height: Style.space(30)
 
-          Text {
-            anchors.left: sortLabel.right
-            anchors.right: sortArrow.left
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.space(8)
-            anchors.rightMargin: Style.space(6)
-            textFormat: Text.PlainText
-            text: root.sortName(root.sort)
-            elide: Text.ElideRight
-            color: root.sort !== "" ? root.accent : root.fg
-            font.family: root.family
-            font.pixelSize: Style.font.bodySmall
-          }
+              Slab {
+                anchors.fill: parent
+                glass: root.glass
+                light: root.light
+                fg: root.fg
+                accent: root.accent
+                surface: root.surface
+                radius: root.glass ? Style.space(9) : root.radius
+                hot: toolArea.containsMouse
+                marked: tool.open || tool.narrowed
+              }
 
-          Text {
-            id: sortArrow
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.rightMargin: Style.space(10)
-            textFormat: Text.PlainText
-            text: root.sortOpen ? "\u25B4" : "\u25BE"
-            color: root.fg
-            opacity: 0.7
-            font.family: root.family
-            font.pixelSize: Style.font.bodySmall
-          }
+              Text {
+                id: toolLabel
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.space(10)
+                textFormat: Text.PlainText
+                text: root.tr(tool.isSort ? "sort" : "show")
+                color: root.fg
+                opacity: 0.6
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
 
-          MouseArea {
-            id: sortArea
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.sortOpen = !root.sortOpen
+              Text {
+                anchors.left: toolLabel.right
+                anchors.right: toolArrow.left
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Style.space(8)
+                anchors.rightMargin: Style.space(6)
+                textFormat: Text.PlainText
+                text: tool.isSort ? root.sortName(root.sort) : root.showName(root.showOn)
+                elide: Text.ElideRight
+                color: tool.narrowed ? root.accent : root.fg
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              Text {
+                id: toolArrow
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: Style.space(10)
+                textFormat: Text.PlainText
+                text: tool.open ? "\u25B4" : "\u25BE"
+                color: root.fg
+                opacity: 0.7
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              MouseArea {
+                id: toolArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleTool(tool.modelData)
+              }
+            }
           }
         }
 
         Column {
-          visible: sortDrop.visible && root.sortOpen
+          visible: sortDrop.visible && (root.sortOpen || root.showOpen)
           width: parent.width
 
           Repeater {
-            model: sortDrop.visible && root.sortOpen ? Model.SORTS : []
+            model: !sortDrop.visible ? [] : root.sortOpen ? Model.SORTS.map(function(s) { return { id: s, count: -1 } })
+                 : root.showOpen ? [{ id: "", count: root.listed.length }].concat(root.showChoices) : []
 
             Item {
               id: sortChoice
-              required property string modelData
-              readonly property bool on: modelData === root.sort
+              required property var modelData
+              readonly property bool on: modelData.id === (root.sortOpen ? root.sort : root.showOn)
               width: parent.width
               height: Style.space(30)
 
@@ -1750,16 +2536,29 @@ Panel {
 
               Text {
                 anchors.left: parent.left
-                anchors.right: parent.right
+                anchors.right: sortChoiceCount.left
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: Style.space(10)
                 anchors.rightMargin: Style.space(10)
                 textFormat: Text.PlainText
-                text: root.sortName(sortChoice.modelData)
+                text: root.sortOpen ? root.sortName(sortChoice.modelData.id) : root.showName(sortChoice.modelData.id)
                 elide: Text.ElideRight
                 color: sortChoice.on ? root.accent : root.fg
                 font.family: root.family
                 font.pixelSize: Style.font.body
+              }
+
+              Text {
+                id: sortChoiceCount
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: Style.space(10)
+                textFormat: Text.PlainText
+                text: sortChoice.modelData.count >= 0 ? Model.num(sortChoice.modelData.count) : ""
+                color: root.fg
+                opacity: 0.6
+                font.family: root.family
+                font.pixelSize: Style.font.bodySmall
               }
 
               MouseArea {
@@ -1767,19 +2566,19 @@ Panel {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.pickSort(sortChoice.modelData)
+                onClicked: { if (root.sortOpen) root.pickSort(sortChoice.modelData.id); else root.pickShow(sortChoice.modelData.id) }
               }
             }
           }
         }
 
-        // Apps and themes: a click opens the entry's page, here in the mini store
+        // Apps, themes and plugins: a click opens the entry's page here in the mini store; the heart saves it
         ListView {
           id: list
-          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && root.sortOpen)
+          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && (root.sortOpen || root.showOpen))
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
-          property real rowHeight: Style.space(44)
+          readonly property real rowHeight: Style.space(50)
           height: Math.min(contentHeight, rowHeight * 7 + spacing * 6)
           spacing: Style.space(2)
           clip: true
@@ -1794,16 +2593,21 @@ Panel {
             required property var modelData
             required property int index
             readonly property bool hot: root.cursor === row.index
+            readonly property bool fav: root.isFav(row.modelData)
+            readonly property bool here: row.modelData.kind === "theme" ? Model.themeName(root.themes, row.modelData) !== "" : Model.isInstalled(root.installed, row.modelData) === "yes"
             width: list.width
-            height: Math.max(rowText.implicitHeight, Style.space(30)) + Style.space(12)
-            onHeightChanged: if (index === 0) list.rowHeight = height
+            height: list.rowHeight
 
-            Rectangle {
+            Slab {
               anchors.fill: parent
+              glass: root.glass
+              light: root.light
+              fg: root.fg
+              accent: root.accent
+              surface: root.surface
               radius: root.radius
-              color: row.hot ? root.tint(0.12) : "transparent"
-              border.width: row.hot && !root.glass ? 1 : 0
-              border.color: root.glow(0.5)
+              raised: false
+              hot: row.hot
             }
 
             Text {
@@ -1811,7 +2615,7 @@ Panel {
               visible: !root.glass
               anchors.left: parent.left
               anchors.leftMargin: Style.space(8)
-              anchors.top: rowText.top
+              anchors.verticalCenter: parent.verticalCenter
               textFormat: Text.PlainText
               text: "\u276F"
               color: root.accent
@@ -1820,64 +2624,30 @@ Panel {
               font.pixelSize: Style.font.body
             }
 
-            Item {
+            // A theme shows its preview picture, wide; everything else its icon
+            Logo {
               id: rowLogo
-              readonly property var of: row.modelData
-              readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)
-              readonly property bool themed: of !== null && of.colors.length > 1
-              width: Style.space(30)
-              height: Style.space(30)
+              entry: row.modelData
+              file: root.entryFile(row.modelData)
+              glass: root.glass
+              accent: root.accent
+              family: root.family
+              corner: root.radius
+              width: row.modelData.kind === "theme" && file !== "" ? Style.space(60) : Style.space(34)
+              height: Style.space(34)
               anchors.left: parent.left
               anchors.leftMargin: root.glass ? Style.space(8) : Style.space(24)
               anchors.verticalCenter: parent.verticalCenter
-
-              // No icon in the store for this one: its first letter (a theme wears its own two main colours)
-              Rectangle {
-                visible: rowLogo.file === ""
-                anchors.fill: parent
-                radius: root.glass ? width * 0.25 : root.radius
-                color: rowLogo.themed ? rowLogo.of.colors[0] : root.glow(0.16)
-                border.width: 1
-                border.color: rowLogo.themed ? rowLogo.of.colors[1] : root.glow(0.35)
-              }
-
-              Text {
-                visible: rowLogo.file === ""
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: rowLogo.of ? Model.initial(rowLogo.of.name) : ""
-                color: rowLogo.themed ? rowLogo.of.colors[1] : root.accent
-                font.family: root.family
-                font.pixelSize: Math.round(rowLogo.width * 0.5)
-                font.bold: true
-              }
-
-              // The app's own icon, from the copies shipped with this plugin
-              Loader {
-                anchors.fill: parent
-                active: rowLogo.file !== ""
-                sourceComponent: Component {
-                  Image {
-                    source: Qt.resolvedUrl(rowLogo.file)
-                    sourceSize.height: 64
-                    fillMode: Image.PreserveAspectCrop
-                    clip: true
-                    smooth: true
-                    mipmap: true
-                    asynchronous: true
-                  }
-                }
-              }
             }
 
             Column {
               id: rowText
               anchors.left: rowLogo.right
-              anchors.right: rowGo.left
+              anchors.right: rowHeart.left
               anchors.leftMargin: Style.space(10)
-              anchors.rightMargin: Style.space(8)
+              anchors.rightMargin: Style.space(2)
               anchors.verticalCenter: parent.verticalCenter
-              spacing: Style.space(2)
+              spacing: Style.space(3)
 
               Item {
                 width: parent.width
@@ -1899,12 +2669,13 @@ Panel {
 
                 Text {
                   id: rowTag
+                  readonly property string label: root.freshView ? root.dayLabel(row.modelData.added) : root.sortView && root.sort === "new" ? root.dayLabel(row.modelData.when) : root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
                   anchors.right: parent.right
                   anchors.baseline: rowName.baseline
                   textFormat: Text.PlainText
-                  text: root.freshView ? root.dayLabel(row.modelData.added) : root.sortView && root.sort === "new" ? root.dayLabel(row.modelData.when) : root.query === "" && !root.showHelp ? "" : (row.modelData.kind === "theme" ? root.tr("themes") : row.modelData.kind === "plugin" ? root.tr("plugins") : row.modelData.tag)
-                  color: root.fg
-                  opacity: 0.6
+                  text: label !== "" ? label : row.here ? "\u2713 " + root.tr("installed") : ""
+                  color: label === "" ? root.accent : root.fg
+                  opacity: label === "" ? 0.95 : 0.6
                   font.family: root.family
                   font.pixelSize: Style.font.bodySmall
                 }
@@ -1923,19 +2694,6 @@ Panel {
               }
             }
 
-            Text {
-              id: rowGo
-              anchors.right: parent.right
-              anchors.rightMargin: Style.space(8)
-              anchors.verticalCenter: parent.verticalCenter
-              textFormat: Text.PlainText
-              text: "\u{F0142}"
-              color: root.fg
-              opacity: row.hot ? 0.8 : 0.3
-              font.family: root.iconFamily
-              font.pixelSize: Style.font.icon
-            }
-
             MouseArea {
               anchors.fill: parent
               hoverEnabled: true
@@ -1943,355 +2701,537 @@ Panel {
               onPositionChanged: root.cursor = row.index
               onClicked: root.activate(row.index)
             }
+
+            // The heart: saved or not. Its own click, over the row's.
+            Item {
+              id: rowHeart
+              anchors.right: parent.right
+              anchors.rightMargin: Style.space(4)
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(32)
+              height: Style.space(32)
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: row.fav ? "\u{F02D1}" : "\u{F02D5}"
+                color: row.fav ? root.accent : root.fg
+                opacity: row.fav ? 1 : rowHeartArea.containsMouse ? 0.95 : row.hot ? 0.5 : 0.22
+                font.family: root.iconFamily
+                font.pixelSize: Style.font.icon
+              }
+
+              MouseArea {
+                id: rowHeartArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPositionChanged: root.cursor = row.index
+                onClicked: root.toggleFav(row.modelData)
+              }
+            }
           }
         }
 
-        // An entry's page: what it is, then where to open it
+        // An entry's page: what it is (it scrolls when long), then what you can do with it (always in view)
         Item {
+          id: pageCard
           visible: root.entry !== null
           width: parent.width
-          height: page.implicitHeight + Style.space(28)
+          height: pageFlick.height + pageActions.height + Style.space(40)
 
-          Rectangle {
+          Slab {
             anchors.fill: parent
+            glass: root.glass
+            light: root.light
+            fg: root.fg
+            accent: root.accent
+            surface: root.surface
             radius: root.radius
-            color: root.tint(0.06)
-            border.width: 1
-            border.color: root.tint(0.13)
           }
 
-          Column {
-            id: page
+          Flickable {
+            id: pageFlick
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Style.space(14)
-            spacing: Style.space(8)
+            height: Math.min(page.implicitHeight, Style.space(430))
+            contentWidth: width
+            contentHeight: page.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            function turn(direction) { contentY = Math.max(0, Math.min(contentHeight - height, contentY + direction * height * 0.8)) }
 
-            Item {
-              width: parent.width
-              height: Math.max(pageLogo.height, pageHead.implicitHeight)
+            Column {
+              id: page
+              width: pageFlick.width
+              spacing: Style.space(10)
 
               Item {
-                id: pageLogo
-                readonly property var of: root.entry
-                readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)
-                readonly property bool themed: of !== null && of.colors.length > 1
-                width: Style.space(48)
-                height: Style.space(48)
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                height: Math.max(pageLogo.height, pageHead.implicitHeight)
 
-                // No icon in the store for this one: its first letter (a theme wears its own two main colours)
-                Rectangle {
-                  visible: pageLogo.file === ""
-                  anchors.fill: parent
-                  radius: root.glass ? width * 0.25 : root.radius
-                  color: pageLogo.themed ? pageLogo.of.colors[0] : root.glow(0.16)
-                  border.width: 1
-                  border.color: pageLogo.themed ? pageLogo.of.colors[1] : root.glow(0.35)
+                Logo {
+                  id: pageLogo
+                  entry: root.entry
+                  file: root.entryFile(root.entry)
+                  glass: root.glass
+                  accent: root.accent
+                  family: root.family
+                  corner: root.radius
+                  width: Style.space(56)
+                  height: Style.space(56)
+                  anchors.left: parent.left
+                  anchors.verticalCenter: parent.verticalCenter
                 }
 
-                Text {
-                  visible: pageLogo.file === ""
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: pageLogo.of ? Model.initial(pageLogo.of.name) : ""
-                  color: pageLogo.themed ? pageLogo.of.colors[1] : root.accent
-                  font.family: root.family
-                  font.pixelSize: Math.round(pageLogo.width * 0.5)
-                  font.bold: true
+                Column {
+                  id: pageHead
+                  anchors.left: pageLogo.right
+                  anchors.leftMargin: Style.space(12)
+                  anchors.right: pageHeart.left
+                  anchors.rightMargin: Style.space(8)
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(4)
+
+                  Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: root.entry ? (root.glass ? "" : "# ") + root.entry.name : ""
+                    elide: Text.ElideRight
+                    color: root.fg
+                    font.family: root.family
+                    font.pixelSize: Math.round(Style.font.heading * 1.15)
+                    font.bold: true
+                  }
+
+                  Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    text: root.entry ? root.facts(root.entry) : ""
+                    wrapMode: Text.WordWrap
+                    color: root.accent
+                    font.family: root.family
+                    font.pixelSize: Style.font.bodySmall
+                  }
                 }
 
-                // The app's own icon, from the copies shipped with this plugin
-                Loader {
-                  anchors.fill: parent
-                  active: pageLogo.file !== ""
-                  sourceComponent: Component {
-                    Image {
-                      source: Qt.resolvedUrl(pageLogo.file)
-                      sourceSize.height: 96
-                      fillMode: Image.PreserveAspectCrop
-                      clip: true
-                      smooth: true
-                      mipmap: true
-                      asynchronous: true
+                // Save it (the heart)
+                Item {
+                  id: pageHeart
+                  readonly property bool on: root.isFav(root.entry)
+                  anchors.right: parent.right
+                  anchors.top: parent.top
+                  width: Style.space(34)
+                  height: Style.space(34)
+
+                  Slab {
+                    anchors.fill: parent
+                    glass: root.glass
+                    light: root.light
+                    fg: root.fg
+                    accent: root.accent
+                    surface: root.surface
+                    radius: root.glass ? height / 2 : root.radius
+                    hot: pageHeartArea.containsMouse
+                    marked: pageHeart.on
+                  }
+
+                  Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                    textFormat: Text.PlainText
+                    text: pageHeart.on ? "\u{F02D1}" : "\u{F02D5}"
+                    color: pageHeart.on ? root.accent : root.fg
+                    font.family: root.iconFamily
+                    font.pixelSize: Style.font.icon
+                  }
+
+                  MouseArea {
+                    id: pageHeartArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleFav(root.entry)
+                  }
+                }
+              }
+
+              // An app's screenshot, from the copies shipped with this plugin
+              Loader {
+                id: pageShot
+                readonly property string file: Model.shotFile(root.shots, root.entry)
+                active: file !== ""
+                visible: active
+                width: parent.width
+                // The picture's own shape once it is read; a usual window shape until then
+                height: active && item ? item.wanted : 0
+                sourceComponent: Component {
+                  Image {
+                    readonly property int wanted: status === Image.Ready && implicitWidth > 0 ? Math.round(pageShot.width * implicitHeight / implicitWidth) : Math.round(pageShot.width * 0.56)
+                    source: Qt.resolvedUrl(pageShot.file)
+                    sourceSize.width: 440
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    asynchronous: true
+                  }
+                }
+              }
+
+              // A theme's preview picture, from the copies shipped with this plugin
+              Loader {
+                id: pagePreview
+                readonly property string file: Model.previewFile(root.previews, root.entry)
+                active: file !== ""
+                visible: active
+                width: parent.width
+                height: active ? Math.round(width * 248 / 440) : 0
+                sourceComponent: Component {
+                  Image {
+                    source: Qt.resolvedUrl(pagePreview.file)
+                    sourceSize.width: 440
+                    fillMode: Image.PreserveAspectCrop
+                    clip: true
+                    smooth: true
+                    asynchronous: true
+                  }
+                }
+              }
+
+              // A theme's own colours
+              Row {
+                visible: root.entry !== null && root.entry.colors.length > 0
+                spacing: Style.space(5)
+
+                Repeater {
+                  model: root.entry ? root.entry.colors : []
+
+                  Rectangle {
+                    required property string modelData
+                    width: Style.space(18)
+                    height: Style.space(18)
+                    radius: root.glass ? width / 2 : root.radius
+                    color: modelData
+                    border.width: 1
+                    border.color: root.tint(0.25)
+                  }
+                }
+              }
+
+              Text {
+                visible: text !== ""
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.entry ? (root.entry.about !== "" ? root.entry.about : root.entry.summary) : ""
+                wrapMode: Text.WordWrap
+                maximumLineCount: 12
+                elide: Text.ElideRight
+                lineHeight: 1.15
+                color: root.fg
+                opacity: 0.85
+                font.family: root.family
+                font.pixelSize: Style.font.body
+              }
+
+              // Information: source, package, size, last update
+              Column {
+                id: infoBlock
+                readonly property var rows: root.info(root.entry)
+                visible: rows.length > 0
+                width: parent.width
+                spacing: Style.space(3)
+
+                Repeater {
+                  model: infoBlock.rows
+
+                  Item {
+                    id: infoRow
+                    required property var modelData
+                    width: infoBlock.width
+                    height: infoValue.implicitHeight
+
+                    Text {
+                      id: infoKey
+                      width: Style.space(96)
+                      textFormat: Text.PlainText
+                      text: infoRow.modelData[0]
+                      elide: Text.ElideRight
+                      color: root.fg
+                      opacity: 0.55
+                      font.family: root.family
+                      font.pixelSize: Style.font.bodySmall
+                    }
+
+                    Text {
+                      id: infoValue
+                      anchors.left: infoKey.right
+                      anchors.right: parent.right
+                      textFormat: Text.PlainText
+                      text: infoRow.modelData[1]
+                      wrapMode: Text.WordWrap
+                      color: root.fg
+                      font.family: root.family
+                      font.pixelSize: Style.font.bodySmall
                     }
                   }
                 }
               }
 
-              Column {
-                id: pageHead
-                anchors.left: pageLogo.right
-                anchors.leftMargin: Style.space(12)
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Style.space(4)
+              // Where it comes from, in one sentence, and what that is not
+              Item {
+                id: trustBlock
+                readonly property string line: root.trust(root.entry)
+                visible: line !== ""
+                width: parent.width
+                height: visible ? trustText.implicitHeight + Style.space(16) : 0
 
-                Text {
-                  width: parent.width
-                  textFormat: Text.PlainText
-                  text: root.entry ? (root.glass ? "" : "# ") + root.entry.name : ""
-                  elide: Text.ElideRight
-                  color: root.fg
-                  font.family: root.family
-                  font.pixelSize: Style.font.heading
-                  font.bold: true
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.radius
+                  color: root.tint(0.05)
+                  border.width: 1
+                  border.color: root.tint(0.1)
                 }
 
                 Text {
-                  width: parent.width
+                  id: trustText
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  anchors.margins: Style.space(10)
                   textFormat: Text.PlainText
-                  text: root.entry ? root.facts(root.entry) : ""
+                  text: trustBlock.line + " " + root.tr("safeNote")
                   wrapMode: Text.WordWrap
-                  color: root.accent
+                  lineHeight: 1.1
+                  color: root.fg
+                  opacity: 0.8
                   font.family: root.family
                   font.pixelSize: Style.font.bodySmall
                 }
               }
-            }
 
-            // A theme's preview picture, from the copies shipped with this plugin
-            Loader {
-              id: pagePreview
-              readonly property string file: Model.previewFile(root.previews, root.entry)
-              active: file !== ""
-              visible: active
-              width: parent.width
-              height: active ? Math.round(width * 248 / 440) : 0
-              sourceComponent: Component {
-                Image {
-                  source: Qt.resolvedUrl(pagePreview.file)
-                  sourceSize.width: 440
-                  fillMode: Image.PreserveAspectCrop
-                  clip: true
-                  smooth: true
-                  asynchronous: true
+              Item {
+                width: parent.width
+                height: appNote.implicitHeight
+
+                Text {
+                  id: appMark
+                  readonly property bool good: root.onComputer === "yes" || root.appInstalled
+                  anchors.left: parent.left
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: good ? "\u{F05E0}" : "\u{F059F}"
+                  color: good ? root.accent : root.fg
+                  opacity: good ? 1 : 0.6
+                  font.family: root.iconFamily
+                  font.pixelSize: Style.font.icon
+                }
+
+                Text {
+                  id: appNote
+                  anchors.left: appMark.right
+                  anchors.leftMargin: Style.space(8)
+                  anchors.right: parent.right
+                  textFormat: Text.PlainText
+                  text: (root.onComputer === "yes" ? root.tr("onComputer") + "  \u00B7  " : "") + (root.appInstalled ? root.tr("appInstalled") : root.tr("appMissing"))
+                  elide: Text.ElideRight
+                  color: root.fg
+                  opacity: appMark.good ? 1 : 0.7
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
                 }
               }
-            }
 
-            // A theme's own colours
-            Row {
-              visible: root.entry !== null && root.entry.colors.length > 0
-              spacing: Style.space(5)
+              // More like this: a few entries of the same kind, one click away
+              Column {
+                id: likeBlock
+                visible: root.entry !== null && root.similar.length > 0
+                width: parent.width
+                spacing: Style.space(6)
 
-              Repeater {
-                model: root.entry ? root.entry.colors : []
-
-                Rectangle {
-                  required property string modelData
-                  width: Style.space(18)
-                  height: Style.space(18)
-                  radius: root.glass ? width / 2 : root.radius
-                  color: modelData
-                  border.width: 1
-                  border.color: root.tint(0.25)
+                Text {
+                  textFormat: Text.PlainText
+                  text: root.tr("moreLike")
+                  color: root.fg
+                  opacity: 0.55
+                  font.family: root.family
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: true
                 }
-              }
-            }
 
-            Text {
-              visible: text !== ""
-              width: parent.width
-              textFormat: Text.PlainText
-              text: root.entry ? (root.entry.about !== "" ? root.entry.about : root.entry.summary) : ""
-              wrapMode: Text.WordWrap
-              maximumLineCount: 12
-              elide: Text.ElideRight
-              lineHeight: 1.15
-              color: root.fg
-              opacity: 0.85
-              font.family: root.family
-              font.pixelSize: Style.font.body
-            }
+                Row {
+                  spacing: Style.space(6)
 
-            // Information: source, package, size, last update
-            Column {
-              id: infoBlock
-              readonly property var rows: root.info(root.entry)
-              visible: rows.length > 0
-              width: parent.width
-              spacing: Style.space(3)
+                  Repeater {
+                    model: likeBlock.visible ? root.similar : []
 
-              Repeater {
-                model: infoBlock.rows
+                    Item {
+                      id: like
+                      required property var modelData
+                      width: (likeBlock.width - Style.space(6) * 4) / 5
+                      height: Style.space(74)
 
-                Item {
-                  id: infoRow
-                  required property var modelData
-                  width: infoBlock.width
-                  height: infoValue.implicitHeight
+                      Slab {
+                        anchors.fill: parent
+                        glass: root.glass
+                        light: root.light
+                        fg: root.fg
+                        accent: root.accent
+                        surface: root.surface
+                        radius: root.radius
+                        raised: false
+                        hot: likeArea.containsMouse
+                      }
 
-                  Text {
-                    id: infoKey
-                    width: Style.space(96)
-                    textFormat: Text.PlainText
-                    text: infoRow.modelData[0]
-                    elide: Text.ElideRight
-                    color: root.fg
-                    opacity: 0.55
-                    font.family: root.family
-                    font.pixelSize: Style.font.bodySmall
-                  }
+                      Logo {
+                        id: likeLogo
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: Style.space(8)
+                        width: Style.space(36)
+                        height: Style.space(36)
+                        entry: like.modelData
+                        file: root.entryFile(like.modelData)
+                        glass: root.glass
+                        accent: root.accent
+                        family: root.family
+                        corner: root.radius
+                      }
 
-                  Text {
-                    id: infoValue
-                    anchors.left: infoKey.right
-                    anchors.right: parent.right
-                    textFormat: Text.PlainText
-                    text: infoRow.modelData[1]
-                    wrapMode: Text.WordWrap
-                    color: root.fg
-                    font.family: root.family
-                    font.pixelSize: Style.font.bodySmall
-                  }
-                }
-              }
-            }
+                      Text {
+                        anchors.top: likeLogo.bottom
+                        anchors.topMargin: Style.space(6)
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.leftMargin: Style.space(3)
+                        anchors.rightMargin: Style.space(3)
+                        horizontalAlignment: Text.AlignHCenter
+                        textFormat: Text.PlainText
+                        text: like.modelData.name
+                        elide: Text.ElideRight
+                        color: root.fg
+                        font.family: root.family
+                        font.pixelSize: Style.font.bodySmall
+                      }
 
-            // Where it comes from, in one sentence, and what that is not
-            Item {
-              id: trustBlock
-              readonly property string line: root.trust(root.entry)
-              visible: line !== ""
-              width: parent.width
-              height: visible ? trustText.implicitHeight + Style.space(16) : 0
-
-              Rectangle {
-                anchors.fill: parent
-                radius: root.radius
-                color: root.tint(0.05)
-                border.width: 1
-                border.color: root.tint(0.12)
-              }
-
-              Text {
-                id: trustText
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.margins: Style.space(10)
-                textFormat: Text.PlainText
-                text: trustBlock.line + " " + root.tr("safeNote")
-                wrapMode: Text.WordWrap
-                lineHeight: 1.1
-                color: root.fg
-                opacity: 0.8
-                font.family: root.family
-                font.pixelSize: Style.font.bodySmall
-              }
-            }
-
-            Rectangle {
-              width: parent.width
-              height: 1
-              color: root.tint(0.12)
-            }
-
-            Item {
-              width: parent.width
-              height: appNote.implicitHeight
-
-              Text {
-                id: appMark
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                textFormat: Text.PlainText
-                text: root.appInstalled ? "\u{F05E0}" : "\u{F059F}"
-                color: root.appInstalled ? root.accent : root.fg
-                opacity: root.appInstalled ? 1 : 0.6
-                font.family: root.iconFamily
-                font.pixelSize: Style.font.icon
-              }
-
-              Text {
-                id: appNote
-                anchors.left: appMark.right
-                anchors.leftMargin: Style.space(8)
-                anchors.right: parent.right
-                textFormat: Text.PlainText
-                text: (root.onComputer === "yes" ? root.tr("onComputer") + "  \u00B7  " : "") + (root.appInstalled ? root.tr("appInstalled") : root.tr("appMissing"))
-                elide: Text.ElideRight
-                color: root.fg
-                opacity: root.appInstalled ? 1 : 0.7
-                font.family: root.family
-                font.pixelSize: Style.font.bodySmall
-              }
-            }
-
-            Flow {
-              width: parent.width
-              spacing: Style.space(8)
-
-              Repeater {
-                model: root.actions
-
-                Item {
-                  id: act
-                  required property string modelData
-                  required property int index
-                  readonly property bool hot: root.action === act.index || actArea.containsMouse
-                  readonly property bool primary: act.index === 0
-                  width: actText.implicitWidth + actIcon.implicitWidth + Style.space(34)
-                  height: Style.space(34)
-
-                  Rectangle {
-                    visible: !root.glass
-                    anchors.fill: parent
-                    anchors.topMargin: Style.space(2)
-                    radius: root.radius
-                    color: root.tint(0.2)
-                  }
-
-                  Rectangle {
-                    anchors.fill: parent
-                    anchors.bottomMargin: root.glass ? 0 : Style.space(2)
-                    radius: root.glass ? height / 2 : root.radius
-                    color: act.primary ? root.glow(act.hot ? 1 : 0.85)
-                                       : (root.glass ? root.tint(act.hot ? 0.18 : 0.08) : Qt.tint(root.surface, root.tint(act.hot ? 0.22 : 0.1)))
-                    border.width: 1
-                    border.color: act.hot ? root.fg : root.tint(0.18)
-                  }
-
-                  Text {
-                    id: actIcon
-                    anchors.left: parent.left
-                    anchors.leftMargin: Style.space(13)
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
-                    textFormat: Text.PlainText
-                    text: act.modelData === "wear" ? (root.wearing ? "\u{F012C}" : "\u{F03D8}") : act.modelData === "install" ? "\u{F01DA}" : act.modelData === "update" ? "\u{F06B0}" : act.modelData === "remove" ? "\u{F0A7A}" : act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
-                    color: act.primary ? root.accentInk : root.fg
-                    font.family: root.iconFamily
-                    font.pixelSize: Style.font.icon
-                  }
-
-                  Text {
-                    id: actText
-                    anchors.left: actIcon.right
-                    anchors.leftMargin: Style.space(8)
-                    anchors.verticalCenter: actIcon.verticalCenter
-                    textFormat: Text.PlainText
-                    text: act.modelData === "wear" ? root.tr(root.wearing ? "wearing" : root.glass ? "wearTerminal" : "wear") : root.tr(act.modelData)
-                    color: act.primary ? root.accentInk : root.fg
-                    font.family: root.family
-                    font.pixelSize: Style.font.body
-                    font.bold: act.primary
-                  }
-
-                  MouseArea {
-                    id: actArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.run(act.modelData)
+                      MouseArea {
+                        id: likeArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.openEntry(like.modelData)
+                      }
+                    }
                   }
                 }
               }
             }
           }
+
+          // How far down the page you are
+          Rectangle {
+            visible: pageFlick.interactive
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(5)
+            y: pageFlick.y + pageFlick.visibleArea.yPosition * pageFlick.height
+            width: Style.space(3)
+            height: Math.max(Style.space(18), pageFlick.visibleArea.heightRatio * pageFlick.height)
+            radius: root.glass ? width / 2 : 0
+            color: root.tint(0.3)
+          }
+
+          Rectangle {
+            visible: pageFlick.interactive
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: pageFlick.bottom
+            anchors.leftMargin: Style.space(14)
+            anchors.rightMargin: Style.space(14)
+            height: 1
+            color: root.tint(0.12)
+          }
+
+          Flow {
+            id: pageActions
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Style.space(14)
+            spacing: Style.space(8)
+
+            Repeater {
+              model: root.actions
+
+              Item {
+                id: act
+                required property string modelData
+                required property int index
+                readonly property bool hot: root.action === act.index || actArea.containsMouse
+                readonly property bool primary: act.index === 0
+                readonly property bool done: act.modelData === "apply" && root.themeCurrent
+                width: actText.implicitWidth + actIcon.implicitWidth + Style.space(34)
+                height: Style.space(34)
+
+                Slab {
+                  anchors.fill: parent
+                  glass: root.glass
+                  light: root.light
+                  fg: root.fg
+                  accent: root.accent
+                  surface: root.surface
+                  radius: root.glass ? height / 2 : root.radius
+                  filled: act.primary && !act.done
+                  marked: act.done
+                  hot: act.hot
+                }
+
+                Text {
+                  id: actIcon
+                  anchors.left: parent.left
+                  anchors.leftMargin: Style.space(13)
+                  anchors.verticalCenter: parent.verticalCenter
+                  anchors.verticalCenterOffset: root.glass ? 0 : -Style.space(1)
+                  textFormat: Text.PlainText
+                  text: act.modelData === "apply" ? (act.done ? "\u{F012C}" : "\u{F0379}") : act.modelData === "wear" ? (root.wearing ? "\u{F012C}" : "\u{F03D8}") : act.modelData === "install" ? "\u{F01DA}" : act.modelData === "update" ? "\u{F06B0}" : act.modelData === "remove" ? "\u{F0A7A}" : act.modelData === "openApp" ? "\u{F04DC}" : "\u{F03CC}"
+                  color: act.done ? root.accent : act.primary ? root.accentInk : root.fg
+                  font.family: root.iconFamily
+                  font.pixelSize: Style.font.icon
+                }
+
+                Text {
+                  id: actText
+                  anchors.left: actIcon.right
+                  anchors.leftMargin: Style.space(8)
+                  anchors.verticalCenter: actIcon.verticalCenter
+                  textFormat: Text.PlainText
+                  text: act.modelData === "apply" ? root.tr(act.done ? "applied" : "applyTheme") : act.modelData === "wear" ? root.tr(root.wearing ? "wearing" : root.glass ? "wearTerminal" : "wear") : root.tr(act.modelData)
+                  color: act.done ? root.accent : act.primary ? root.accentInk : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                  font.bold: act.primary
+                }
+
+                MouseArea {
+                  id: actArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.run(act.modelData)
+                }
+              }
+            }
+          }
+        }
+
+        Loader {
+          id: mineLoader
+          visible: root.showMine
+          width: parent.width
+          height: item ? item.implicitHeight : 0
+          active: root.showMine
+          sourceComponent: Component { MyThemes { store: root } }
         }
 
         // Shortcuts into the full store app

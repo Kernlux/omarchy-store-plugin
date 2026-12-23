@@ -1,0 +1,30 @@
+# Changelog
+
+## 1.8.0 (22 December 2026)
+
+- **My themes.** One row on the front page opens every theme that is on your computer, yours and the ones that come
+  with Omarchy, as picture cards. Inside a theme you see all of its pictures and choose the one it starts with.
+  A theme you installed yourself can be removed from there, after a question. Everything goes through Omarchy's own
+  commands (`omarchy-theme-set`, `omarchy-theme-bg-set`, `omarchy-theme-remove`).
+- **A new look.** Raised tiles and cards in all looks (Glass, Dark, White, Terminal).
+- **Front page.** A strip with Featured, Saved and Recently viewed; the day the catalog is from.
+- **Hearts** to save any app, theme or plugin, and a list of what you viewed last.
+- **Show** drop-down beside Sort: installed, not installed, official repositories, AUR, verified.
+- **More like this** on every page, and a **screenshot** on app pages that have one.
+- **Apply to desktop** on the page of a theme that is already on your computer.
+- **Refresh**, only when the Omarchy Store desktop app is not installed: one download of the store's catalog, started
+  by your click (https, one fixed address, data only). With the desktop app the catalog updates by itself every day.
+- **App icons:** 1,611 apps now show their own icon (706 before). Each added icon is the app's own published icon;
+  its source and licence are recorded in `assets/icon-sources.json`.
+- **Opens quickly:** what was read stays in memory until the shell restarts, and the long plugin list is read only
+  when it is needed.
+- Dates for themes the catalog has no date for.
+
+## 1.7.0 (17 December 2026)
+
+- A visible caret in the search line.
+- Sort drop-down on every list: store order, newest, most popular, name.
+
+## 1.6.7 (17 December 2026)
+
+- Files that do not ship with the plugin are read with a size limit applied before they enter the shell.

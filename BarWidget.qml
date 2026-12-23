@@ -7,7 +7,7 @@ import qs.Ui
 import "Model.js" as Model
 
 // Omarchy Store bar button. Left click opens the mini store (Panel.qml), right click opens the full store app.
-// No timers and no network. It counts pending updates from package lists already on this computer: once when it
+// No timers and nothing in the background. It counts pending updates from package lists already on this computer: once when it
 // loads, when the mini store opens, and when pacman's log changes (something was installed or updated).
 BarWidget {
   id: root
@@ -50,18 +50,20 @@ BarWidget {
     if (path !== "" && url !== "") Commons.Util.execArgv(["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url])
   }
 
-  // What the widget remembers: the look (Glass or Terminal), Glass's shade, the theme Terminal wears, and the
-  // language. A choice applies at once; the shell then saves it with the bar layout. Every value is checked.
+  // What the widget remembers: the look (Glass or Terminal), Glass's shade, the theme Terminal wears, the
+  // language, the sort order, and the saved and recently viewed entries. A choice applies at once; the shell then saves it with the bar layout. Every value is checked.
   property var local: ({})
   readonly property var prefs: Object.assign({}, settings || {}, local)
   readonly property string look: Model.look(prefs.look)
   readonly property string shade: Model.glassMode(prefs.glass)
   readonly property string wear: Model.wearPref(prefs.wear)
   readonly property string sort: Model.sortMode(prefs.sort)
+  readonly property string favs: Model.favsPref(prefs.favs)
+  readonly property string recent: Model.recentPref(prefs.recent)
   readonly property string lang: Model.lang(prefs.lang)
 
   function save(key, value) {
-    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : null
+    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : null
     if (checked === null) return
     var next = Object.assign({}, local)
     next[key] = checked
@@ -82,6 +84,26 @@ BarWidget {
   function handOff(action, id) {
     var what = Model.handOff(action), url = Model.pageUrl("app", id)
     if (what !== "" && url !== "") Commons.Util.execArgv(["bash", "-c", Model.handOffScript(), "omarchy-store", id, url, what])
+  }
+
+  // A theme that is already on this computer, put on the desktop with Omarchy's own command. The name is a checked
+  // folder name and is passed as one argument.
+  function applyTheme(name) {
+    var theme = Model.themeArg(name)
+    if (theme !== "") Commons.Util.execArgv(["omarchy-theme-set", theme])
+  }
+
+  // My themes: a theme on this computer, and the picture it starts with, put on the desktop with Omarchy's own
+  // commands (omarchy-theme-set, omarchy-theme-bg-set). Folder and file names are checked and passed as arguments.
+  function useTheme(name, key) {
+    var use = Model.useThemeArgs(name, key)
+    if (use) Commons.Util.execArgv(["bash", "-c", Model.useThemeScript(), "omarchy-store", use.name, use.kind, use.file])
+  }
+
+  // My themes: remove a theme you installed, after the second click, with Omarchy's own omarchy-theme-remove.
+  function removeTheme(name) {
+    var gone = Model.myThemeArg(name)
+    if (gone !== "") Commons.Util.execArgv(["bash", "-c", Model.removeThemeScript(), "omarchy-store", gone])
   }
 
   // One of the store's own More or Community pages, in the browser. The address comes from a fixed list.

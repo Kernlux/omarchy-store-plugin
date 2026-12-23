@@ -133,11 +133,18 @@ t("every Text item is PlainText", () => {
 })
 t("no rich/auto text anywhere", () => assert(!/Text\.(RichText|StyledText|MarkdownText|AutoText)/.test(qml)))
 t("no Timer, sockets or web requests", () => assert(!/\b(Timer|XMLHttpRequest|WebSocket|Socket|fetch|execDetached)\b|0\.0\.0\.0/.test(code)))
-t("two processes only, both fixed and read-only: the update count, and the installed list when the desktop app takes hand-offs", () => { same(code.match(/\bProcess \{/g), ["Process {", "Process {", "Process {", "Process {", "Process {"]); assert(/active: root\.opened && root\.removeAsk !== ""/.test(qml) && /command: \["bash", "-c", Model\.canRemoveScript\(\), "omarchy-store", ask\.modelData\]/.test(qml) && /exitCode === 0 && ask\.modelData === root\.removeAsk/.test(qml)); assert(/active: root\.opened && root\.handsOff\s*sourceComponent: Component \{\s*Process \{\s*id: installedProcess\s*command: \["bash", "-c", Model\.installedCommand\(\)\]/.test(qml)); assert.strictEqual(M.installedCommand(), "LC_ALL=C exec pacman -Qq"); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
+t("eight processes, all fixed text: update count, app present, bounded read, remove question, installed list, themes list, Refresh, and the My themes listing", () => { same(code.match(/\bProcess \{/g).length, 8); assert(/active: root\.opened && root\.showMine\s*sourceComponent: Component \{\s*Process \{\s*id: mineProcess\s*command: \["bash", "-c", Model\.myThemesScript\(\)\]/.test(qml)); assert(/active: root\.opened && root\.removeAsk !== ""/.test(qml) && /command: \["bash", "-c", Model\.canRemoveScript\(\), "omarchy-store", ask\.modelData\]/.test(qml) && /exitCode === 0 && ask\.modelData === root\.removeAsk/.test(qml)); assert(/active: root\.opened\s*sourceComponent: Component \{\s*Process \{\s*id: installedProcess\s*command: \["bash", "-c", Model\.installedCommand\(\)\]/.test(qml)); assert.strictEqual(M.installedCommand(), "LC_ALL=C exec pacman -Qq"); assert(/Process \{\s*id: updatesProcess\s*command: \["bash", "-c", Model\.updatesCommand\(\)\]/.test(qml)) })
 t("pacman's log is watched, never read", () => assert(/path: "\/var\/log\/pacman\.log"\s*preload: false/.test(qml)))
-t("pictures are shipped files only: the store's logo and wordmark, and app icons by checked id", () => { for (const f of ["assets/icon.png", "assets/lockup.png", "assets/wordmark-light.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
-  same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ['Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', 'Qt.resolvedUrl("assets/wordmark-light.png")', "Qt.resolvedUrl(pageLogo.file)", "Qt.resolvedUrl(pagePreview.file)", "Qt.resolvedUrl(rowLogo.file)"])
-  assert(!/Image \{[^}]*source: [^\n]*(http|\+)/.test(qml)); same(qml.match(/readonly property string file: [^\n]+/g).sort(), ["readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)", "readonly property string file: Model.iconFile(root.icons, of) || Model.previewFile(root.previews, of)", "readonly property string file: Model.previewFile(root.previews, root.entry)"]) })
+t("pictures are files only, never the network: the plugin's own, and in My themes the pictures inside the theme folders on this computer", () => { for (const f of ["assets/icon.png", "assets/lockup.png", "assets/wordmark-light.png"]) assert(fs.statSync(path.join(dir, f)).size > 1000)
+  same([...new Set([...qml.matchAll(/source: ([^\n]+)/g)].map((m) => m[1]).filter((s) => !s.includes("Panel.qml")))].sort(), ["Model.fileUrl(wall.path)", 'Qt.resolvedUrl("assets/icon.png")', 'Qt.resolvedUrl("assets/lockup.png")', 'Qt.resolvedUrl("assets/wordmark-light.png")', "Qt.resolvedUrl(logo.file)", "Qt.resolvedUrl(pagePreview.file)", "Qt.resolvedUrl(pageShot.file)"])
+  // Wall.qml is the only place a file outside the plugin is drawn, and its path is always one the My themes listing named
+  same([...new Set(qml.match(/\n\s+path: [^\n]+/g).map((s) => s.trim()).filter((s) => !/Qt\.resolvedUrl|appCatalogPath|ownCatalogPath|Quickshell\.env|pacman\.log|modelData$|root\.(stage|refresh)|shippedCatalogPath/.test(s)))].sort(), ['path: card.theme && card.theme.hero ? card.theme.hero.path : ""', 'path: mine.picked && mine.picked.thumb ? mine.picked.path : ""', 'path: thumb.modelData.thumb ? thumb.modelData.path : ""'])
+  assert(/sourceSize\.width: wall\.wide\s*fillMode: Image\.PreserveAspectCrop\s*clip: true\s*smooth: true\s*asynchronous: true/.test(read("Wall.qml")))
+  same(["/home/a/.config/omarchy/themes/x/backgrounds/1 a(b).jpg", "/a/../etc/passwd", "relative.jpg", "/a\nb.jpg", "", null, "/a/#?%.png"].map(M.fileUrl), ["file:///home/a/.config/omarchy/themes/x/backgrounds/1%20a(b).jpg", "", "", "", "", "", "file:///a/%23%3F%25.png"])
+  assert(!/Image \{[^}]*source: [^\n]*(http|\+)/.test(qml)); same(qml.match(/readonly property string file: [^\n]+/g).sort(), ["readonly property string file: Model.previewFile(root.previews, root.entry)", "readonly property string file: Model.shotFile(root.shots, root.entry)"])
+  // every other picture goes through Logo, whose file comes from Model.iconFile / Model.previewFile
+  same([...new Set(qml.match(/\n\s+file: [^\n]+/g).map((s) => s.trim()))].sort(), ["file: root.entryFile(like.modelData)", "file: root.entryFile(pick.modelData)", "file: root.entryFile(root.entry)", "file: root.entryFile(row.modelData)"])
+  assert(qml.includes("function entryFile(e) { return Model.iconFile(icons, e) || Model.previewFile(previews, e) }")) })
 t("previews: themes only, ids from the shipped list; every shipped file is a listed JPEG", () => { const ix = M.parseIconIndex(read("assets/previews/index.json"))
   same([M.previewFile(ix, { kind: "theme", id: "tokyo-night" }), M.previewFile(ix, { kind: "app", id: "tokyo-night" }), M.previewFile(ix, { kind: "theme", id: "../x" }), M.previewFile(ix, { kind: "theme", id: "no-such-theme-here" }), M.previewFile(null, { kind: "theme", id: "tokyo-night" })], ["assets/previews/tokyo-night.jpg", "", "", "", ""])
   const ids = JSON.parse(read("assets/previews/index.json")), files = fs.readdirSync(path.join(dir, "assets/previews")).filter((f) => f !== "index.json").sort(); same(files, ids.map((i) => i + ".jpg").sort()); assert(ids.length > 300)
@@ -159,25 +166,29 @@ t("icons: only ids from the shipped list, checked, apps only", () => { const ix 
 t("icons: every shipped file is listed, a 64 px PNG, and nothing else is in the folder", () => { const ids = JSON.parse(read("assets/icons/index.json")), files = fs.readdirSync(path.join(dir, "assets/icons")).filter((f) => f !== "index.json").sort()
   same(files, ids.map((i) => i + ".png").sort()); assert(ids.length > 100)
   for (const f of files) { const b = fs.readFileSync(path.join(dir, "assets/icons", f)); assert(b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && b.readUInt32BE(16) === 64 && b.readUInt32BE(20) === 64 && b.length < 40000, f) } })
+t("icons added beyond the store's own: each has its source and its app's licence on record", () => { const ids = new Set(JSON.parse(read("assets/icons/index.json"))), src = JSON.parse(read("assets/icon-sources.json")), keys = Object.keys(src)
+  assert(keys.length > 300); for (const k of keys) { assert(ids.has(k), k); const v = src[k]; assert(["flathub", "arch-package", "repository"].includes(v.from) && typeof v.origin === "string" && v.origin.length > 1 && typeof v.license === "string" && v.license.length > 1, k) } })
 t("letter for an entry without an icon", () => same(["btop", " zed", "", null, "<b>", "émile"].map(M.initial), ["B", "Z", "?", "?", "<", "É"]))
-t("web addresses: the store, and the store's own community pages; nothing else", () => same([...new Set(code.match(/https?:\/\/[^\s"';]+/g))].sort(), ["https://discord.gg/zC5P7VtcZH", "https://omarchystore.com/", "https://omarchystore.com/about/", "https://omarchystore.com/contact/", "https://omarchystore.com/developers/", "https://omarchystore.com/legal/", "https://omarchystore.com/submit/", "https://t.me/omarchystore", "https://www.tiktok.com/@omarchy.store", "https://www.youtube.com/@OmarchyStore", "https://x.com/omarchystore"]))
+t("web addresses: the store, and the store's own community pages; nothing else", () => same([...new Set(code.match(/https?:\/\/[^\s"';]+/g))].sort(), ["https://discord.gg/zC5P7VtcZH", "https://omarchystore.com/", "https://omarchystore.com/about/", "https://omarchystore.com/catalog.json", "https://omarchystore.com/contact/", "https://omarchystore.com/developers/", "https://omarchystore.com/get-desktop/", "https://omarchystore.com/legal/", "https://omarchystore.com/submit/", "https://t.me/omarchystore", "https://www.tiktok.com/@omarchy.store", "https://www.youtube.com/@OmarchyStore", "https://x.com/omarchystore"]))
 t("links: only the fixed list", () => { same(["submit", "discord", "nope", "__proto__", "constructor", "", null, "https://evil.example/"].map(M.linkUrl), ["https://omarchystore.com/submit/", "https://discord.gg/zC5P7VtcZH", "", "", "", "", "", ""])
   for (const m of qml.matchAll(/model: root\.showSettings \? (\[[^\n]*\]) : \[\]/g)) if (/submit|discord/.test(m[1])) for (const e of JSON.parse(m[1])) assert(M.linkUrl(Array.isArray(e) ? e[0] : e) !== "", String(e)) })
 t("commands run only through Model.command", () => { same([...qml.matchAll(/bar\.run\(([^)]*)\)/g)].map((m) => m[1]), ["command"])
   assert(/var command = Model\.command\(view\)/.test(qml)) })
-t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\((\[[^\]]*\])\)/g)].map((m) => m[1]).sort(), ['["bash", "-c", Model.handOffScript(), "omarchy-store", id, url, what]', '["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url]', '["xdg-open", link]', '["xdg-open", url]']); assert(/var link = Model\.linkUrl\(id\)/.test(qml))
+t("a store page opens as one argument to xdg-open, address from Model.pageUrl", () => { same([...qml.matchAll(/execArgv\((\[[^\]]*\])\)/g)].map((m) => m[1]).sort(), ['["bash", "-c", Model.handOffScript(), "omarchy-store", id, url, what]', '["bash", "-c", Model.openInAppScript(), "omarchy-store", path, url]', '["bash", "-c", Model.removeThemeScript(), "omarchy-store", gone]', '["bash", "-c", Model.useThemeScript(), "omarchy-store", use.name, use.kind, use.file]', '["omarchy-theme-set", theme]', '["xdg-open", link]', '["xdg-open", url]']); assert(/var link = Model\.linkUrl\(id\)/.test(qml))
   assert(/var url = Model\.pageUrl\(kind, id\)/.test(qml)) })
-t("the catalog is read only while the menu is open", () => same([...qml.matchAll(/Loader \{\s*active: (root\.opened && !?root\.useShipped)\s*sourceComponent: Component \{\s*(?:FileView|BoundedFile) \{\s*path: (root\.\w+)/g)].map((m) => m[1] + " " + m[2]),
-  ["root.opened && !root.useShipped root.appCatalogPath", "root.opened && root.useShipped root.shippedCatalogPath"]))
+t("the catalog is read only while the menu is open: the app's, then the refreshed one, then the shipped copy", () => {
+  assert(/Loader \{\s*active: root\.opened && root\.stage !== "shipped"\s*sourceComponent: Component \{\s*Item \{\s*Repeater \{\s*model: \[root\.stage \+ "#" \+ root\.reads\]/.test(qml))
+  assert(/Loader \{\s*active: root\.opened && root\.stage === "shipped"\s*sourceComponent: Component \{\s*FileView \{\s*path: root\.shippedCatalogPath/.test(qml))
+  assert(/readonly property string ownCatalogPath: cacheHome \+ "\/omarchy-store-plugin\/catalog\.json"/.test(qml) && /readonly property string appCatalogPath: cacheHome \+ "\/omarchy-store\/catalog\.json"/.test(qml)) })
 t("no number on the bar button", () => assert(!/labelText/.test(read("BarWidget.qml"))))
 t("the app is looked for in three fixed places, and nothing of it is read", () => { assert.strictEqual(M.appInstalledScript(), 'for a in "$HOME/.local/bin/omarchy-store-desktop" /usr/bin/omarchy-store-desktop /usr/local/bin/omarchy-store-desktop; do [ -f "$a" ] && [ -x "$a" ] && exit 0; done; exit 1')
-  assert(/Process \{\s*id: appInstalledProcess\s*command: \["bash", "-c", Model\.appInstalledScript\(\)\]\s*running: true\s*onExited: function\(exitCode\) \{ root\.appInstalled = exitCode === 0 \}/.test(qml)) })
+  assert(/Process \{\s*id: appInstalledProcess\s*command: \["bash", "-c", Model\.appInstalledScript\(\)\]\s*running: true\s*onExited: function\(exitCode\) \{ root\.appInstalled = exitCode === 0; root\.appChecked = true \}/.test(qml)) })
 t("files that are not the plugin's own are read with a size limit applied before they enter the shell", () => {
   // every FileView left reads a file shipped inside the plugin, or only watches (pacman's log, never read)
   const views = [...qml.matchAll(/FileView \{\s*path: ([^\n]+)/g)].map((m) => m[1])
   assert(views.length >= 6); for (const v of views) assert(/^Qt\.resolvedUrl\(|^root\.shippedCatalogPath$|^"\/var\/log\/pacman\.log"$/.test(v), v)
   assert(/readonly property string shippedCatalogPath: Qt\.resolvedUrl\("assets\/catalog\.json"\)/.test(qml))
-  same([...qml.matchAll(/BoundedFile \{\s*path: ([^\n]+)\s*kind: "(\w+)"/g)].map((m) => m[2] + " " + m[1]).sort(), ['api apiProbe.modelData', 'catalog root.appCatalogPath', 'language (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/language"', 'packages baseProbe.modelData'])
+  same([...qml.matchAll(/BoundedFile \{\s*path: ([^\n]+)\s*kind: "(\w+)"/g)].map((m) => m[2] + " " + m[1]).sort(), ['api apiProbe.modelData', 'catalog catalogProbe.modelData.charAt(0) === "a" ? root.appCatalogPath : root.ownCatalogPath', 'language (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/omarchy/language"', 'packages baseProbe.modelData'])
   same(["catalog", "api", "packages", "language", "", "x", "__proto__", "constructor", null, 7].map(M.readLimit), [8388608, 2048, 262144, 64, 0, 0, 0, 0, 0, 0])
   assert(/command: \["bash", "-c", Model\.boundedReadScript\(\), "omarchy-store", file\.path, String\(Model\.readLimit\(file\.kind\) \+ 1\)\]/.test(qml) && /text\.length > 0 && text\.length <= Model\.readLimit\(file\.kind\)\) file\.loaded\(text\)\s*else file\.failed\(\)/.test(qml))
   // the command itself, run for real: a small file passes whole, an oversized or odd one passes nothing
@@ -192,10 +203,10 @@ t("files that are not the plugin's own are read with a size limit applied before
     const r = run(huge, M.readLimit("catalog") + 1); same([r.stdout.length, r.status], [0, 4])
   } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
   // a cache that cannot be read within the limit falls back to the shipped catalog
-  assert(/onFailed: root\.applyCatalog\(""\)/.test(qml) && /if \(!r\.valid && !useShipped\) \{ Qt\.callLater\(function\(\) \{ root\.useShipped = root\.opened \}\); return \}/.test(qml))
+  assert(/onFailed: root\.applyCatalog\(""\)/.test(qml) && qml.includes('if (!Model.fresh(r)) { Qt.callLater(function() { if (root.opened && root.stage === "own") root.stage = "shipped" }); return }'))
   assert(M.parseCatalog("x".repeat(M.readLimit("catalog") + 1)).valid === false) })
-t("settings: four checked values, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
-  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : null'))
+t("settings: checked values only, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
+  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : null'))
   same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); const w = "nord|#2e3440|#d8dee9|#81a1c1"; same([w, "", "nord", "nord|#2e3440|#d8dee9", "../x|#2e3440|#d8dee9|#81a1c1", "nord|red|#d8dee9|#81a1c1", w + "|x", null, 7].map(M.wearPref), [w, "", "", "", "", "", "", "", ""])
   same(M.parseWear(w), { id: "nord", background: "#2e3440", foreground: "#d8dee9", accent: "#81a1c1" }); assert.strictEqual(M.parseWear("x"), null) })
 t("wear: any catalog theme with colours; text colour from the ninth, else chosen to read", () => {
@@ -222,7 +233,7 @@ t("chosen-language words: plain text, plural forms, odd input ignored", () => { 
 t("works on older Omarchy shells: no types that only newer shells have", () => assert(!/\b(Commons\.Translations|Commons\.I18n|I18n\.|FilterInput|WatchedFile|Style\.bar\.iconSize)\b/.test(code)))
 t("system language: from the shell's file, then $LANG, else English", () => same([["fr\n", ""], ["", "de_DE.UTF-8"], ["xx", "ja_JP"], ["", ""], [null, undefined], ["../x", "C"], ["pt-BR", "en_US.UTF-8"]].map((a) => M.systemLanguage(a[0], a[1])), ["fr", "de", "ja", "en", "en", "en", "en"]))
 t("numbers are plain digits", () => same([0, 7, 7586, -3, 2.9, NaN, "5", null].map(M.num), ["0", "7", "7586", "0", "2", "0", "0", "0"]))
-t("nothing runs after the panel closes inside a click handler (the clicked item is gone by then)", () => { assert(!/root\.close\(\)\s*;\s*\S/.test(qml)); same(qml.match(/onClicked: root\.openLink\([^\n]+/g), ["onClicked: root.openLink(morePill.modelData)", "onClicked: root.openLink(socialPill.modelData[0])"]) })
+t("nothing runs after the panel closes inside a click handler (the clicked item is gone by then)", () => { assert(!/root\.close\(\)\s*;\s*\S/.test(qml)); same(qml.match(/onClicked: root\.openLink\([^\n]+/g), ['onClicked: root.openLink("desktop")', "onClicked: root.openLink(morePill.modelData)", "onClicked: root.openLink(socialPill.modelData[0])"]) })
 t("new apps: the 30 days before the catalog was made, newest first, bulk imports and bad dates left out", () => {
   const mk = (apps, g) => M.parseCatalog(JSON.stringify({ generated_at: g, categories: [{ id: "x", name: "X" }, { id: "new", name: "Fake" }], apps }))
   const A = (id, added, extra) => Object.assign({ id, name: id, category: "x", added }, extra || {})
@@ -280,7 +291,8 @@ t("remove waits for the desktop app's own yes when it offers that check", () => 
   same(M.handOffs(q, inst, [], e("vlc", ["vlc"]), M.parseBase(""), "vlc"), [])
   same([M.removeCandidate(q, inst, e("vlc", ["vlc"]), sys), M.removeCandidate(q, inst, e("btop", ["btop"]), sys), M.removeCandidate(q, inst, e("zz", ["zz"]), sys), M.removeCandidate(plain, inst, e("vlc", ["vlc"]), sys), M.removeCandidate(q, inst, e("VLC;id", ["vlc"]), sys), M.removeCandidate(q, inst, e("vlc", ["vlc"]), M.parseBase(""))], ["vlc", "", "", "", "", ""])
   const cs = M.canRemoveScript(); assert(/exec "\$a" --can-remove "\$1"$/.test(cs) && /\|\| exit 2;/.test(cs) && !/pacman|xdg-open/.test(cs)) })
-t("no sudo, pkexec, curl, wget, systemctl", () => assert(!/\b(sudo|pkexec|curl|wget|systemctl|checkupdates)\b/.test(code.replace(/`checkupdates`/g, "").replace(/var HELP = \[[\s\S]*?\n\]\n/, ""))))   // the helper's question words are text, not commands
+t("no sudo, pkexec, wget, systemctl; the one download tool is named once, inside Refresh", () => { const bare = code.replace(/`checkupdates`/g, "").replace(/var HELP = \[[\s\S]*?\n\]\n/, "")
+  assert(!/\b(sudo|pkexec|wget|systemctl|checkupdates)\b/.test(bare)); same(bare.match(/\bcurl\b/g), ["curl"]); assert(/\bcurl\b/.test(M.refreshScript())) })   // the helper's question words are text, not commands
 t("no retired names", () => { for (const f of fs.readdirSync(dir, {recursive:true})) { const p = path.join(dir, f)
   if (!f.startsWith(".git") && !f.startsWith("screenshots") && fs.statSync(p).isFile() && !/\.(png|jpg|webp)$/.test(f)) assert(!/old ?marquee/i.test(fs.readFileSync(p, "utf8")), f) } })
 t("manifest", () => { const m = JSON.parse(read("manifest.json")); assert.strictEqual(m.id, "kernlux.omarchy-store"); assert.strictEqual(m.license, "MIT")
@@ -302,10 +314,163 @@ t("sort: store order, newest, most popular and by name; the list given is never 
     assert(l.filter((i) => i.when !== "").length > l.length * (few ? 0.4 : 0.9), k + " dates"); assert(l.filter((i) => i.pop > 0).length > l.length * (few ? 0.2 : 0.3), k + " popularity") }
   const g = M.sortItems(M.sectionItems(real, "games"), "new"); assert(g.length > 50); for (let i = 1; i < g.length; i++) assert(g[i - 1].when >= g[i].when || g[i].when === "")
   // the panel: one saved choice, sorted copy only where the drop-down shows, the caret is drawn
-  assert(qml.includes('readonly property var shown: sortView && sort !== "" ? Model.sortItems(listed, sort) : listed') && qml.includes('function pickSort(mode) { if (hostWidget) hostWidget.setSort(mode); sortOpen = false; cursor = 0 }') && qml.includes('readonly property string sort: Model.sortMode(prefs.sort)'))
+  assert(qml.includes('readonly property var shown: sortView && sort !== "" ? Model.sortItems(filtered, sort) : filtered') && qml.includes('function pickSort(mode) { if (hostWidget) hostWidget.setSort(mode); sortOpen = false; cursor = 0 }') && qml.includes('readonly property string sort: Model.sortMode(prefs.sort)'))
   assert(!qml.includes("cursorDelegate: Item {}") && /cursorDelegate: Rectangle \{[^}]*visible: filterInput\.activeFocus\s*SequentialAnimation \{\s*running: root\.opened && caret\.visible/.test(qml)) })
+t("saved and recently viewed: checked keys only, newest first, capped; markup never becomes a key", () => {
+  same([M.keyOf({ kind: "app", id: "vlc" }), M.keyOf({ kind: "theme", id: "nord" }), M.keyOf({ kind: "plugin", id: "a.b" }), M.keyOf({ kind: "app", id: "../x" }), M.keyOf({ kind: "x", id: "vlc" }), M.keyOf(null), M.keyOf("a:vlc")], ["a:vlc", "t:nord", "p:a.b", "", "", "", ""])
+  same(M.parseKeys("a:vlc,t:nord,a:vlc,<b>,x:y,a:../etc,,p:a.b", 10), ["a:vlc", "t:nord", "p:a.b"]); same([M.parseKeys(null, 5), M.parseKeys(7, 5), M.parseKeys("a:x,".repeat(9000), 5)], [[], [], []])
+  same([M.favsPref("a:vlc,<img>,t:nord"), M.recentPref("a:1,a:2,a:3,a:4,a:5,a:6,a:7,a:8,a:9,a:10,a:11,a:12,a:13"), M.favsPref({})], ["a:vlc,t:nord", "a:1,a:2,a:3,a:4,a:5,a:6,a:7,a:8,a:9,a:10,a:11,a:12", ""])
+  same([M.toggleKey("a:vlc", "t:nord", 5), M.toggleKey("t:nord,a:vlc", "t:nord", 5), M.toggleKey("a:vlc", "<b>", 5), M.toggleKey("a:1,a:2", "a:3", 2)], ["t:nord,a:vlc", "a:vlc", "a:vlc", "a:3,a:1"])
+  same([M.pushKey("a:1,a:2,a:3", "a:3", 3), M.pushKey("a:1,a:2,a:3", "a:4", 3), M.pushKey("", "bad", 3)], ["a:3,a:1,a:2", "a:4,a:1,a:2", ""]); same([M.hasKey("a:vlc,t:nord", "t:nord"), M.hasKey("a:vlc", ""), M.hasKey("a:vlc", "a:vl")], [true, false, false])
+  const L = [{ kind: "app", id: "x" }, { kind: "theme", id: "x" }, { kind: "app", id: "y" }]; same(M.itemsFor(L, ["t:x", "a:gone", "a:y"]).map(M.keyOf), ["t:x", "a:y"]); same([M.itemsFor(null, ["a:x"]), M.itemsFor(L, null)], [[], []])
+  assert(qml.includes('function toggleFav(e) { if (hostWidget && e) hostWidget.save("favs", Model.toggleKey(favs, Model.keyOf(e), Model.MAX_FAVS)) }') && qml.includes('if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)')) })
+t("themes on this computer: folder names only, by a fixed read-only script; apply hands one checked name to Omarchy's own command", () => {
+  const cp = require("child_process"), os = require("os"), home = fs.mkdtempSync(path.join(os.tmpdir(), "themes-")), sys = path.join(home, "sys")
+  try {
+    for (const n of ["nord", "my-theme", "Bad Name", "$(id)"]) fs.mkdirSync(path.join(home, ".config/omarchy/themes", n), { recursive: true }); fs.mkdirSync(path.join(sys, "themes/tokyo-night"), { recursive: true })
+    fs.writeFileSync(path.join(home, ".config/omarchy/themes/a-file"), "x"); fs.mkdirSync(path.join(home, ".local/state/omarchy/current"), { recursive: true }); fs.writeFileSync(path.join(home, ".local/state/omarchy/current/theme.name"), "my-theme\nsecond line\n")
+    const r = cp.spawnSync("bash", ["-c", M.themesScript()], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, OMARCHY_PATH: sys } }), th = M.parseThemes(r.stdout)
+    same([r.status, th.known, Object.keys(th.has).sort(), th.current], [0, true, ["t:my-theme", "t:nord", "t:tokyo-night"], "my-theme"])
+    const none = M.parseThemes(cp.spawnSync("bash", ["-c", M.themesScript()], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: path.join(home, "nobody"), OMARCHY_PATH: path.join(home, "nowhere") } }).stdout); same([none.known, Object.keys(none.has), none.current], [true, [], ""])
+    same([M.themeName(th, { kind: "theme", install: "nord" }), M.themeName(th, { kind: "theme", install: "gone" }), M.themeName(th, { kind: "app", install: "nord" }), M.themeName(th, { kind: "theme", install: "../nord" }), M.themeName(M.parseThemes(""), { kind: "theme", install: "nord" }), M.themeName(null, null)], ["nord", "", "", "", "", ""])
+  } finally { fs.rmSync(home, { recursive: true, force: true }) }
+  assert(!/sudo|curl|\brm\b|>|\bcat\b/.test(M.themesScript().replace("2>/dev/null", ""))); same(["nord", "tokyo-night", "", "Nord", "a b", "-x", "$(id)", "a;b", null, 7].map(M.themeArg), ["nord", "tokyo-night", "", "", "", "", "", "", "", ""])
+  same([M.parseThemes("=<b>\n<img>\nok\n").current, Object.keys(M.parseThemes("=<b>\n<img>\nok\n").has)], ["", ["t:ok"]])
+  const it = M.parseCatalog(JSON.stringify({ apps: [], themes: [{ id: "a", name: "A", install_name: "a-theme" }, { id: "b", name: "B", install_name: "../b" }, { id: "c", name: "C" }] })).items; same(it.map((i) => i.install), ["a-theme", "", ""])
+  assert(read("BarWidget.qml").includes('var theme = Model.themeArg(name)\n    if (theme !== "") Commons.Util.execArgv(["omarchy-theme-set", theme])') && qml.includes('if (hostWidget && themeHere !== "" && !themeCurrent) { hostWidget.applyTheme(themeHere); appliedTheme = themeHere }')) })
+t("show: installed, not installed, by source, verified; only choices that split the list", () => {
+  const ins = M.parseInstalled("vlc\n"), th = M.parseThemes("nord\n=nord\n"), mk = (id, o) => Object.assign({ kind: "app", id, pkgs: [id], method: "pacman", repo: "extra" }, o)
+  const L = [mk("vlc"), mk("mpv"), mk("yay", { method: "aur", repo: "" }), { kind: "theme", id: "n", install: "nord" }, { kind: "theme", id: "g", install: "gone" }, { kind: "plugin", id: "p", verified: true }, { kind: "plugin", id: "q", verified: false }], ids = (l) => l.map((i) => i.id).join("")
+  same(["installed", "missing", "official", "aur", "verified", "", "<b>", null].map((m) => ids(M.showFilter(L, m, ins, th))), ["vlcn", "mpvyayg", "vlcmpv", "yay", "p", "vlcmpvyayngpq", "vlcmpvyayngpq", "vlcmpvyayngpq"])
+  same(M.showChoices(L, ins, th), [{ id: "installed", count: 2 }, { id: "missing", count: 3 }, { id: "official", count: 2 }, { id: "aur", count: 1 }, { id: "verified", count: 1 }])
+  same([M.showChoices([mk("vlc"), mk("mpv")], M.parseInstalled(""), th), M.showChoices([mk("vlc")], ins, th), M.showChoices(null, ins, th), M.showFilter(null, "aur", ins, th)], [[], [], [], []]); assert(M.showFilter(L, "", ins, th) === L)
+  same(["installed", "aur", "x", "", null, "__proto__"].map(M.showMode), ["installed", "aur", "", "", "", ""]) })
+t("more like this: same kind and category, never itself, words in common first", () => {
+  const real = M.assemble(M.parseCatalog(read("assets/catalog.json")), M.parsePlugins(read("assets/plugins.json")), null), vlc = real.items.find((i) => i.id === "vlc" && i.kind === "app"), like = M.similar(real.items, vlc, 5)
+  assert(like.length === 5 && like.every((i) => i.kind === "app" && i.cat === vlc.cat && i.id !== "vlc")); same([M.similar(null, vlc, 5), M.similar(real.items, null, 5), M.similar([vlc], vlc, 5)], [[], [], []])
+  const th = real.items.find((i) => i.kind === "theme"); assert(M.similar(real.items, th, 3).every((i) => i.kind === "theme" && i.id !== th.id)) })
+t("refresh: one fixed address, only on a click, only without the desktop app; data that is then checked like any catalog", () => {
+  const s = M.refreshScript(), cp = require("child_process"), os = require("os"), tmp = fs.mkdtempSync(path.join(os.tmpdir(), "refresh-"))
+  assert.strictEqual(M.CATALOG_URL, "https://omarchystore.com/catalog.json"); for (const flag of ["--proto =https", "--proto-redir =https", "--max-redirs 0", "--max-filesize 8388608", "--max-time 40", "--tlsv1.2", '-- "$1"']) assert(s.includes(flag), flag)
+  assert(!/sudo|\| *(ba)?sh|eval|chmod|\bsource\b|\$\{?2/.test(s) && !/-L\b|--location|-k\b|--insecure/.test(s))
+  try { // any other address is refused before anything is fetched or written
+    for (const u of ["https://example.com/catalog.json", "http://omarchystore.com/catalog.json", "https://omarchystore.com/catalog.json?x", "https://omarchystore.com/other", "", "-o/tmp/x"]) same(cp.spawnSync("bash", ["-c", s, "omarchy-store", u], { env: { PATH: process.env.PATH, HOME: tmp, XDG_CACHE_HOME: tmp } }).status, 2)
+    same(fs.readdirSync(tmp), [])
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }) }
+  assert(/Loader \{\s*active: root\.opened && root\.refreshing && root\.canRefresh\s*sourceComponent: Component \{\s*Process \{\s*id: refreshProcess\s*command: \["bash", "-c", Model\.refreshScript\(\), "omarchy-store", Model\.CATALOG_URL\]/.test(qml))
+  assert(qml.includes("readonly property bool canRefresh: appChecked && !appInstalled") && qml.includes('function refresh() { if (canRefresh && !refreshing) { refreshState = ""; refreshing = true } }'))
+  same(qml.match(/root\.refresh\(\)/g), ["root.refresh()"]); assert(/onClicked: root\.refresh\(\)/.test(qml) && !/refreshing = true/.test(qml.replace('refreshState = ""; refreshing = true', "")))
+  // which catalog wins: the newer of the two found here, and only if it is not older than the shipped copy
+  const mk = (day) => M.parseCatalog(JSON.stringify({ generated_at: day + "T00:00:00Z", apps: [] })), old = mk("2020-01-01"), a = mk("2099-01-01"), b = mk("2099-01-02"), bad = M.parseCatalog("{")
+  same([M.newer(a, b) === b, M.newer(b, a) === b, M.newer(a, bad) === a, M.newer(null, b) === b, M.newer(bad, null), M.newer(a, a) === a], [true, true, true, true, null, true])
+  same([M.fresh(a), M.fresh(old), M.fresh(bad), M.fresh(null), M.fresh(mk("not-a-day"))], [true, false, false, false, false])
+  const shipped = M.parseCatalog(read("assets/catalog.json")); assert.strictEqual(M.SHIPPED_DAY, shipped.made); assert(M.fresh(shipped) && /^\d{4}-\d{2}-\d{2}$/.test(M.SHIPPED_DAY)) })
+t("app screenshots: shipped copies only, apps only, ids from the shipped list; every file is a small listed JPEG", () => { const ix = M.parseIconIndex(read("assets/appshots/index.json")), ids = JSON.parse(read("assets/appshots/index.json"))
+  same([M.shotFile(ix, { kind: "app", id: "vlc" }), M.shotFile(ix, { kind: "theme", id: "vlc" }), M.shotFile(ix, { kind: "app", id: "../x" }), M.shotFile(ix, { kind: "app", id: "no-such-app-here" }), M.shotFile(null, { kind: "app", id: "vlc" })], ["assets/appshots/vlc.jpg", "", "", "", ""])
+  const files = fs.readdirSync(path.join(dir, "assets/appshots")).filter((f) => f !== "index.json").sort(); same(files, ids.map((i) => i + ".jpg").sort()); assert(ids.length > 300)
+  const apps = new Set(M.parseCatalog(read("assets/catalog.json")).items.filter((i) => i.kind === "app").map((i) => i.id)); let total = 0
+  for (const f of files) { const b = fs.readFileSync(path.join(dir, "assets/appshots", f)); total += b.length; assert(b[0] === 0xff && b[1] === 0xd8 && b.length < 120000, f); assert(apps.has(f.slice(0, -4)), f) }
+  assert(total < 12 * 1024 * 1024, "screenshots take " + total); assert(!/dl\.flathub\.org|"screenshots"/.test(read("assets/catalog.json"))) })
+t("theme dates: checked ids and days; an undated theme gets its day, a dated one keeps its own", () => {
+  same(M.parseDates(JSON.stringify({ nord: "2026-11-02", "../x": "2026-11-02", bad: "yesterday", odd: "2026-13-40", n: 7 })), { "t:nord": "2026-11-02" }); same([M.parseDates("["), M.parseDates("[]"), M.parseDates(null)], [{}, {}, {}])
+  const c = M.parseCatalog(JSON.stringify({ apps: [], themes: [{ id: "nord", name: "Nord" }, { id: "own", name: "Own", updated: "2026-12-01" }, { id: "none", name: "None" }] })), out = M.assemble(c, null, null, M.parseDates(JSON.stringify({ nord: "2026-11-02", own: "2020-01-01" })))
+  same(out.items.map((i) => i.when), ["2026-11-02", "2026-12-01", ""]); same(c.items.map((i) => i.when), ["", "2026-12-01", ""]); same(M.assemble(c, null, null).items.map((i) => i.when), ["", "2026-12-01", ""])
+  const real = M.assemble(M.parseCatalog(read("assets/catalog.json")), null, null, M.parseDates(read("assets/theme-dates.json"))).items.filter((i) => i.kind === "theme"); assert(real.filter((i) => i.when !== "").length > real.length * 0.9, "dated themes") })
+t("featured shelf: the store's picks that have a shipped logo, in the store's order; letter tiles only when too few have one", () => {
+  const ix = M.parseIconIndex(JSON.stringify(["a", "b", "c", "d", "e", "f"])), mk = (id) => ({ kind: "app", id }), ids = (l) => l.map((i) => i.id).join("")
+  same([ids(M.featuredPicks(["x", "a", "y", "b", "c", "d", "e"].map(mk), ix)), ids(M.featuredPicks(["x", "a", "b"].map(mk), ix)), ids(M.featuredPicks(["x", "y"].map(mk), null))], ["abcde", "abx", "xy"])
+  same([M.featuredPicks(null, ix), M.featuredPicks([], ix)], [[], []]); assert(M.featuredPicks("abcdefabcdefabcdef".split("").map(mk), ix).length === 12)
+  const real = M.parseCatalog(read("assets/catalog.json")), shown = M.featuredPicks(real.featured, M.parseIconIndex(read("assets/icons/index.json")))
+  assert(shown.length >= 5 && shown.every((i) => fs.existsSync(path.join(dir, "assets/icons", i.id + ".png"))), "a featured pick without a logo"); assert(real.sections[0].id === "featured" && real.sections[0].count <= 12)
+  assert(qml.includes("readonly property var featuredItems: catalog ? Model.featuredPicks(catalog.featured, icons) : []") && qml.includes('sectionList = s.id === "featured" ? featuredItems : Model.sectionItems(catalog, s.id)')) })
+t("the catalog's day is always on the front page; Refresh and its ? only without the desktop app; the plugin list is read after the catalog", () => {
+  assert(qml.includes('visible: root.front && root.group === "" && root.appChecked && root.catalog !== null') && /id: refreshButtons\s*visible: root\.canRefresh/.test(qml))
+  assert(qml.includes('root.appInstalled ? "  \\u00B7  " + root.tr("catalogAuto") : ""'))
+  // the long plugin list: only when something needs it, after the catalog, and only once
+  assert(/active: root\.opened && root\.catalogState !== "loading" && root\.pluginsWanted && !root\.pluginsKept\s*sourceComponent: Component \{\s*FileView \{\s*path: Qt\.resolvedUrl\("assets\/plugins\.json"\)/.test(qml))
+  assert(qml.includes('readonly property bool pluginsNeeded: query !== "" || group !== "" || showHelp || (entry !== null && entry.kind === "plugin") || Model.hasPluginKey(favs) || Model.hasPluginKey(recent)'))
+  same(["p:a.b", "a:x,p:y", "a:x", "a:p:", "", null].map(M.hasPluginKey), [true, true, false, false, false, false])
+  same([M.parsePluginHead(read("assets/plugins-head.json")), M.parsePluginHead('{"count":-1}'), M.parsePluginHead('{"count":"7"}'), M.parsePluginHead("["), M.parsePluginHead('{"count":99999}'), M.parsePluginHead(null)], [M.parsePlugins(read("assets/plugins.json")).items.length, 0, 0, 0, 0, 0])
+  const c = M.parseCatalog(JSON.stringify({ apps: [{ id: "a", name: "A", category: "tools" }], categories: [{ id: "tools", name: "Tools" }] }))
+  same([M.assemble(c, undefined, null).sections.map((s) => s.id + s.count), M.assemble(c, null, null).sections.map((s) => s.id + s.count)], [["tools1", "plugins-1"], ["tools1"]]); same(M.assemble(c, undefined, null, null, 7665).sections.map((s) => s.id + s.count), ["tools1", "plugins7665"]) })
+t("opening is quick: clean text is only measured, an app's long text waits for its page, a catalog already read is not read again", () => {
+  for (const s of ["plain words", "", "a  b", " a", "a ", "a\tb", "a\u00a0b", "a\nb\r\n c", "x\u202ey", "\u0000", "a\u2028b", "n".repeat(90)]) same(M.clean(s, 60), s.replace(M.BAD_CHARS, " ").replace(/\s+/g, " ").trim().slice(0, 60))
+  const r = M.parseCatalog(JSON.stringify({ apps: [{ id: "a", name: "A", description: "  long\n\ntext <b>x</b> " + "w ".repeat(900) }, { id: "b", name: "B" }], themes: [{ id: "t", name: "T", description: "theme  text" }] }))
+  assert(typeof Object.getOwnPropertyDescriptor(r.items[0], "about").get === "function"); assert(r.items[0].about.startsWith("long text <b>x</b> w w") && r.items[0].about.length <= 700 && r.items[0].about.endsWith("\u2026"))
+  assert(Object.getOwnPropertyDescriptor(r.items[0], "about").value === r.items[0].about); same([r.items[1].about, r.items[2].about, JSON.parse(JSON.stringify(r.items[1])).about], ["", "theme text", ""])
+  const copy = {}; for (const k in r.items[0]) copy[k] = r.items[0][k]; assert(copy.about === r.items[0].about)
+  same([M.stamp("abc"), M.stamp(""), M.stamp(null)], ["3:abc:abc", "", ""]); assert(M.stamp("x".repeat(500) + "1") !== M.stamp("x".repeat(500) + "2") && M.stamp("x".repeat(500)) !== M.stamp("x".repeat(501)))
+  assert(qml.includes('if (had && had.mark === mark) return had.result') && qml.includes('if (r.valid && r === baseCatalog && catalog !== null) { catalogState = "ready"; return }'))
+  assert(!/catalog = null|baseCatalog = null;/.test(qml), "the catalog is kept between openings")
+  same(qml.match(/active: root\.opened && !root\.warm\n/g).length, 5) })
+t("no sentence in any word list is long enough to be cut", () => { for (const f of fs.readdirSync(path.join(dir, "i18n"))) { const o = JSON.parse(read("i18n/" + f))
+  for (const k in o) for (const v of typeof o[k] === "string" ? [o[k]] : Object.values(o[k])) assert(v.length <= M.MAX_WORD - 40, f + " " + k + " is " + v.length + " long") } })
+t("My themes: every theme folder and its pictures by one fixed read-only listing; names are checked, nothing is opened", () => {
+  const cp = require("child_process"), os = require("os"), home = fs.mkdtempSync(path.join(os.tmpdir(), "mine-")), sys = path.join(home, "sys"), bin = path.join(home, "bin"), log = path.join(home, "log")
+  const mk = (p, body) => { fs.mkdirSync(path.dirname(path.join(home, p)), { recursive: true }); fs.writeFileSync(path.join(home, p), body === undefined ? "x" : body) }
+  const stub = (n, body) => { mk("bin/" + n, "#!/bin/bash\n" + body + "\n"); fs.chmodSync(path.join(bin, n), 0o755) }
+  try {
+    const png = (w, h) => { const b = Buffer.alloc(40); Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(b); b.writeUInt32BE(w, 16); b.writeUInt32BE(h, 20); return b }
+    const jpg = Buffer.concat([Buffer.from("ffd8ffe000104a464946", "hex"), Buffer.alloc(40)]), pad = Buffer.alloc(40, 0x41)
+    const bodies = { "2-b.png": png(3840, 2160), "10-z.jpg": jpg, "1-a.jpg": png(30000, 30000), "x y (2).webp": Buffer.concat([Buffer.from("524946460000000057454250565038580a00000000000000ff0e00", "hex"), Buffer.from("6f0800", "hex"), Buffer.alloc(20)]), "sys-only.jpg": pad }
+    for (const f of ["2-b.png", "10-z.jpg", "1-a.jpg", "x y (2).webp", "clip.mp4", ".hidden.jpg", "notes.txt", "$(touch pwned).jpg", "bad;name.jpg"]) mk(".config/omarchy/themes/nord/backgrounds/" + f, bodies[f] || jpg)
+    mk(".config/omarchy/themes/nord/backgrounds/tiny.jpg", "x")
+    fs.mkdirSync(path.join(home, ".config/omarchy/themes/nord/backgrounds/intros")); fs.symlinkSync("/etc/passwd", path.join(home, ".config/omarchy/themes/nord/backgrounds/link.jpg"))
+    mk(".config/omarchy/themes/My Theme/backgrounds/one.jpg", jpg); mk(".config/omarchy/themes/$(id)/backgrounds/a.jpg"); mk(".config/omarchy/themes/-dash/backgrounds/a.jpg"); mk(".config/omarchy/themes/bare/colors.toml")
+    mk("elsewhere/backgrounds/w.jpg", jpg); fs.symlinkSync(path.join(home, "elsewhere"), path.join(home, ".config/omarchy/themes/linked"))
+    mk("sys/themes/tokyo-night/backgrounds/1-t.jpg", jpg); mk("sys/themes/tokyo-night/backgrounds/2-t.jpg", jpg); mk("sys/themes/nord/backgrounds/sys-only.jpg", pad); mk("sys/themes/laptop-only/hardware", "some,board\n"); mk("sys/themes/laptop-only/backgrounds/a.jpg")
+    mk(".config/omarchy/backgrounds/nord/own.jpg", jpg); mk(".config/omarchy/backgrounds/tokyo-night/mine.png", jpg)
+    mk(".local/state/omarchy/current/theme.name", "nord\nsecond\n"); mk(".local/state/omarchy/current/theme/backgrounds/2-b.png"); fs.symlinkSync(path.join(home, ".local/state/omarchy/current/theme/backgrounds/2-b.png"), path.join(home, ".local/state/omarchy/current/background"))
+    mk(".local/state/omarchy/theme-backgrounds/tokyo-night", path.join(home, ".local/state/omarchy/current/theme/backgrounds/2-t.jpg") + "\n"); mk(".local/state/omarchy/theme-backgrounds/My Theme", "/x/<b>.jpg\n")
+    stub("omarchy-theme-available", "exit 1"); stub("omarchy-theme-set", `echo "set $*" >> "${log}"; printf '%s\\n' "$1" > "$HOME/.local/state/omarchy/current/theme.name"; mkdir -p "$HOME/.local/state/omarchy/current/theme/backgrounds"; : > "$HOME/.local/state/omarchy/current/theme/backgrounds/1-t.jpg"`)
+    stub("omarchy-theme-bg-set", `echo "bg $*" >> "${log}"`); stub("omarchy-theme-remove", `echo "remove $*" >> "${log}"`)
+    const env = { PATH: bin + ":" + process.env.PATH, HOME: home, OMARCHY_PATH: sys, OMARCHY_PACKAGED_THEMES_PATH: path.join(sys, "themes") }, sh = (script, ...args) => cp.spawnSync("bash", ["-c", script, "omarchy-store", ...args], { encoding: "utf8", env, cwd: home })
+    const out = sh(M.myThemesScript()), my = M.parseMyThemes(out.stdout), list = M.myThemeList(my, [{ kind: "theme", install: "tokyo-night", name: "Tokyo Night <b>" }], null, null)
+    same([out.status, my.known, my.current, my.shown], [0, true, "nord", "t/2-b.png"])
+    same(list.map((x) => [x.name, x.title, x.kind, x.current, x.removable, x.start, x.walls.map((w) => w.key)]), [
+      ["nord", "Nord", "u", true, false, "t/2-b.png", ["o/own.jpg", "t/1-a.jpg", "t/2-b.png", "t/10-z.jpg", "t/clip.mp4", "t/sys-only.jpg", "t/x y (2).webp"]],
+      ["bare", "Bare", "u", false, true, "", []], ["linked", "Linked", "l", false, false, "", ["t/w.jpg"]], ["My Theme", "My Theme", "u", false, true, "", ["t/one.jpg"]],
+      ["tokyo-night", "Tokyo Night <b>", "s", false, false, "t/2-t.jpg", ["o/mine.png", "t/1-t.jpg", "t/2-t.jpg"]]])
+    // drawn as thumbnails: JPEGs, and other kinds only when their own header says they are small enough; the rest by name
+    same(list[0].walls.filter((w) => w.thumb).map((w) => w.file), ["own.jpg", "2-b.png", "10-z.jpg", "x y (2).webp"])
+    same([M.drawable(png(5000, 4000).toString("hex", 0, 32)), M.drawable(png(5000, 4001).toString("hex", 0, 32)), M.drawable(png(0, 9).toString("hex", 0, 32)), M.drawable("474946383961ff00ff00" + "0".repeat(44)), M.drawable("474946383961ffffffff" + "0".repeat(44)), M.drawable("41".repeat(32)), M.drawable("ffd8ff"), M.drawable(null)], [true, false, false, true, false, false, false, false])
+    same(M.myThemeList(M.parseMyThemes(out.stdout.split("\n").slice(0, -3).join("\n")), [], null, null)[0].walls.filter((w) => w.thumb), [])   // a header line missing: nothing is drawn
+    same([list[0].hero.file, list[0].first, list[1].hero, list[1].first, list[4].hero.file, M.wallOf(list[0], "t/clip.mp4").video, M.wallOf(list[0], "t/nope"), M.myTheme(list, "nope")], ["2-b.png", "t/2-b.png", null, "", "2-t.jpg", true, null, null])
+    assert(list[0].walls.every((w) => w.path.startsWith(home + "/") && !w.path.includes("/../")) && !fs.existsSync(path.join(home, "pwned")))
+    // what was just applied or removed here shows at once
+    const after = M.myThemeList(my, [], { name: "tokyo-night", key: "o/mine.png" }, { "t:bare": true }); same(after.map((x) => [x.name, x.current, x.removable, x.start]), [["tokyo-night", true, false, "o/mine.png"], ["linked", false, false, ""], ["My Theme", false, true, ""], ["nord", false, true, ""]])
+    for (const junk of ["", null, 7, "=<b>\n+x\nt\t../x\tu\t\nt\tok\tz\t\n/etc/passwd\n", "x".repeat(2000001)]) same(M.myThemeList(M.parseMyThemes(junk), [], null, null), [])
+    same(M.parseMyThemes("=a\nr\tu\t/h/t\nt\ta\tu\t\n/h/t/a/backgrounds/../../../../etc/shadow.jpg\n/h/t/a/x/1.jpg\n/h/t/b/backgrounds/1.jpg\n/h/t/a/backgrounds/1.jpg\n/h/t/a/backgrounds/1.svg\n").themes[0].walls.map((w) => w.path), ["/h/t/a/backgrounds/1.jpg"])
+    // the listing only lists
+    assert(!/sudo|curl|\brm\b|\bcat\b|\bcp\b|\bmv\b|>(?!\/dev\/null)/.test(M.myThemesScript().replace(/2>\/dev\/null/g, "").replace(/>\/dev\/null 2>&1/g, "")))
+    // choosing: Omarchy's own two commands, names as arguments
+    const runs = (...args) => { fs.rmSync(log, { force: true }); fs.writeFileSync(path.join(home, ".local/state/omarchy/current/theme.name"), "nord\n"); const r = sh(M.useThemeScript(), ...args); return [r.status, fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim().split("\n") : []] }
+    const cur = home + "/.local/state/omarchy/current/theme/backgrounds/"
+    same(runs("nord", "t", "2-b.png"), [0, []])                                                     // already showing
+    fs.writeFileSync(cur + "1-a.jpg", "x"); same(runs("nord", "t", "1-a.jpg"), [0, ["bg " + cur + "1-a.jpg"]])
+    same(runs("nord", "o", "own.jpg"), [0, ["bg " + home + "/.config/omarchy/backgrounds/nord/own.jpg"]])
+    same(runs("tokyo-night", "t", "1-t.jpg"), [0, ["set tokyo-night", "bg " + cur + "1-t.jpg"]])
+    same(runs("tokyo-night", "t", ""), [0, ["set tokyo-night"]]); same(runs("tokyo-night", "t", "gone.jpg"), [0, ["set tokyo-night"]])
+    same(runs("$(touch pwned)", "t", "$(touch pwned).jpg"), [0, ["set $(touch pwned)"]]); assert(!fs.existsSync(path.join(home, "pwned")))
+    same([runs("", "t", "a.jpg"), runs("../x", "t", "a.jpg"), runs("-x", "t", ""), runs("tokyo-night", "t", "../../x.jpg"), runs("tokyo-night", "t", "-x.jpg")], [[1, []], [1, []], [1, []], [1, []], [1, []]])
+    same([["nord", "t/1-a.jpg"], ["My Theme", "o/x y (2).webp"], ["nord", ""], ["nord", "t/clip.mp4"], ["../nord", "t/a.jpg"], ["nord", "t/../a.jpg"], ["nord", "x/a.jpg"], ["nord", "t/a.svg"], ["-n", "t/a.jpg"], ["nord", "t/$(id).jpg"], ["a/b", ""], ["nord", 7], [null, null]].map((a) => { const u = M.useThemeArgs(a[0], a[1]); return u ? [u.name, u.kind, u.file] : null }),
+      [["nord", "t", "1-a.jpg"], ["My Theme", "o", "x y (2).webp"], ["nord", "t", ""], ["nord", "t", "clip.mp4"], null, null, null, null, null, null, null, null, null])
+    // removing: only your own real folder, never the theme in use, never Omarchy's own, never a link
+    const rm = (name) => { fs.rmSync(log, { force: true }); fs.writeFileSync(path.join(home, ".local/state/omarchy/current/theme.name"), "nord\n"); const r = sh(M.removeThemeScript(), name); return [r.status, fs.existsSync(log) ? fs.readFileSync(log, "utf8").trim() : ""] }
+    same([rm("bare"), rm("My Theme"), rm("nord"), rm("tokyo-night"), rm("linked"), rm("nope"), rm(""), rm("."), rm(".."), rm("nord/../bare"), rm("-rf")], [[0, "remove bare"], [0, "remove My Theme"], [1, ""], [1, ""], [1, ""], [1, ""], [1, ""], [1, ""], [1, ""], [1, ""], [1, ""]])
+    assert(fs.existsSync(path.join(home, ".config/omarchy/themes/bare")), "the stub removed nothing; the script itself deletes nothing"); assert(!/\brm\b|sudo/.test(M.removeThemeScript()) && !/\brm\b|sudo|curl/.test(M.useThemeScript()))
+    same(["nord", "My Theme", "a.b_c+d", "", ".x", "-x", "a/b", "..", "a\nb", "x".repeat(65), "$(id)", null].map(M.myThemeArg), ["nord", "My Theme", "a.b_c+d", "", "", "", "", "", "", "", "", ""])
+  } finally { fs.rmSync(home, { recursive: true, force: true }) }
+  const panel = read("Panel.qml"), bw = read("BarWidget.qml"), mt = read("MyThemes.qml")
+  assert(!/Process|execArgv|Quickshell|FileView/.test(mt) && !/Process|execArgv|FileView/.test(read("Wall.qml")), "MyThemes and Wall draw only")
+  assert(bw.includes('var use = Model.useThemeArgs(name, key)\n    if (use) Commons.Util.execArgv(') && bw.includes('var gone = Model.myThemeArg(name)\n    if (gone !== "") Commons.Util.execArgv('))
+  // Remove: asked first, Cancel first, only for a removable theme; it is the last action and never the highlighted one
+  assert(panel.includes('else if (id === "remove" && t.removable) mineAsk = true') && panel.includes('if (!yes || !t || !t.removable || !host) return') && same(panel.match(/host\.removeTheme\(/g).length, 1) === undefined)
+  assert(mt.includes('model: ["cancel", "mineRemoveYes"]') && mt.includes('onClicked: mine.store.mineAnswer(answer.index === 1)') && /if \(t\.removable\) a\.push\(\{ id: "remove"[^\n]*\n\s*return a/.test(panel))
+  same([M.themeTitle("tokyo-night"), M.themeTitle("my_theme"), M.themeTitle("<b>"), M.themeTitle(null), M.wallLabel("10-lcr-5.jpg"), M.wallLabel("x y (2).webp")], ["Tokyo Night", "My Theme", "<b>", "", "Lcr 5", "X Y (2)"]) })
 t("i18n catalogs: same keys as en, every used key exists", () => { const en = JSON.parse(read("i18n/en.json")), keys = Object.keys(en).sort()
   for (const f of fs.readdirSync(path.join(dir, "i18n"))) same(Object.keys(JSON.parse(read("i18n/" + f))).sort(), keys)
-  for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])
+  for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?|mine\.store\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])
+  for (const m of qml.matchAll(/word: (?:[^\n]*? \? )?"([A-Za-z]+)"(?: : "([A-Za-z]+)")?/g)) for (const k of [m[1], m[2]]) assert(k === undefined || k in en, k)
   const used = new Set([...qml.matchAll(/(?:strings\.tn?|root\.trn?)\("([^"]+)"/g)].map((m) => m[1])); for (const k of keys) assert(used.has(k) || qml.includes(`"${k}"`), "unused key " + k) })
 console.log(`\n${n} checks passed`)

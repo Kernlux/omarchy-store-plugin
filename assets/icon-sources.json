@@ -1,0 +1,3512 @@
+{
+"0ad": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "0ad"
+},
+"ab-download-manager": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "com.abdownloadmanager.abdownloadmanager"
+},
+"abiword": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "abiword"
+},
+"activate-linux": {
+"from": "repository",
+"license": "GPL3",
+"origin": "github.com/mrglockenspiel/activate-linux"
+},
+"adriconf": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "adriconf"
+},
+"alligator": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "alligator"
+},
+"almanah": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "almanah"
+},
+"alsa-scarlett-gui": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "alsa-scarlett-gui"
+},
+"amethyst-mod-manager": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/chrisdkn/amethyst-mod-manager"
+},
+"amp-desktop": {
+"from": "arch-package",
+"license": "LicenseRef-proprietary",
+"origin": "amp-desktop-bin"
+},
+"amule": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "amule"
+},
+"android-file-transfer": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "android-file-transfer"
+},
+"angband": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "angband"
+},
+"antigravity": {
+"from": "arch-package",
+"license": "LicenseRef-Google-Antigravity",
+"origin": "antigravity"
+},
+"apachedirectorystudio": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "org.apache.directory.studio"
+},
+"aphototoollibre": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "me.ahola.aphototoollibre"
+},
+"app-icon-preview": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "app-icon-preview"
+},
+"appflowy": {
+"from": "repository",
+"license": "AGPL-3.0-or-later",
+"origin": "github.com/AppFlowy-IO/AppFlowy"
+},
+"appimagelauncher": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/TheAssassin/AppImageLauncher"
+},
+"apple-t2-audio-config": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/kaiT2en/KaiT2en-Fedora"
+},
+"arca": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "arca"
+},
+"ario": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ario"
+},
+"artcraft-launcher": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/craft-launcher"
+},
+"artikulate": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "artikulate"
+},
+"atomix": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "atomix"
+},
+"atril": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "atril"
+},
+"authenticator": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "authenticator"
+},
+"auto-multiple-choice": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "auto-multiple-choice"
+},
+"avidemux-qt": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "avidemux-qt"
+},
+"azote": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "azote"
+},
+"backintime": {
+"from": "repository",
+"license": "GPL-1.0-or-later",
+"origin": "github.com/bit-team/backintime"
+},
+"baka-mplayer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "baka-mplayer"
+},
+"balsa": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "balsa"
+},
+"biblioteca": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "biblioteca"
+},
+"birdfont": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "birdfont"
+},
+"bitcoin-qt": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "bitcoin-qt"
+},
+"blobby-volley-2": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "blobby2"
+},
+"blobwars": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "blobwars"
+},
+"blueman": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "blueman"
+},
+"blurble": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "blurble"
+},
+"bomber": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "bomber"
+},
+"bonzomatic": {
+"from": "arch-package",
+"license": "Unlicense",
+"origin": "bonzomatic"
+},
+"bookworm": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "bookworm"
+},
+"bovo": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "bovo"
+},
+"brlcad": {
+"from": "repository",
+"license": "LGPL-2.1-only AND BSD-3-Clause",
+"origin": "github.com/BRL-CAD/brlcad"
+},
+"bsnes-hd": {
+"from": "repository",
+"license": "GPL-3.0",
+"origin": "github.com/DerKoun/bsnes-hd"
+},
+"btrfs-assistant": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "btrfs-assistant"
+},
+"bubblejail": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/igo95862/bubblejail"
+},
+"buho": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "buho"
+},
+"bulky": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "bulky"
+},
+"buzz": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "buzz"
+},
+"cable": {
+"from": "repository",
+"license": "GPL-3.0",
+"origin": "github.com/magillos/Cable"
+},
+"cadcraft": {
+"from": "repository",
+"license": "Apache-2.0 OR MIT",
+"origin": "github.com/storytold/cadcraft"
+},
+"cairo-dock": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "cairo-dock cairo-dock-plug-ins"
+},
+"calligra": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "calligra"
+},
+"calligra-plan": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "calligra-plan"
+},
+"caph": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "caph"
+},
+"cards": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "cards"
+},
+"carla": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "carla"
+},
+"cartridges": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "cartridges"
+},
+"catfish": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "catfish"
+},
+"chatterino2": {
+"from": "flathub",
+"license": "MIT",
+"origin": "com.chatterino.chatterino"
+},
+"checkmate": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "checkmate"
+},
+"cherrytree": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "cherrytree"
+},
+"chess-clock": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "chess-clock"
+},
+"chipass": {
+"from": "arch-package",
+"license": "GPL-2.0-only OR GPL-3.0-only",
+"origin": "chipass"
+},
+"ckb-next": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "ckb-next"
+},
+"clamui": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "clamui"
+},
+"clementine": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "org.clementine_player.Clementine"
+},
+"clipcat": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/xrelkd/clipcat"
+},
+"clockenstein": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "clockenstein"
+},
+"concentre": {
+"from": "flathub",
+"license": "AGPL-3.0-only",
+"origin": "org.jousse.vincent.Pomodorolm"
+},
+"conky": {
+"from": "arch-package",
+"license": "BSD-3-Clause  GPL-3.0-or-later",
+"origin": "conky"
+},
+"conky-manager2": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "conky-manager2"
+},
+"convertall": {
+"from": "repository",
+"license": "GPL-2.0-or-later",
+"origin": "github.com/doug-101/ConvertAll"
+},
+"cool-retro-term": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "cool-retro-term"
+},
+"corectrl": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "corectrl"
+},
+"corsix-th": {
+"from": "flathub",
+"license": "BSD-3-Clause AND MIT",
+"origin": "com.corsixth.corsixth"
+},
+"cppcheck": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "cppcheck"
+},
+"crawl-tiles": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "crawl-tiles"
+},
+"critter": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "critter"
+},
+"curtail": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "curtail"
+},
+"cutecom": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "com.gitlab.cutecom.cutecom"
+},
+"cuyo": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "cuyo"
+},
+"dbgate": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "org.dbgate.DbGate"
+},
+"ddcui": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ddcui"
+},
+"deadbeef": {
+"from": "repository",
+"license": "GPL-2.0-or-later, LGPL-2.1-or-later, zlib",
+"origin": "github.com/DeaDBeeF-Player/deadbeef"
+},
+"deckcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/deckcraft"
+},
+"deepin-calculator": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-calculator"
+},
+"deepin-calendar": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/linuxdeepin/dde-calendar"
+},
+"deepin-compressor": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-compressor"
+},
+"deepin-draw": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-draw"
+},
+"deepin-editor": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-editor"
+},
+"deepin-image-viewer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-image-viewer"
+},
+"deepin-system-monitor": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/linuxdeepin/deepin-system-monitor"
+},
+"deepin-voice-note": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deepin-voice-note"
+},
+"deluge": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deluge-gtk"
+},
+"deluge-gtk": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "deluge-gtk"
+},
+"designcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/designcraft"
+},
+"desktop-plus-bin": {
+"from": "flathub",
+"license": "MIT",
+"origin": "org.desktop_plus.desktop-plus"
+},
+"devede": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "devede"
+},
+"devhelp": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "devhelp"
+},
+"dexed-standalone": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "dexed-standalone"
+},
+"dialect": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "dialect"
+},
+"diffpdf": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "diffpdf"
+},
+"diffuse": {
+"from": "arch-package",
+"license": "GPL-2.0",
+"origin": "diffuse"
+},
+"dillo": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "dillo"
+},
+"disktree": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/tobi/disktree"
+},
+"displaycal": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "displaycal"
+},
+"doomretro": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "doomretro"
+},
+"doomrunner": {
+"from": "flathub",
+"license": "GPL-3.0-only",
+"origin": "io.github.Youda008.DoomRunner"
+},
+"dosbox": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "dosbox"
+},
+"doublecmd": {
+"from": "repository",
+"license": "GPL-2.0-or-later",
+"origin": "github.com/doublecmd/doublecmd"
+},
+"doublecmd-qt6": {
+"from": "repository",
+"license": "GPL-2.0-or-later",
+"origin": "github.com/doublecmd/doublecmd"
+},
+"drawy": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "drawy"
+},
+"dsnote": {
+"from": "flathub",
+"license": "MPL-2.0",
+"origin": "net.mkiol.SpeechNote"
+},
+"duplicati": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/duplicati/duplicati"
+},
+"dux-calendar": {
+"from": "flathub",
+"license": "MIT",
+"origin": "com.danklinux.dankcalendar"
+},
+"dux-files": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/duxlabs-dev/dux-files"
+},
+"dvdstyler": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "dvdstyler"
+},
+"eartag": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "eartag"
+},
+"edb-debugger": {
+"from": "flathub",
+"license": "GPL-2.0",
+"origin": "io.github.eteran.edb-debugger"
+},
+"effectcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/effectcraft"
+},
+"elektroid": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "elektroid"
+},
+"emptyepsilon": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "emptyepsilon"
+},
+"endeavour": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "endeavour"
+},
+"ente-photos-desktop": {
+"from": "flathub",
+"license": "AGPL-3.0",
+"origin": "io.ente.photos"
+},
+"enter-tex": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "enter-tex"
+},
+"eom": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "eom"
+},
+"etherape": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "etherape"
+},
+"exaile": {
+"from": "flathub",
+"license": "GPL-2.0+",
+"origin": "org.exaile.Exaile"
+},
+"f3d": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "f3d"
+},
+"fantasi": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/fantasi"
+},
+"fbreader": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "fbreader"
+},
+"fceux": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "fceux"
+},
+"feathernotes": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "feathernotes"
+},
+"featherpad": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "featherpad"
+},
+"feeluown": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "feeluown"
+},
+"fiery": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "fiery"
+},
+"file-roller": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "file-roller"
+},
+"fillets-ng": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "fillets-ng"
+},
+"filmcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/filmcraft"
+},
+"firefox-developer-edition": {
+"from": "arch-package",
+"license": "MPL-2.0",
+"origin": "firefox-developer-edition"
+},
+"five-or-more": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "five-or-more"
+},
+"fldigi": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "com.w1hkj.fldigi"
+},
+"flowtunes": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/flowtunes"
+},
+"flycast": {
+"from": "flathub",
+"license": "GPL-2.0",
+"origin": "org.flycast.Flycast"
+},
+"folio": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/folio"
+},
+"font-manager": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "font-manager"
+},
+"fontmatrix": {
+"from": "flathub",
+"license": "GPL-2.0-or-later",
+"origin": "com.github.fontmatrix.Fontmatrix"
+},
+"four-in-a-row": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "four-in-a-row"
+},
+"francis": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "francis"
+},
+"freeciv-qt": {
+"from": "flathub",
+"license": "GPL-2.0-or-later",
+"origin": "org.freeciv.gtk322"
+},
+"freedroidrpg": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "freedroidrpg"
+},
+"freeplane": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "freeplane"
+},
+"fsearch": {
+"from": "arch-package",
+"license": "GPL-2.0",
+"origin": "fsearch"
+},
+"ft2-clone": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "ft2-clone"
+},
+"galculator": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "galculator"
+},
+"gambas3-ide": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gambas3-ide"
+},
+"gammaray": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gammaray"
+},
+"gaupol": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gaupol"
+},
+"gbrainy": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gbrainy"
+},
+"gcompris": {
+"from": "arch-package",
+"license": "AGPL-3.0-only",
+"origin": "gcompris-qt"
+},
+"gddccontrol": {
+"from": "repository",
+"license": "GPL",
+"origin": "github.com/ddccontrol/ddccontrol"
+},
+"genius": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "genius"
+},
+"geonkick-standalone": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "geonkick-standalone"
+},
+"gfeeds": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gfeeds"
+},
+"ghex": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ghex"
+},
+"ghost": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "ghost"
+},
+"giac": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "giac"
+},
+"gigedit": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gigedit"
+},
+"giggle": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "giggle"
+},
+"gigolo": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gigolo"
+},
+"glabels": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "glabels"
+},
+"glade": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "glade"
+},
+"glide": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "glide"
+},
+"gliff": {
+"from": "repository",
+"license": "MIT AND BSD-2-Clause",
+"origin": "github.com/omacom/gliff"
+},
+"glob2": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "glob2"
+},
+"globalprotect-openconnect": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "globalprotect-openconnect"
+},
+"gmtp": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "gmtp"
+},
+"gnome-2048": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-2048"
+},
+"gnome-boxes": {
+"from": "arch-package",
+"license": "LGPL-2.0-or-later",
+"origin": "gnome-boxes"
+},
+"gnome-break-timer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-break-timer"
+},
+"gnome-builder": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-builder"
+},
+"gnome-calculator": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-calculator"
+},
+"gnome-calendar": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-calendar"
+},
+"gnome-characters": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-characters"
+},
+"gnome-chess": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-chess"
+},
+"gnome-clocks": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-clocks"
+},
+"gnome-commander": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-commander"
+},
+"gnome-connections": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-connections"
+},
+"gnome-console": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-console"
+},
+"gnome-contacts": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-contacts"
+},
+"gnome-dictionary": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-dictionary"
+},
+"gnome-disk-utility": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-disk-utility"
+},
+"gnome-firmware": {
+"from": "arch-package",
+"license": "GPL2",
+"origin": "gnome-firmware"
+},
+"gnome-font-viewer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-font-viewer"
+},
+"gnome-keysign": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-keysign"
+},
+"gnome-logs": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "gnome-logs"
+},
+"gnome-maps": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-maps"
+},
+"gnome-multi-writer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-multi-writer"
+},
+"gnome-music": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-music"
+},
+"gnome-nettool": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-nettool"
+},
+"gnome-network-displays": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "org.gnome.NetworkDisplays"
+},
+"gnome-notes": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-notes"
+},
+"gnome-online-accounts-gtk": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-online-accounts-gtk"
+},
+"gnome-photos": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-photos"
+},
+"gnome-podcasts": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-podcasts"
+},
+"gnome-sound-recorder": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-sound-recorder"
+},
+"gnome-subtitles": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-subtitles"
+},
+"gnome-system-monitor": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnome-system-monitor"
+},
+"gnome-terminal": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-terminal"
+},
+"gnome-text-editor": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-text-editor"
+},
+"gnome-tweaks": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-tweaks"
+},
+"gnome-usage": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnome-usage"
+},
+"gns3-gui": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/GNS3/gns3-gui"
+},
+"gnu-octave": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "octave"
+},
+"gnucash": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gnucash"
+},
+"gnuradio-companion": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gnuradio-companion"
+},
+"goattracker": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "goattracker"
+},
+"gogglesmm": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gogglesmm"
+},
+"gopher64": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "io.github.gopher64.gopher64"
+},
+"gotraceui": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "gotraceui"
+},
+"gparted": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later  GFDL-1.2-or-later",
+"origin": "gparted"
+},
+"gpaste": {
+"from": "arch-package",
+"license": "BSD-2-Clause",
+"origin": "gpaste"
+},
+"gpgfrontend": {
+"from": "flathub",
+"license": "GPL-3.0+",
+"origin": "com.bktus.gpgfrontend"
+},
+"gpick": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "gpick"
+},
+"gpicview": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "gpicview"
+},
+"gpodder": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gpodder"
+},
+"gpredict": {
+"from": "flathub",
+"license": "GPL-2.0+",
+"origin": "net.oz9aec.Gpredict"
+},
+"gprename": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gprename"
+},
+"gpsprune": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "gpsprune"
+},
+"gpu-screen-recorder": {
+"from": "flathub",
+"license": "GPL-3.0-only",
+"origin": "com.dec05eba.gpu_screen_recorder"
+},
+"gpu-screen-recorder-ui": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "gpu-screen-recorder-ui"
+},
+"gradia": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gradia"
+},
+"grafx2": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "grafx2"
+},
+"gram": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gram"
+},
+"granatier": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "granatier"
+},
+"gridcraft": {
+"from": "arch-package",
+"license": "MIT OR Apache-2.0",
+"origin": "gridcraft-bin"
+},
+"griffith": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "griffith"
+},
+"grisbi": {
+"from": "flathub",
+"license": "GPL-2.0-or-later",
+"origin": "org.grisbi.Grisbi"
+},
+"grsync": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "grsync"
+},
+"gscan2pdf": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "gscan2pdf"
+},
+"gsmartcontrol": {
+"from": "arch-package",
+"license": "GPL",
+"origin": "gsmartcontrol"
+},
+"guake": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "guake"
+},
+"gufw": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "gufw"
+},
+"gummi": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "gummi"
+},
+"gwakeonlan": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "gwakeonlan"
+},
+"gzdoom": {
+"from": "repository",
+"license": "BSD, GPL3, LGPL3",
+"origin": "github.com/ZDoom/gzdoom"
+},
+"hardinfo2": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "hardinfo2"
+},
+"haruna": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "haruna"
+},
+"hash-o-matic": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "hash-o-matic"
+},
+"heaptrack": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "heaptrack"
+},
+"hex": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/anomalyco/hex"
+},
+"highlight-gui": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "highlight-gui"
+},
+"hylki": {
+"from": "repository",
+"license": "AGPL-3.0-or-later",
+"origin": "github.com/hyprlab/hylki"
+},
+"hype": {
+"from": "repository",
+"license": "CC-BY-4.0",
+"origin": "github.com/omacom/hype"
+},
+"hypnotix": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "hypnotix"
+},
+"hyprmod": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/BlueManCZ/hyprmod"
+},
+"hyprshell": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/h3rmt/hyprshell"
+},
+"iaito": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "iaito"
+},
+"imagewriter": {
+"from": "repository",
+"license": "GPL-2.0-only",
+"origin": "github.com/openSUSE/imagewriter"
+},
+"impression": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "impression"
+},
+"input-remapper": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/sezanzeb/input-remapper"
+},
+"ipe": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "org.otfried.Ipe"
+},
+"iptux": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "iptux"
+},
+"itgmania": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/itgmania/itgmania"
+},
+"jack-mixer": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "jack_mixer"
+},
+"jami-qt": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "jami-qt"
+},
+"jan-bin": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "ai.jan.Jan"
+},
+"jubako": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "jubako"
+},
+"juk": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "juk"
+},
+"jumpnbump": {
+"from": "flathub",
+"license": "GPL-2.0+",
+"origin": "io.gitlab.LibreGames.jumpnbump"
+},
+"k3b": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "k3b"
+},
+"kajongg": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kajongg"
+},
+"kalarm": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kalarm"
+},
+"kalgebra": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kalgebra"
+},
+"kalm": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kalm"
+},
+"kate": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kate"
+},
+"katomic": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "katomic"
+},
+"kblackbox": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kblackbox"
+},
+"kbruch": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kbruch"
+},
+"kdbg": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdbg"
+},
+"kdeconnect": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdeconnect"
+},
+"kdesvn": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdesvn"
+},
+"kdf": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdf"
+},
+"kdiamond": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdiamond"
+},
+"kdominate": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kdominate"
+},
+"keepass": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "keepass"
+},
+"keeweb": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/keeweb/keeweb"
+},
+"kernelshark": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "kernelshark"
+},
+"keysmith": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "keysmith"
+},
+"kfourinline": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kfourinline"
+},
+"kgeography": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kgeography"
+},
+"kgeotag": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "kgeotag"
+},
+"kgoldrunner": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kgoldrunner"
+},
+"kgpg": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kgpg"
+},
+"kgraphviewer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kgraphviewer"
+},
+"killbots": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "killbots"
+},
+"kime": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/Riey/kime"
+},
+"kiriki": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kiriki"
+},
+"kitty": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "kitty"
+},
+"klavaro": {
+"from": "arch-package",
+"license": "GPL-2.0",
+"origin": "klavaro"
+},
+"klettres": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "klettres"
+},
+"klines": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "klines"
+},
+"klystrack-plus": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "klystrack-plus"
+},
+"kmag": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kmag"
+},
+"kmail": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kmail"
+},
+"kmouth": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kmouth"
+},
+"knetwalk": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "knetwalk"
+},
+"kodaskanna": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "kodaskanna"
+},
+"kollision": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kollision"
+},
+"kompare": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kompare"
+},
+"kongress": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kongress"
+},
+"konquest": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "konquest"
+},
+"kontainer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "kontainer"
+},
+"korganizer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "korganizer"
+},
+"krdc": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "krdc"
+},
+"kreversi": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kreversi"
+},
+"krokiet": {
+"from": "repository",
+"license": "GPL-3.0-only AND MIT",
+"origin": "github.com/qarmin/czkawka"
+},
+"kruler": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kruler"
+},
+"krusader": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "krusader"
+},
+"kshutdown": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kshutdown"
+},
+"ksirk": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ksirk"
+},
+"ksnakeduel": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ksnakeduel"
+},
+"kspaceduel": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kspaceduel"
+},
+"ksquares": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ksquares"
+},
+"kst": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kst"
+},
+"kteatime": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kteatime"
+},
+"ktikz": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ktikz"
+},
+"ktimer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ktimer"
+},
+"ktrip": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ktrip"
+},
+"ktuberling": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "ktuberling"
+},
+"kubrick": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kubrick"
+},
+"kup": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "kup"
+},
+"kupfer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "kupfer"
+},
+"kushview-element": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "element"
+},
+"kvantum": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "kvantum"
+},
+"kvirc": {
+"from": "arch-package",
+"license": "GPL2",
+"origin": "kvirc"
+},
+"kwi": {
+"from": "arch-package",
+"license": "GPL-2.0-only OR GPL-3.0-only",
+"origin": "kwi"
+},
+"kxstitch": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "kxstitch"
+},
+"kylin-burner": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "kylin-burner"
+},
+"kylin-scanner": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "kylin-scanner"
+},
+"l3afpad": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "l3afpad"
+},
+"labplot": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "labplot"
+},
+"ladybird": {
+"from": "repository",
+"license": "BSD-2-Clause",
+"origin": "github.com/LadybirdBrowser/ladybird"
+},
+"lagrange": {
+"from": "flathub",
+"license": "BSD-2-Clause",
+"origin": "fi.skyjake.Lagrange"
+},
+"lan-mouse": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "lan-mouse"
+},
+"lazarus": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lazarus-qt5"
+},
+"lazarus-qt6": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lazarus-qt6"
+},
+"learn-omarchy": {
+"from": "arch-package",
+"license": "MIT AND CC-BY-4.0 AND CC0-1.0",
+"origin": "learn-omarchy"
+},
+"lemonade-desktop": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "lemonade-desktop"
+},
+"lemonade-server": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "lemonade-server"
+},
+"letterpress": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "letterpress"
+},
+"librewolf": {
+"from": "arch-package",
+"license": "MPL-2.0",
+"origin": "librewolf"
+},
+"lifeograph": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "lifeograph"
+},
+"liferea": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "liferea"
+},
+"lightcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/lightcraft"
+},
+"lightsoff": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lightsoff"
+},
+"lightzone": {
+"from": "flathub",
+"license": "BSD-3-Clause",
+"origin": "io.github.ktgw0316.LightZone"
+},
+"lincity-ng": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lincity-ng"
+},
+"lindiskinfo": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/pacmanics/lindiskinfo"
+},
+"linux-show-player": {
+"from": "flathub",
+"license": "GPL-3.0+",
+"origin": "org.linuxshowplayer.LinuxShowPlayer"
+},
+"lite-xl": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "lite-xl"
+},
+"liteide": {
+"from": "repository",
+"license": "LGPL-2.1-only",
+"origin": "github.com/visualfc/liteide"
+},
+"lokalize": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lokalize"
+},
+"lollypop": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "lollypop"
+},
+"lskat": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lskat"
+},
+"luakit": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "luakit"
+},
+"luminancehdr": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "luminancehdr"
+},
+"luppp": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "luppp"
+},
+"lximage-qt": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "lximage-qt"
+},
+"m64py": {
+"from": "repository",
+"license": "GPL-3.0",
+"origin": "github.com/mupen64plus/mupen64plus-ui-python"
+},
+"mailcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/UCSLabs/mailcraft"
+},
+"mandara": {
+"from": "repository",
+"license": "GPL-3.0",
+"origin": "github.com/theHamdiz/mandara"
+},
+"mari0": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "mari0"
+},
+"marktext": {
+"from": "flathub",
+"license": "MIT",
+"origin": "com.github.marktext.marktext"
+},
+"massif-visualizer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "massif-visualizer"
+},
+"master-me-standalone": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "master_me-standalone"
+},
+"material-maker": {
+"from": "flathub",
+"license": "MIT",
+"origin": "io.github.RodZill4.Material-Maker"
+},
+"maui-agenda": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "maui-agenda"
+},
+"maui-clip": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "maui-clip"
+},
+"maui-nota": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "maui-nota"
+},
+"maui-pix": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "maui-pix"
+},
+"maui-shelf": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "maui-shelf"
+},
+"mcaselector": {
+"from": "flathub",
+"license": "MIT",
+"origin": "io.github.Querz.mcaselector"
+},
+"mediaelch": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "mediaelch"
+},
+"mediainfo-gui": {
+"from": "arch-package",
+"license": "BSD-2-Clause",
+"origin": "mediainfo-gui"
+},
+"mednaffe": {
+"from": "flathub",
+"license": "GPL-3.0+ and GPL-2.0+",
+"origin": "com.github.AmatCoder.mednaffe"
+},
+"meld": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "meld"
+},
+"merkaartor": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "merkaartor"
+},
+"metrolist": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/MetrolistGroup/Metrolist"
+},
+"mnemosyne": {
+"from": "repository",
+"license": "LGPL-3.0-only",
+"origin": "github.com/mnemosyne-proj/mnemosyne"
+},
+"monologue": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/monologue"
+},
+"monstar": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/rockorager/monstar"
+},
+"morphosis": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "morphosis"
+},
+"moserial": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "moserial"
+},
+"mtpaint": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "mtpaint"
+},
+"mugshot": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "mugshot"
+},
+"mullvad-vpn": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "mullvad-vpn"
+},
+"mupen64plus": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "mupen64plus"
+},
+"mupen64plus-qt": {
+"from": "repository",
+"license": "BSD-3-Clause",
+"origin": "github.com/dh4/mupen64plus-qt"
+},
+"muse": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "muse"
+},
+"musicbrainz-picard": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "picard"
+},
+"mysql-workbench": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "mysql-workbench"
+},
+"naev": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "naev"
+},
+"neovim-qt": {
+"from": "arch-package",
+"license": "ISC",
+"origin": "neovim-qt"
+},
+"network-manager-applet": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "network-manager-applet"
+},
+"neverball": {
+"from": "flathub",
+"license": "GPL-2.0-or-later",
+"origin": "org.neverball.Neverball"
+},
+"newsflash": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "newsflash"
+},
+"nextcloud-client": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "nextcloud-client"
+},
+"nfoview": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "nfoview"
+},
+"niri": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/YaLTeR/niri"
+},
+"nitrokey-app": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "nitrokey-app"
+},
+"nitrokey-app2": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "com.nitrokey.nitrokey-app2"
+},
+"noctalia": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "noctalia"
+},
+"noisetorch": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/noisetorch/NoiseTorch"
+},
+"normcap": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "com.github.dynobo.normcap"
+},
+"notepadng": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "org.notepadng.Notepadng"
+},
+"notes-up": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "notes-up"
+},
+"notesnook": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "com.notesnook.Notesnook"
+},
+"notion-desktop": {
+"from": "arch-package",
+"license": "custom",
+"origin": "notion-desktop"
+},
+"nsxiv": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "nsxiv"
+},
+"nuclear": {
+"from": "flathub",
+"license": "AGPL-3.0-only",
+"origin": "com.nuclearplayer.Nuclear"
+},
+"nwg-clipman": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "nwg-clipman"
+},
+"nwg-displays": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "nwg-displays"
+},
+"nwg-look": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "nwg-look"
+},
+"nwg-panel": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "nwg-panel"
+},
+"nyxt": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "nyxt"
+},
+"oinkoin": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/emavgl/oinkoin"
+},
+"okteta": {
+"from": "arch-package",
+"license": "LGPL-2.1-only",
+"origin": "okteta"
+},
+"okular": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "okular"
+},
+"omacalc": {
+"from": "repository",
+"license": "MIT AND OFL-1.1",
+"origin": "github.com/omacom-io/omacalc"
+},
+"omacharts": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omacharts"
+},
+"omacut": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom-io/omacut"
+},
+"omadesign": {
+"from": "arch-package",
+"license": "MIT AND CDDL-1.0",
+"origin": "omadesign-bin"
+},
+"omafeed": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omafeed"
+},
+"omairc": {
+"from": "arch-package",
+"license": "MIT AND LGPL-3.0-or-later AND OFL-1.1",
+"origin": "omairc"
+},
+"omakade": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later AND CC-BY-SA-3.0",
+"origin": "omakade"
+},
+"omakeyboard": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omakeyboard"
+},
+"omapresent": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omapresent"
+},
+"omarchy-billboard-generator": {
+"from": "arch-package",
+"license": "MIT AND Apache-2.0 AND 0BSD AND OFL-1.1 AND LicenseRef-Omarchy",
+"origin": "omarchy-billboard-generator"
+},
+"omarchy-chromium": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "omarchy-chromium-bin"
+},
+"omarchy-control": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omarchy-control"
+},
+"omarchy-task-manager": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omarchy-task-manager"
+},
+"omarchy-themes-intros": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/basecamp/omarchy"
+},
+"omareel": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omareel"
+},
+"omaroll": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "omaroll"
+},
+"omasnap": {
+"from": "repository",
+"license": "MIT AND OFL-1.1",
+"origin": "github.com/tobi/omasnap"
+},
+"omaview": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/omaview"
+},
+"omawrite": {
+"from": "repository",
+"license": "MIT, OFL-1.1",
+"origin": "github.com/omacom-io/omawrite"
+},
+"onedrivegui": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/bpozdena/OneDriveGUI"
+},
+"onedriver": {
+"from": "repository",
+"license": "GPL3",
+"origin": "github.com/jstaf/onedriver"
+},
+"opendeck": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "opendeck"
+},
+"openlogi": {
+"from": "repository",
+"license": "Apache, MIT",
+"origin": "github.com/aprilnea/openlogi"
+},
+"openmsx-catapult": {
+"from": "flathub",
+"license": "GPL-2.0",
+"origin": "org.openmsx.openMSX"
+},
+"openrgb": {
+"from": "flathub",
+"license": "GPL-2.0-or-later",
+"origin": "org.openrgb.OpenRGB"
+},
+"openshot": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "org.openshot.OpenShot"
+},
+"opensnitch": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "opensnitch"
+},
+"opto": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "opto"
+},
+"orage": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "orage"
+},
+"orbiton-gtk3": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "orbiton-gtk3"
+},
+"orca": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "orca"
+},
+"organicmaps": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "app.organicmaps.desktop"
+},
+"osmo": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "osmo"
+},
+"overskride": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/kaii-lb/overskride"
+},
+"overwitch": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "overwitch"
+},
+"owncloud-client": {
+"from": "arch-package",
+"license": "GPL-2.0",
+"origin": "owncloud-client"
+},
+"pacmanlogviewer": {
+"from": "arch-package",
+"license": "LGPL-3.0",
+"origin": "pacmanlogviewer"
+},
+"pageedit": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pageedit"
+},
+"pamac": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/manjaro/pamac"
+},
+"pan": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "pan"
+},
+"pantheon-calculator": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pantheon-calculator"
+},
+"pantheon-calendar": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pantheon-calendar"
+},
+"pantheon-camera": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pantheon-camera"
+},
+"pantheon-code": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "pantheon-code"
+},
+"pantheon-music": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pantheon-music"
+},
+"pantheon-photos": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "pantheon-photos"
+},
+"pantheon-screenshot": {
+"from": "arch-package",
+"license": "LGPL-3.0-or-later",
+"origin": "pantheon-screenshot"
+},
+"pantheon-tasks": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "pantheon-tasks"
+},
+"pantheon-videos": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "pantheon-videos"
+},
+"parole": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "parole"
+},
+"partitionmanager": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "partitionmanager"
+},
+"pcmanfm-qt": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "pcmanfm-qt"
+},
+"pdfcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/pdfcraft"
+},
+"pdfsam": {
+"from": "repository",
+"license": "AGPL-3.0",
+"origin": "github.com/torakiki/pdfsam"
+},
+"penguin-mail": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/c9dev/penguin-mail"
+},
+"performous": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "performous"
+},
+"perplexity": {
+"from": "repository",
+"license": "Apache-2.0, custom:UNLICENSED-upstream",
+"origin": "github.com/mazixs/perplexity"
+},
+"persepolis": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "persepolis"
+},
+"photocollage": {
+"from": "flathub",
+"license": "GPL-2.0+",
+"origin": "io.github.adrienverge.PhotoCollage"
+},
+"photocraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/photocraft"
+},
+"phototonic": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "phototonic"
+},
+"picmi": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "picmi"
+},
+"pingus": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/Pingus/pingus"
+},
+"plain": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "plain"
+},
+"planner": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "planner"
+},
+"playitslowly": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "playitslowly"
+},
+"plezy": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "plezy"
+},
+"poedit": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "poedit"
+},
+"polyphone": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "polyphone"
+},
+"popsicle": {
+"from": "arch-package",
+"license": "GPL-2.0-only AND MIT",
+"origin": "popsicle"
+},
+"powder-toy": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "uk.co.powdertoy.tpt"
+},
+"praat": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "praat"
+},
+"pragha": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "pragha"
+},
+"printrun": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/kliment/Printrun"
+},
+"projectm-pulseaudio": {
+"from": "arch-package",
+"license": "LGPL-2.1",
+"origin": "projectm-pulseaudio"
+},
+"protege": {
+"from": "arch-package",
+"license": "BSD-2-Clause",
+"origin": "protege"
+},
+"proton-pass-bin": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "me.proton.Pass"
+},
+"proton-vpn-gtk-app": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "proton-vpn-gtk-app"
+},
+"prusa-slicer": {
+"from": "repository",
+"license": "AGPL-3.0",
+"origin": "github.com/prusa3d/PrusaSlicer"
+},
+"psensor": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "psensor"
+},
+"psi": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "psi"
+},
+"pt2-clone": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "pt2-clone"
+},
+"ptyxis": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "ptyxis"
+},
+"pulseview": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "pulseview"
+},
+"pure-data": {
+"from": "arch-package",
+"license": "BSD-3-Clause",
+"origin": "pd"
+},
+"putty": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "putty"
+},
+"pycharm-community-edition": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "com.jetbrains.PyCharm-Community"
+},
+"pychess": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "pychess"
+},
+"qastools": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "qastools"
+},
+"qcad": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "qcad"
+},
+"qdiskinfo": {
+"from": "repository",
+"license": "GPL-3.0",
+"origin": "github.com/edisionnano/QDiskInfo"
+},
+"qflipper": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "qflipper"
+},
+"qgit": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "qgit"
+},
+"qimgv": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/easymodo/qimgv"
+},
+"qjackctl": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "qjackctl"
+},
+"qjournalctl": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/pentix/qjournalctl"
+},
+"qmapshack": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "qmapshack"
+},
+"qobine": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "io.github.sofusa.qobine"
+},
+"qopenvpn": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "qopenvpn"
+},
+"qps": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "qps"
+},
+"qreator": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "qreator"
+},
+"qsampler": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "qsampler"
+},
+"qspectrumanalyzer": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "qspectrumanalyzer"
+},
+"qstardict": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "qstardict"
+},
+"qtpass": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "qtpass"
+},
+"qtractor": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "qtractor"
+},
+"quassel": {
+"from": "flathub",
+"license": "GPL-2.0 OR GPL-3.0",
+"origin": "org.quassel_irc.QuasselClient"
+},
+"quassel-client": {
+"from": "flathub",
+"license": "GPL-2.0 OR GPL-3.0",
+"origin": "org.quassel_irc.QuasselClient"
+},
+"quaternion": {
+"from": "flathub",
+"license": "GPL-3.0+",
+"origin": "io.github.quotient_im.Quaternion"
+},
+"quodlibet": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "quodlibet"
+},
+"radicle-desktop": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "radicle-desktop"
+},
+"radiotray-ng": {
+"from": "repository",
+"license": "GPL",
+"origin": "github.com/ebruck/radiotray-ng"
+},
+"rapid-photo-downloader": {
+"from": "arch-package",
+"license": "GPL3",
+"origin": "rapid-photo-downloader"
+},
+"rawmakase": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "rawmakase-bin"
+},
+"rbutil": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "rbutil"
+},
+"rclone-ui": {
+"from": "flathub",
+"license": "Apache-2.0",
+"origin": "com.rcloneui.RcloneUI"
+},
+"recoll": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "recoll"
+},
+"redeclipse": {
+"from": "flathub",
+"license": "Zlib and CC-BY-SA-3.0+",
+"origin": "net.redeclipse.RedEclipse"
+},
+"renderdoc": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/baldurk/renderdoc"
+},
+"retroshare": {
+"from": "flathub",
+"license": "AGPL-3.0-only and LGPL-3.0-or-later and GPL-3.0-or-later",
+"origin": "cc.retroshare.retroshare-gui"
+},
+"rkward": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "rkward"
+},
+"rmg": {
+"from": "flathub",
+"license": "GPL-3.0-only",
+"origin": "com.github.Rosalie241.RMG"
+},
+"roboden": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "roboden"
+},
+"rocketchat-client": {
+"from": "flathub",
+"license": "MIT",
+"origin": "chat.rocket.RocketChat"
+},
+"rocksndiamonds": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "rocksndiamonds"
+},
+"rocqide": {
+"from": "arch-package",
+"license": "LGPL-2.1-only",
+"origin": "rocqide"
+},
+"rocs": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "rocs"
+},
+"rofi": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "rofi"
+},
+"rqbit": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "rqbit-desktop"
+},
+"rsibreak": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "rsibreak"
+},
+"rstudio": {
+"from": "repository",
+"license": "AGPL-3.0-only",
+"origin": "github.com/rstudio/rstudio"
+},
+"ruffle": {
+"from": "flathub",
+"license": "MIT OR Apache-2.0",
+"origin": "rs.ruffle.Ruffle"
+},
+"rusty-teams": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/danieldaeschle/rusty-teams"
+},
+"rymdport": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "io.github.jacalz.rymdport"
+},
+"saber": {
+"from": "flathub",
+"license": "GPL-3.0-only",
+"origin": "com.adilhanney.saber"
+},
+"sakura": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "sakura"
+},
+"samplv1-standalone": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "samplv1-standalone"
+},
+"satty": {
+"from": "arch-package",
+"license": "MPL-2.0",
+"origin": "satty"
+},
+"sc-controller": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "sc-controller"
+},
+"schismtracker": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "schismtracker"
+},
+"scilab": {
+"from": "flathub",
+"license": "CECILL-2.1 or GPL-2.0+",
+"origin": "org.scilab.Scilab"
+},
+"scite": {
+"from": "arch-package",
+"license": "HPND",
+"origin": "scite"
+},
+"screen-message": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "screen-message"
+},
+"screengrab": {
+"from": "arch-package",
+"license": "GPL-2.0",
+"origin": "screengrab"
+},
+"seahorse": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "seahorse"
+},
+"setzer": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "setzer"
+},
+"shadps4": {
+"from": "flathub",
+"license": "GPL-2.0",
+"origin": "net.shadps4.shadPS4"
+},
+"shelly": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/Seafoam-Labs/Shelly-ALPM"
+},
+"showmethekey": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "showmethekey"
+},
+"shutter": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "shutter"
+},
+"sigdigger": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "sigdigger"
+},
+"signed": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/omacom/signed"
+},
+"simple-scan": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "simple-scan"
+},
+"singularity": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "singularity"
+},
+"skanpage": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "skanpage"
+},
+"skladnik": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "skladnik"
+},
+"smb4k": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "smb4k"
+},
+"smile": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "it.mijorus.smile"
+},
+"sniffnet": {
+"from": "arch-package",
+"license": "Apache-2.0  MIT",
+"origin": "sniffnet"
+},
+"sonic-visualiser": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "sonic-visualiser"
+},
+"sourcegit-bin": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/sourcegit-scm/sourcegit"
+},
+"spectacle": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "spectacle"
+},
+"speedcrunch": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "speedcrunch"
+},
+"spice-up": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "spice-up"
+},
+"splinterm": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "splinterm"
+},
+"spotify-qt": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/kraxarn/spotify-qt"
+},
+"stardict": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "stardict"
+},
+"steadyflow": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "steadyflow"
+},
+"step": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "step"
+},
+"sticky": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "sticky"
+},
+"stochas-standalone": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "stochas-standalone"
+},
+"stopmotion": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "stopmotion"
+},
+"supercollider": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "supercollider"
+},
+"superlight": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "superlight"
+},
+"surge-xt-standalone": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "surge-xt-standalone"
+},
+"swappy": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "swappy"
+},
+"swayimg": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "swayimg"
+},
+"sweeper": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "sweeper"
+},
+"syncplay": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "syncplay"
+},
+"syncthingtray": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "syncthingtray"
+},
+"synfigstudio": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "synfigstudio"
+},
+"synthv1-standalone": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "synthv1-standalone"
+},
+"sysd-manager": {
+"from": "flathub",
+"license": "GPL-3.0+",
+"origin": "io.github.plrigaux.sysd-manager"
+},
+"sysprof": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "sysprof"
+},
+"tagger": {
+"from": "flathub",
+"license": "MIT",
+"origin": "org.nickvision.tagger"
+},
+"tali": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "tali"
+},
+"tartube": {
+"from": "repository",
+"license": "LGPL-2.1-or-later",
+"origin": "github.com/axcore/tartube"
+},
+"tauon-music-box": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "tauon-music-box"
+},
+"tecla": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "tecla"
+},
+"terminator": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "terminator"
+},
+"terminology": {
+"from": "arch-package",
+"license": "BSD-2-Clause",
+"origin": "terminology"
+},
+"textadept": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/orbitalquark/textadept"
+},
+"textpieces": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "textpieces"
+},
+"thingy": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "thingy"
+},
+"thunar": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "thunar"
+},
+"tilda": {
+"from": "arch-package",
+"license": "GPL",
+"origin": "tilda"
+},
+"timeshift": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "timeshift"
+},
+"transmission-qt": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "transmission-qt"
+},
+"tremotesf": {
+"from": "flathub",
+"license": "GPL-3.0+",
+"origin": "org.equeim.Tremotesf"
+},
+"tsukimi": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "moe.tsuna.tsukimi"
+},
+"tuba": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "tuba"
+},
+"tuxcards": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "tuxcards"
+},
+"tuxmanager": {
+"from": "arch-package",
+"license": "GPL-3.0",
+"origin": "tuxmanager"
+},
+"typesetter": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "typesetter"
+},
+"typobuster": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "typobuster"
+},
+"ucblogo": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "ucblogo"
+},
+"uefitool": {
+"from": "flathub",
+"license": "BSD-2-Clause",
+"origin": "com.github.LongSoft.UEFITool"
+},
+"uget": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "uget"
+},
+"unfold": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "unfold"
+},
+"uqm": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "uqm"
+},
+"usbview": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "usbview"
+},
+"utox": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "utox"
+},
+"vassal": {
+"from": "flathub",
+"license": "LGPL-2.1-or-later",
+"origin": "org.vassalengine.vassal"
+},
+"vectorcraft": {
+"from": "repository",
+"license": "MIT OR Apache-2.0",
+"origin": "github.com/storytold/vectorcraft"
+},
+"velocitty": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "velocitty"
+},
+"veracrypt": {
+"from": "arch-package",
+"license": "Apache-2.0",
+"origin": "veracrypt"
+},
+"vermouth": {
+"from": "flathub",
+"license": "MIT",
+"origin": "com.dekomote.vermouth"
+},
+"veusz": {
+"from": "flathub",
+"license": "GPL-2.0+",
+"origin": "io.github.veusz.Veusz"
+},
+"vicinae": {
+"from": "repository",
+"license": "GPL3",
+"origin": "github.com/vicinaehq/vicinae"
+},
+"viewnior": {
+"from": "arch-package",
+"license": "GPL-3.0-only",
+"origin": "viewnior"
+},
+"viking": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "viking"
+},
+"vimiv": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "vimiv"
+},
+"vkquake": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "vkquake"
+},
+"vokoscreen": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "vokoscreen"
+},
+"vulkan-caps-viewer-wayland": {
+"from": "repository",
+"license": "LGPL-3.0-or-later",
+"origin": "github.com/SaschaWillems/VulkanCapsViewer"
+},
+"vvave": {
+"from": "arch-package",
+"license": "LGPL-3.0-only",
+"origin": "vvave"
+},
+"vym": {
+"from": "arch-package",
+"license": "GPL",
+"origin": "vym"
+},
+"waydroid": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "waydroid"
+},
+"wayle": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/wayle-rs/wayle"
+},
+"waypaper": {
+"from": "repository",
+"license": "GPL-3.0-only",
+"origin": "github.com/anufrievroman/waypaper"
+},
+"wdisplays": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "wdisplays"
+},
+"webapp-manager": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "webapp-manager"
+},
+"webfont-kit-generator": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "webfont-kit-generator"
+},
+"whatsie": {
+"from": "flathub",
+"license": "MIT",
+"origin": "com.ktechpit.whatsie"
+},
+"wike": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "wike"
+},
+"wildcard": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "wildcard"
+},
+"winc": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "winc"
+},
+"wine": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "wine"
+},
+"winetricks": {
+"from": "arch-package",
+"license": "LGPL-2.1-or-later",
+"origin": "winetricks"
+},
+"wireguird": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/UnnoTed/wireguird"
+},
+"wl-color-picker": {
+"from": "repository",
+"license": "MIT",
+"origin": "github.com/jgmdev/wl-color-picker"
+},
+"wordbook": {
+"from": "flathub",
+"license": "GPL-3.0-or-later",
+"origin": "dev.mufeed.Wordbook"
+},
+"wordcraft": {
+"from": "arch-package",
+"license": "MIT OR Apache-2.0",
+"origin": "wordcraft-bin"
+},
+"workrave": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "workrave"
+},
+"xarchiver": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "xarchiver"
+},
+"xboard": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "xboard"
+},
+"xchm": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "xchm"
+},
+"xclicker": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "xyz.xclicker.xclicker"
+},
+"xepub": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "xepub"
+},
+"xfce4-panel": {
+"from": "arch-package",
+"license": "LGPL-2.1-only",
+"origin": "xfce4-panel"
+},
+"xiphos": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "xiphos"
+},
+"xpad": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "xpad"
+},
+"xreader": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "xreader"
+},
+"xviewer": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "xviewer"
+},
+"yaak": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "yaak"
+},
+"yacreader": {
+"from": "flathub",
+"license": "GPL-3.0-only",
+"origin": "com.yacreader.YACReader"
+},
+"yakuake": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "yakuake"
+},
+"ymir-emu": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "io.github.strikerx3.ymir"
+},
+"yoshimi-standalone": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "yoshimi-standalone"
+},
+"ytmdesktop": {
+"from": "flathub",
+"license": "GPL-3.0",
+"origin": "app.ytmdesktop.ytmdesktop"
+},
+"yuki-iptv": {
+"from": "repository",
+"license": "GPL-3.0-or-later",
+"origin": "github.com/itachi-re/yuki-iptv"
+},
+"zanshin": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "zanshin"
+},
+"zen-browser": {
+"from": "flathub",
+"license": "MPL-2.0",
+"origin": "app.zen_browser.zen"
+},
+"zeroinstall": {
+"from": "repository",
+"license": "LGPL-2.1-only",
+"origin": "github.com/0install/0install"
+},
+"zestbay": {
+"from": "arch-package",
+"license": "MIT",
+"origin": "zestbay"
+},
+"zint-qt": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "zint-qt"
+},
+"zsnes": {
+"from": "arch-package",
+"license": "GPL-2.0-only",
+"origin": "zsnes"
+},
+"zulucrypt": {
+"from": "repository",
+"license": "GPL-2.0-or-later",
+"origin": "github.com/mhogomchungu/zuluCrypt"
+},
+"zutty": {
+"from": "arch-package",
+"license": "GPL-3.0-or-later",
+"origin": "zutty"
+},
+"zynaddsubfx": {
+"from": "arch-package",
+"license": "GPL-2.0-or-later",
+"origin": "zynaddsubfx"
+}
+}

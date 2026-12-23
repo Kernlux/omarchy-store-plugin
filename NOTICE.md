@@ -11,7 +11,11 @@
 - `assets/translations/` holds the Omarchy Store's translations of category names and app texts.
 - `assets/previews/` holds small preview pictures of third-party themes as shown in the Omarchy Store. Each picture
   and theme belongs to its author and is used only to show what the theme looks like. Not covered by the MIT licence.
-- `assets/icons/` holds 64 px copies of third-party app icons as shown in the Omarchy Store. Each icon and name is
+- `assets/icons/` holds 64 px copies of third-party app icons as shown in the Omarchy Store. Where the store catalog has no icon yet, the copy is the app's own published icon, taken from Flathub, from the app's own Arch Linux package or from its own source repository; none is drawn or altered beyond resizing. `assets/icon-sources.json` records, for each of those icons, where it was taken from (the Flathub id, the Arch package or the repository) and the licence of its app; an app with no licence on record gets no icon. Each icon and name is
   the property of its project and is used only to identify that app. They are not covered by the MIT licence.
+- `assets/appshots/` holds one small screenshot per app, as shown in the Omarchy Store (from each app's own published
+  screenshots). Each picture belongs to its project and is used only to show what the app looks like. Not covered
+  by the MIT licence.
+- `assets/theme-dates.json` lists the day of the last public change of third-party theme repositories.
 
 To have an entry or icon corrected or removed, write to info@omarchystore.com.
