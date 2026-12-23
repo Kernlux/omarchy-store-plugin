@@ -18,6 +18,11 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
     script that lists the names of your theme folders and the theme in use (no network, no privileges);
   - on your click of "Apply to desktop": Omarchy's own `omarchy-theme-set` with the checked folder name of a theme
     that is already on this computer;
+  - while the Screensavers tab is open: a fixed read-only listing (Omarchy's screensaver switch, the first 4 KiB of
+    its text, the plugin folders and the first 32 bytes of each `preview.png`, `omarchy-plugin-list --json`);
+  - on your click on a screensaver: Omarchy's own `omarchy-plugin-enable` / `omarchy-plugin-disable` with checked
+    ids, or `omarchy-toggle-screensaver`; on "Preview" `omarchy-launch-screensaver force`; on "Settings"
+    `omarchy-shell shell summon <id>`;
   - while "My themes" is open: a fixed read-only listing of your theme folders and the names of the picture files
     in them, with each file's first 32 bytes (shell built-ins, `find`, `head -c 32`, `od`; nothing is changed or
     sent anywhere);

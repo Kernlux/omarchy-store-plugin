@@ -17,15 +17,240 @@ Item {
   readonly property real pictureHeight: Math.round((cardWidth - Style.space(10)) * 9 / 16)
   readonly property real cardHeight: pictureHeight + Style.space(56)
 
-  implicitHeight: open ? page.implicitHeight : cards.visible ? cards.height : empty.implicitHeight
+  readonly property bool onSavers: store !== null && store.mineTab === "savers"
+  readonly property bool asCards: store !== null && store.mineCards
+  // the themes as cards to move through
+  readonly property var themeCards: {
+    var out = []
+    if (!store || onSavers || !asCards) return out
+    for (var i = 0; i < list.length; i++) {
+      var t = list[i]
+      out.push({ key: t.name, title: t.title, sub: store.tr(t.kind === "s" ? "mineBuiltIn" : "mineYours") + "  \u00B7  " + store.trn("minePictures", t.walls.length).arg(Model.num(t.walls.length)),
+                 pic: t.hero ? t.hero.path : "", art: "", entry: t.entry || { name: t.title }, marked: t.current, markWord: store.tr("applied"),
+                 buttons: t.current ? [{ id: "pick", word: "minePick", primary: true }] : [{ id: "main", word: "mineApply", primary: true }, { id: "pick", word: "minePick" }] })
+    }
+    return out
+  }
+  // the screensavers on this computer
+  readonly property var saverCards: {
+    var out = []
+    if (!store || !onSavers) return out
+    var l = store.saverList
+    for (var i = 0; i < l.length; i++) {
+      var s = l[i], b = s.on ? [] : [{ id: "main", word: "saverUse", primary: true }]
+      if (s.own) b.push({ id: "preview", word: "saverPreview" })
+      if (s.panel) b.push({ id: "settings", word: "settings" })
+      out.push({ key: s.id, title: s.own ? store.tr("saverOmarchy") : s.name, sub: store.tr(s.own ? "saverBuiltIn" : "saverPlugin"), pic: s.path, art: s.art, entry: { name: s.own ? "Omarchy" : s.name },
+                 marked: s.on, markWord: store.tr("saverOn"), buttons: b })
+    }
+    return out
+  }
+
+  implicitHeight: open ? page.implicitHeight : front.implicitHeight
   height: implicitHeight
 
   function turn(rows) { cards.contentY = Math.max(0, Math.min(Math.max(0, cards.contentHeight - cards.height), cards.contentY + rows * (cardHeight + gap))) }
-  function reveal(index) { cards.positionViewAtIndex(Math.floor(index / 2), ListView.Contain) }
+  function reveal(index) { if (cards.visible) cards.positionViewAtIndex(Math.floor(index / 2), ListView.Contain) }
+
+  // ---- Screen 1: Themes | Screensavers, as cards to move through or as the list ----
+  Column {
+    id: front
+    visible: mine.open === null
+    width: parent.width
+    spacing: mine.gap
+
+  Item {
+    id: head
+    width: parent.width
+    height: Style.space(32)
+
+    Row {
+      spacing: Style.space(6)
+
+      Repeater {
+        model: [{ id: "themes", word: "themes" }, { id: "savers", word: "screensavers" }]
+
+        Item {
+          id: tab
+          required property var modelData
+          readonly property bool on: mine.store.mineTab === tab.modelData.id
+          width: tabText.implicitWidth + Style.space(26)
+          height: head.height
+
+          Slab {
+            anchors.fill: parent
+            glass: mine.store.glass
+            light: mine.store.light
+            fg: mine.store.fg
+            accent: mine.store.accent
+            surface: mine.store.surface
+            radius: mine.store.glass ? height / 2 : mine.store.radius
+            filled: tab.on
+            hot: tabArea.containsMouse
+          }
+
+          Text {
+            id: tabText
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: mine.store.glass ? 0 : -Style.space(1)
+            textFormat: Text.PlainText
+            text: mine.store.tr(tab.modelData.word)
+            color: tab.on ? mine.store.accentInk : mine.store.fg
+            font.family: mine.store.family
+            font.pixelSize: Style.font.body
+            font.bold: tab.on
+          }
+
+          MouseArea {
+            id: tabArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mine.store.setMineTab(tab.modelData.id)
+          }
+        }
+      }
+    }
+
+    // Cards | List, for the themes
+    Row {
+      visible: !mine.onSavers
+      anchors.right: parent.right
+      anchors.rightMargin: Style.space(6)
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(4)
+
+      Repeater {
+        model: [{ id: "cards", word: "viewCards" }, { id: "list", word: "viewList" }]
+
+        Item {
+          id: mode
+          required property var modelData
+          readonly property bool on: (mode.modelData.id === "cards") === mine.asCards
+          width: modeText.implicitWidth + Style.space(18)
+          height: Style.space(26)
+
+          Rectangle {
+            anchors.fill: parent
+            radius: mine.store.glass ? height / 2 : Style.space(2)
+            color: mode.on ? mine.store.glow(0.22) : modeArea.containsMouse ? mine.store.tint(0.1) : "transparent"
+            border.width: 1
+            border.color: mode.on ? mine.store.accent : mine.store.tint(0.25)
+          }
+
+          Text {
+            id: modeText
+            anchors.centerIn: parent
+            textFormat: Text.PlainText
+            text: mine.store.tr(mode.modelData.word)
+            color: mode.on ? mine.store.accent : mine.store.fg
+            font.family: mine.store.family
+            font.pixelSize: Style.font.bodySmall
+            font.bold: mode.on
+          }
+
+          MouseArea {
+            id: modeArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mine.store.setMineView(mode.modelData.id)
+          }
+        }
+      }
+    }
+  }
+
+  // the themes, sideways: a tap on the card in the middle, or Enter, puts it on the desktop
+  Carousel {
+    id: themeReel
+    visible: !mine.onSavers && mine.asCards && mine.themeCards.length > 0
+    width: parent.width
+    store: mine.store
+    cards: mine.themeCards
+    at: visible && mine.store ? mine.store.cursor : 0
+    onMoved: function(index) { if (visible) mine.store.cursor = index }
+    onPicked: function(key, id) {
+      var t = Model.myTheme(mine.list, key)
+      if (!t) return
+      if (id === "pick" || t.current) mine.store.openMineTheme(key)
+      else mine.store.mineApply(key, "")
+    }
+  }
+
+  // the screensavers, the same way
+  Carousel {
+    id: saverReel
+    visible: mine.onSavers && mine.saverCards.length > 0
+    width: parent.width
+    store: mine.store
+    cards: mine.saverCards
+    at: visible && mine.store ? mine.store.cursor : 0
+    onMoved: function(index) { if (visible) mine.store.cursor = index }
+    onPicked: function(key, id) {
+      if (id === "preview") mine.store.saverPreview()
+      else if (id === "settings") mine.store.saverSettings(key)
+      else mine.store.saverUse(key)
+    }
+  }
+
+  Text {
+    visible: mine.onSavers
+    width: parent.width
+    horizontalAlignment: Text.AlignHCenter
+    topPadding: mine.saverCards.length > 0 ? 0 : Style.space(18)
+    wrapMode: Text.WordWrap
+    textFormat: Text.PlainText
+    text: !mine.store.savers.known ? "\u2026" : mine.saverCards.length > 0 ? mine.store.tr("saverHint") : mine.store.tr("saverEmpty")
+    color: mine.store.fg
+    opacity: 0.7
+    font.family: mine.store.family
+    font.pixelSize: mine.saverCards.length > 0 ? Style.font.bodySmall : Style.font.body
+  }
+
+  // "Find screensavers in the store"
+  Item {
+    visible: mine.onSavers && mine.store.savers.known
+    anchors.horizontalCenter: parent.horizontalCenter
+    width: findText.implicitWidth + Style.space(30)
+    height: Style.space(32)
+
+    Slab {
+      anchors.fill: parent
+      glass: mine.store.glass
+      light: mine.store.light
+      fg: mine.store.fg
+      accent: mine.store.accent
+      surface: mine.store.surface
+      radius: mine.store.glass ? height / 2 : mine.store.radius
+      filled: mine.saverCards.length === 0
+      hot: findArea.containsMouse
+    }
+
+    Text {
+      id: findText
+      anchors.centerIn: parent
+      anchors.verticalCenterOffset: mine.store.glass ? 0 : -Style.space(1)
+      textFormat: Text.PlainText
+      text: mine.store.tr("saverFind")
+      color: mine.saverCards.length === 0 ? mine.store.accentInk : mine.store.fg
+      font.family: mine.store.family
+      font.pixelSize: Style.font.bodySmall
+      font.bold: mine.saverCards.length === 0
+    }
+
+    MouseArea {
+      id: findArea
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: mine.store.findSavers()
+    }
+  }
 
   Text {
     id: empty
-    visible: mine.open === null && mine.list.length === 0
+    visible: !mine.onSavers && mine.list.length === 0
     width: parent.width
     topPadding: Style.space(18)
     bottomPadding: Style.space(18)
@@ -39,10 +264,10 @@ Item {
     font.pixelSize: Style.font.body
   }
 
-  // ---- Screen 1: a card for every theme on this computer ----
+  // the themes as the list: a card for every theme on this computer, two in a row
   ListView {
     id: cards
-    visible: mine.open === null && mine.list.length > 0
+    visible: !mine.onSavers && !mine.asCards && mine.list.length > 0
     width: parent.width
     height: Math.min(contentHeight, (mine.cardHeight + mine.gap) * 3 - mine.gap)
     clip: true
@@ -222,6 +447,8 @@ Item {
         }
       }
     }
+  }
+
   }
 
   // ---- Screen 2: one theme, its pictures, and the one it starts with ----

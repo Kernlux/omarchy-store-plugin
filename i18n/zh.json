@@ -125,5 +125,18 @@
   "upToDate": "已是最新",
   "newVersion": "有新版本 %1",
   "checkFailed": "无法检查",
-  "updateAvailable": "版本 %1 可用。要更新，请在终端输入以下命令，然后重启顶栏："
+  "updateAvailable": "版本 %1 可用。要更新，请在终端输入以下命令，然后重启顶栏：",
+  "screensavers": "屏幕保护程序",
+  "viewCards": "卡片",
+  "viewList": "列表",
+  "minePick": "选择图片",
+  "saverOmarchy": "Omarchy 屏幕保护程序",
+  "saverBuiltIn": "Omarchy 自带。它会让你自己的文字动起来。",
+  "saverPlugin": "插件",
+  "saverUse": "使用此屏幕保护程序",
+  "saverOn": "使用中",
+  "saverPreview": "预览",
+  "saverEmpty": "未安装屏幕保护程序：可在商店中查找",
+  "saverFind": "在商店中查找屏幕保护程序",
+  "saverHint": "选择一个后，其他屏幕保护程序会被关闭。"
 }

@@ -102,6 +102,31 @@ Panel {
     if (t.removable) a.push({ id: "remove", word: "mineRemove", done: false })   // last, never the highlighted one
     return a
   }
+  // My themes has two tabs, Themes and Screensavers, and the themes show as cards to move through or as the list.
+  property string mineTab: "themes"
+  readonly property bool mineCards: (hostWidget ? hostWidget.mview : "") !== "list"
+  property var saverIds: ({})               // the store's screensaver plugins, shipped with this plugin
+  property var savers: Model.parseSavers("", null)
+  property string saverNow: ""              // the screensaver just chosen from here
+  readonly property var saverList: showMine && mineTab === "savers" ? Model.saverList(savers, saverNow) : []
+  function setMineTab(tab) { if (tab === "themes" || tab === "savers") { mineTab = tab; cursor = 0 } }
+  function setMineView(view) { if (hostWidget) hostWidget.save("mview", view === "list" ? "list" : "") ; cursor = 0 }
+  function saverUse(id) {
+    var args = Model.saverArgs(savers, id), host = hostWidget
+    if (!args || !host) return
+    for (var i = 0; i < saverList.length; i++) if (saverList[i].id === id && saverList[i].on) return
+    host.useSaver(args)
+    saverNow = id
+  }
+  function saverPreview() { if (hostWidget && savers.own) hostWidget.previewSaver() }
+  function saverSettings(id) {
+    var host = hostWidget, found = false
+    for (var i = 0; i < savers.list.length; i++) if (savers.list[i].id === id && savers.list[i].panel) found = true
+    if (!found || !host) return
+    host.saverSettings(id)
+    root.close()
+  }
+  function findSavers() { goHome(); filterInput.text = "screensaver"; cursor = 0 }
   function openMine() { goHome(); showMine = true }
   function openMineTheme(name) { var t = Model.myTheme(mineList, name); if (t) { mineAsk = false; minePick = t.first; mineTheme = t.name } }
   function pickWall(key) { if (mineOpen && Model.wallOf(mineOpen, key)) minePick = key }
@@ -251,7 +276,7 @@ Panel {
     entry = null
     showUpdates = false
     showSettings = false
-    showMine = false; mineTheme = ""; minePick = ""; mineAsk = false
+    showMine = false; mineTheme = ""; minePick = ""; mineAsk = false; mineTab = "themes"
     showMenu = opened && menuWanted; menuWanted = false; menuAsk = false; menuChoice = 0
     if (checkState !== "running" && checkState !== "newer") checkState = ""
     reset()
@@ -265,7 +290,7 @@ Panel {
       pluginsWanted = false; catalogState = baseCatalog ? "ready" : "loading"; stage = "app"; found = null; appInstalled = false; appChecked = false
       api = Model.parseApi(""); apiFromHome = false; base = Model.parseBase(""); removeOk = ""; installed = Model.parseInstalled("")
       themes = Model.parseThemes(""); appliedTheme = ""
-      mine = Model.parseMyThemes(""); mineNow = null; mineGone = ({})
+      mine = Model.parseMyThemes(""); mineNow = null; mineGone = ({}); savers = Model.parseSavers("", null); saverNow = ""
     }
   }
   onQueryChanged: { cursor = 0; entry = null; sortOpen = false; showOpen = false; if (query !== "") { showUpdates = false; showSettings = false; showMine = false; mineTheme = ""; mineAsk = false; showMenu = false; menuAsk = false } }
@@ -340,7 +365,8 @@ Panel {
         var walls = mineOpen.walls, at = 0
         for (var w = 0; w < walls.length; w++) if (walls[w].key === minePick) at = w
         if (walls.length > 0 && !mineAsk) minePick = walls[Math.max(0, Math.min(walls.length - 1, at + dx + dy * 4))].key
-      } else if (mineList.length > 0) { cursor = Math.max(0, Math.min(mineList.length - 1, cursor + dx + dy * 2)); if (mineLoader.item) mineLoader.item.reveal(cursor) }
+      } else if (mineTab === "savers") { if (saverList.length > 0) cursor = Math.max(0, Math.min(saverList.length - 1, cursor + dx + dy)) }
+      else if (mineList.length > 0) { cursor = Math.max(0, Math.min(mineList.length - 1, cursor + dx + dy * (mineCards ? 1 : 2))); if (mineLoader.item) mineLoader.item.reveal(cursor) }
       return
     }
     if (showHelp && !entry) { if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy)); return }
@@ -361,7 +387,13 @@ Panel {
     if (showMenu) { if (menuAsk) menuAnswer(menuChoice === 1); else menuRun(menuRows[index]); return }
     if (showSettings) return
     if (showMine) {
-      if (!mineOpen) { if (mineList[index]) openMineTheme(mineList[index].name) }
+      if (!mineOpen && mineTab === "savers") { if (saverList[index]) saverUse(saverList[index].id) }
+      else if (!mineOpen) {
+        // cards: Enter puts the theme in the middle on the desktop (the one in use opens its pictures); list: opens it
+        var mt = mineList[index]
+        if (mt && mineCards && !mt.current) mineApply(mt.name, "")
+        else if (mt) openMineTheme(mt.name)
+      }
       else if (!mineAsk && mineActions.length > 0 && mineActions[0].id === "use") mineRun("use")
       return
     }
@@ -579,6 +611,27 @@ Panel {
             var here = root.diskVersion !== "" ? root.diskVersion : Model.VERSION, a = Model.versionAnswer(text, here)
             root.newVersion = a === "newer" ? Model.manifestVersion(text) : ""
             root.checkState = a === "" ? "failed" : a
+          }
+        }
+      }
+    }
+  }
+
+  // Screensavers: what is on this computer, listed once each time that tab is opened (read-only, see Model.saversScript)
+  Loader {
+    active: root.opened && root.showMine && root.mineTab === "savers"
+    sourceComponent: Component {
+      Item {
+        FileView {
+          path: Qt.resolvedUrl("assets/screensaver-ids.json").toString().replace(/^file:\/\//, "")
+          printErrors: false
+          onLoaded: { root.saverIds = Model.parseIconIndex(text()); saversProcess.running = true }
+        }
+        Process {
+          id: saversProcess
+          command: ["bash", "-c", Model.saversScript()]
+          stdout: StdioCollector {
+            onStreamFinished: { root.saverNow = ""; root.savers = Model.parseSavers(text, root.saverIds) }
           }
         }
       }
@@ -1358,7 +1411,7 @@ Panel {
             anchors.rightMargin: Style.space(10)
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: Model.num(root.showMine ? (root.mineOpen ? root.mineOpen.walls.length : root.mineList.length) : root.showUpdates ? root.count : root.section !== "" ? root.shown.length : root.catalog ? root.catalog.pluginCount : 0)
+            text: Model.num(root.showMine ? (root.mineOpen ? root.mineOpen.walls.length : root.mineTab === "savers" ? root.saverList.length : root.mineList.length) : root.showUpdates ? root.count : root.section !== "" ? root.shown.length : root.catalog ? root.catalog.pluginCount : 0)
             color: root.fg
             opacity: 0.55
             font.family: root.family

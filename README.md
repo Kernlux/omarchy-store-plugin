@@ -21,6 +21,12 @@ A mini Omarchy Store under a bar button.
 - **Screenshots:** an app's page shows a screenshot when the store has one (copies shipped with this plugin).
 - **Apply a theme:** the page of a theme that is already on your computer has "Apply to desktop". It hands the
   theme's folder name to Omarchy's own `omarchy-theme-set`; themes you do not have are installed through the store.
+- **Themes and screensavers, sideways:** My themes shows large, nearly square cards you move through to the left and
+  right (swipe or drag, mouse wheel, arrow keys, or the two arrows). The card in the middle is the one you choose:
+  a tap or Enter puts that theme on the desktop, "Choose picture" opens its pictures first. A second tab,
+  Screensavers, shows Omarchy's own screensaver and every screensaver plugin on the computer the same way; choosing
+  one turns it on and the others off. Omarchy has no single "which screensaver" setting, so this uses its plugin
+  switch and its screensaver switch. "List" brings back the list of themes.
 - **My themes:** one row on the front page opens every theme that is on your computer, yours and the ones that
   come with Omarchy, as picture cards with the one in use marked. Click a theme to see all of its pictures and
   choose the one it starts with: "Use this picture" for the theme in use, "Apply with this picture" for any other.
@@ -187,6 +193,14 @@ characters, only well-formed lines are counted, and everything is drawn as plain
 - A fixed script that lists theme folder names and the theme in use, once each time the mini store opens.
 - On a click on "Apply to desktop", `omarchy-theme-set <folder name>`: Omarchy's own command, with the checked
   folder name of a theme that is already on this computer, as one argument.
+- While the Screensavers tab of My themes is open, a fixed read-only listing: whether Omarchy's screensaver is there
+  and switched on, the first 4 KiB of the text it animates (`~/.config/omarchy/branding/screensaver.txt`), the plugin
+  folders in `~/.config/omarchy/plugins` and the first 32 bytes of each one's `preview.png`, and Omarchy's own
+  `omarchy-plugin-list --json`. Nothing is written.
+- On a click on "Use this screensaver": `omarchy-plugin-enable <id>` for the one chosen and `omarchy-plugin-disable
+  <id>` for the other screensaver plugins that are on, or, for Omarchy's own screensaver, `omarchy-toggle-screensaver`
+  when it is switched off. On "Preview": `omarchy-launch-screensaver force`. On "Settings": `omarchy-shell shell
+  summon <id>`, the plugin's own page. Ids are checked twice; no file is written or removed by this plugin.
 - While My themes is open, a fixed read-only listing (shell built-ins, `find`, `head -c 32` and `od`) of your theme
   folders, the names of their picture files and each file's first 32 bytes.
 - On a click on a picture's button in My themes, `omarchy-theme-set <folder name>` when the theme is not the one in

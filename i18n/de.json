@@ -127,5 +127,18 @@
   "upToDate": "Aktuell",
   "newVersion": "Version %1 ist verfügbar",
   "checkFailed": "Prüfung nicht möglich",
-  "updateAvailable": "Version %1 ist verfügbar. Zum Aktualisieren im Terminal eingeben, dann die Leiste neu starten:"
+  "updateAvailable": "Version %1 ist verfügbar. Zum Aktualisieren im Terminal eingeben, dann die Leiste neu starten:",
+  "screensavers": "Bildschirmschoner",
+  "viewCards": "Karten",
+  "viewList": "Liste",
+  "minePick": "Bild wählen",
+  "saverOmarchy": "Omarchy-Bildschirmschoner",
+  "saverBuiltIn": "Gehört zu Omarchy. Er animiert deinen eigenen Text.",
+  "saverPlugin": "Plugin",
+  "saverUse": "Diesen Bildschirmschoner verwenden",
+  "saverOn": "In Verwendung",
+  "saverPreview": "Vorschau",
+  "saverEmpty": "Keine Bildschirmschoner installiert: Im Store gibt es mehr",
+  "saverFind": "Bildschirmschoner im Store finden",
+  "saverHint": "Wenn du einen wählst, werden die anderen Bildschirmschoner ausgeschaltet."
 }

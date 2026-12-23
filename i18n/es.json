@@ -127,5 +127,18 @@
   "upToDate": "Al día",
   "newVersion": "Versión %1 disponible",
   "checkFailed": "No se pudo comprobar",
-  "updateAvailable": "La versión %1 está disponible. Para actualizar, escribe esto en una terminal y reinicia la barra:"
+  "updateAvailable": "La versión %1 está disponible. Para actualizar, escribe esto en una terminal y reinicia la barra:",
+  "screensavers": "Salvapantallas",
+  "viewCards": "Tarjetas",
+  "viewList": "Lista",
+  "minePick": "Elegir imagen",
+  "saverOmarchy": "Salvapantallas de Omarchy",
+  "saverBuiltIn": "Viene con Omarchy. Anima tu propio texto.",
+  "saverPlugin": "Plugin",
+  "saverUse": "Usar este salvapantallas",
+  "saverOn": "En uso",
+  "saverPreview": "Vista previa",
+  "saverEmpty": "No hay salvapantallas instalados: encuentra más en la tienda",
+  "saverFind": "Buscar salvapantallas en la tienda",
+  "saverHint": "Al elegir uno, los demás salvapantallas se apagan."
 }

@@ -127,5 +127,18 @@
   "upToDate": "Up to date",
   "newVersion": "Version %1 is available",
   "checkFailed": "Could not check",
-  "updateAvailable": "Version %1 is available. To update, type this in a terminal, then restart the bar:"
+  "updateAvailable": "Version %1 is available. To update, type this in a terminal, then restart the bar:",
+  "screensavers": "Screensavers",
+  "viewCards": "Cards",
+  "viewList": "List",
+  "minePick": "Choose picture",
+  "saverOmarchy": "Omarchy screensaver",
+  "saverBuiltIn": "Comes with Omarchy. It animates your own text.",
+  "saverPlugin": "Plugin",
+  "saverUse": "Use this screensaver",
+  "saverOn": "In use",
+  "saverPreview": "Preview",
+  "saverEmpty": "No screensavers installed: find more in the store",
+  "saverFind": "Find screensavers in the store",
+  "saverHint": "Choosing one turns the other screensavers off."
 }

@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.8.5"
+var VERSION = "1.9.0"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -1082,6 +1082,95 @@ function myThemeList(my, items, now, gone) {
 function myTheme(list, name) { for (var i = 0; list && i < list.length; i++) if (list[i].name === name) return list[i]; return null }
 function wallOf(theme, key) { for (var i = 0; theme && i < theme.walls.length; i++) if (theme.walls[i].key === key) return theme.walls[i]; return null }
 // A picture's file on this computer, as an address for an Image: only a path this listing produced.
+// ---- Screensavers on this computer ----
+// Omarchy has one screensaver of its own (it animates a text) with an on/off switch, and a screensaver plugin is
+// turned on and off like any plugin. There is no single "which screensaver" setting in Omarchy, so choosing one here
+// means: turn that one on and the other screensaver plugins off, with Omarchy's own commands and nothing else.
+var SAVER_OWN = "omarchy"                 // the card of Omarchy's own screensaver; never a plugin id
+var MAX_SAVERS = 40
+// Listed once each time the Screensavers tab is opened. Read-only: is Omarchy's screensaver there and switched off,
+// the first 4 KiB of the text it animates, the plugin folders with a preview picture (and that picture's first 32
+// bytes, to bound it before it is drawn), and Omarchy's own list of plugins.
+function saversScript() {
+  return '{ t="$HOME/.local/state/omarchy/toggles/screensaver-off"; b=0; command -v omarchy-launch-screensaver >/dev/null 2>&1 && b=1; f=0; [ -e "$t" ] && f=1\n'
+    + 'printf "o\\t%s\\t%s\\n" "$b" "$f"\n'
+    + 'x="$HOME/.config/omarchy/branding/screensaver.txt"; [ -f "$x" ] && [ -r "$x" ] && printf "x\\t%s\\n" "$(head -c 4096 -- "$x" | od -An -v -tx1 | tr -d " \\n")"\n'
+    + 'n=0; for d in "$HOME/.config/omarchy/plugins"/*/; do d=${d%/}; [ -f "$d/manifest.json" ] || continue; n=$((n+1)); [ "$n" -le 200 ] || break; p=\n'
+    + '  for c in preview.png assets/preview.png preview.jpg assets/preview.jpg; do s="$d/$c"; if [ -f "$s" ] && [ ! -L "$s" ] && [ -r "$s" ] && [ -n "$(find "$s" -maxdepth 0 -size +31c -size -41M 2>/dev/null)" ]; then p=$s; break; fi; done\n'
+    + '  h=; [ -n "$p" ] && h=$(head -c 32 -- "$p" | od -An -v -tx1 -w32 | tr -d " \\n"); printf "p\\t%s\\t%s\\t%s\\n" "${d##*/}" "$p" "$h"\n'
+    + 'done\n'
+    + 'printf "j\\t%s\\n" "$(omarchy-plugin-list --json 2>/dev/null | head -c 200000 | tr -d "\\n")"; } | head -c 400000'
+}
+// Bytes written as hex, read as UTF-8 text; anything that is not a printable character or a line end becomes a space.
+function hexText(hex, maxLines, maxCols) {
+  if (typeof hex !== "string" || hex.length > 8192 || !/^([0-9a-f]{2})*$/.test(hex)) return ""
+  var b = [], i, out = "", c, n, k
+  for (i = 0; i < hex.length; i += 2) b.push(parseInt(hex.substr(i, 2), 16))
+  for (i = 0; i < b.length; i++) {
+    c = b[i]; n = c < 0x80 ? 0 : (c & 0xe0) === 0xc0 ? 1 : (c & 0xf0) === 0xe0 ? 2 : (c & 0xf8) === 0xf0 ? 3 : -1
+    if (n < 0 || i + n >= b.length + (n === 0 ? 1 : 0)) { out += " "; continue }
+    if (n > 0) { c &= 0x3f >> n; for (k = 1; k <= n; k++) { if ((b[i + k] & 0xc0) !== 0x80) { c = 0x20; break } c = (c << 6) | (b[i + k] & 0x3f) } i += n }
+    out += c === 10 ? "\n" : (c < 0x20 || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029 || (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) || c > 0x10ffff) ? " " : String.fromCodePoint(c)
+  }
+  var lines = out.replace(/[ ]+$/gm, "").replace(/^\n+|\n+$/g, "").split("\n").slice(0, maxLines > 0 ? maxLines : 60)
+  for (i = 0; i < lines.length; i++) lines[i] = Array.from(lines[i]).slice(0, maxCols > 0 ? maxCols : 200).join("")
+  return lines.join("\n")
+}
+// ids: the shipped list of the store's screensaver plugins, as parseIconIndex gives it.
+function parseSavers(text, ids) {
+  var out = { known: false, own: false, off: false, art: "", list: [] }
+  if (typeof text !== "string" || text.length === 0 || text.length > 400000) return out
+  var lines = text.split("\n"), folders = {}, plugins = null, i, f, l
+  for (i = 0; i < lines.length && i < 400; i++) {
+    l = lines[i]; f = l.split("\t")
+    if (f[0] === "o" && f.length === 3) { out.known = true; out.own = f[1] === "1"; out.off = f[2] === "1" }
+    else if (f[0] === "x" && f.length === 2) out.art = hexText(f[1], 40, 160)
+    else if (f[0] === "p" && f.length === 4 && ID_RE.test(f[1])) folders["p:" + f[1]] = { path: f[2], head: f[3] }
+    else if (f[0] === "j" && plugins === null) { try { plugins = JSON.parse(l.slice(2)) } catch (e) { plugins = [] } }
+  }
+  if (!out.known || !Array.isArray(plugins) || !ids) return out
+  for (i = 0; i < plugins.length && out.list.length < MAX_SAVERS; i++) {
+    var p = plugins[i]
+    if (!p || typeof p.id !== "string" || !ID_RE.test(p.id) || p.id === SAVER_OWN || p.firstParty === true || ids["i:" + p.id] !== true) continue
+    var dir = folders["p:" + p.id]
+    if (!dir) continue                                    // only a plugin whose folder is on this computer
+    var want = "/.config/omarchy/plugins/" + p.id + "/", path = dir.path
+    var ok = typeof path === "string" && path.indexOf(want) > 0 && fileUrl(path) !== "" && /\/(assets\/)?preview\.(png|jpg)$/.test(path) && drawable(dir.head)
+    out.list.push({ id: p.id, name: clean(p.name, 60) || p.id, on: p.enabled === true, panel: Array.isArray(p.kinds) && p.kinds.indexOf("panel") !== -1, path: ok ? path : "" })
+  }
+  return out
+}
+// The cards: Omarchy's own first, then the plugins. now = the one just chosen here ("" = as listed).
+function saverList(savers, now) {
+  var out = [], i, chosen = typeof now === "string" ? now : ""
+  if (!savers || !savers.known) return out
+  var pluginOn = false
+  for (i = 0; i < savers.list.length; i++) if (savers.list[i].on) pluginOn = true
+  if (savers.own) out.push({ id: SAVER_OWN, own: true, name: "", on: chosen !== "" ? chosen === SAVER_OWN : !savers.off, panel: false, path: "", art: savers.art })
+  for (i = 0; i < savers.list.length; i++) { var s = savers.list[i]; out.push({ id: s.id, own: false, name: s.name, on: chosen !== "" ? chosen === s.id : s.on, panel: s.panel, path: s.path, art: "" }) }
+  return out
+}
+// What goes to the script below for a choice: the one chosen, then every other screensaver plugin that is on. null = no.
+function saverArgs(savers, id) {
+  if (!savers || !savers.known || typeof id !== "string") return null
+  var found = id === SAVER_OWN && savers.own, others = [], i
+  for (i = 0; i < savers.list.length; i++) { if (savers.list[i].id === id) found = true; else if (savers.list[i].on) others.push(savers.list[i].id) }
+  return found && (id === SAVER_OWN || ID_RE.test(id)) ? [id].concat(others) : null
+}
+// $1 = the screensaver chosen, the rest = other screensaver plugins to turn off. Only Omarchy's own commands: its
+// plugin switch, and its screensaver switch (a toggle, so it is pressed only when the screensaver is off).
+function saverScript() {
+  return 'ok() { case "$1" in ""|.*|-*|*/*|*[!a-z0-9._+-]*) return 1 ;; esac; }\n'
+    + 'c=$1; shift; [ "$c" = omarchy ] || ok "$c" || exit 1\n'
+    + 'for i in "$@"; do ok "$i" && [ "$i" != omarchy ] || exit 1; done\n'
+    + 'for i in "$@"; do [ "$i" = "$c" ] || omarchy-plugin-disable "$i" >/dev/null || exit 3; done\n'
+    + 'if [ "$c" = omarchy ]; then t="$HOME/.local/state/omarchy/toggles/screensaver-off"; if [ -e "$t" ]; then omarchy-toggle-screensaver >/dev/null; fi\n'
+    + 'else omarchy-plugin-enable "$c" >/dev/null; fi'
+}
+function saverId(id) { return typeof id === "string" && id !== SAVER_OWN && ID_RE.test(id) ? id : "" }
+// My themes: cards you move through sideways, or the list. "" = cards.
+function viewPref(v) { return v === "list" ? "list" : v === "" || v === "cards" ? "" : null }
+
 function fileUrl(path) {
   if (typeof path !== "string" || path.charAt(0) !== "/" || path.indexOf("/../") !== -1 || /[\u0000-\u001f]/.test(path)) return ""
   return "file://" + path.split("/").map(encodeURIComponent).join("/")

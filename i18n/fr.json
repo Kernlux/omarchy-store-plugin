@@ -127,5 +127,18 @@
   "upToDate": "À jour",
   "newVersion": "Version %1 disponible",
   "checkFailed": "Vérification impossible",
-  "updateAvailable": "La version %1 est disponible. Pour mettre à jour, tapez ceci dans un terminal, puis redémarrez la barre :"
+  "updateAvailable": "La version %1 est disponible. Pour mettre à jour, tapez ceci dans un terminal, puis redémarrez la barre :",
+  "screensavers": "Économiseurs d'écran",
+  "viewCards": "Cartes",
+  "viewList": "Liste",
+  "minePick": "Choisir l'image",
+  "saverOmarchy": "Économiseur d'écran Omarchy",
+  "saverBuiltIn": "Fourni avec Omarchy. Il anime votre propre texte.",
+  "saverPlugin": "Plugin",
+  "saverUse": "Utiliser cet économiseur d'écran",
+  "saverOn": "Utilisé",
+  "saverPreview": "Aperçu",
+  "saverEmpty": "Aucun économiseur d'écran installé : trouvez-en dans la boutique",
+  "saverFind": "Trouver des économiseurs d'écran dans la boutique",
+  "saverHint": "En choisir un désactive les autres économiseurs d'écran."
 }

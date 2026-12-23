@@ -125,5 +125,18 @@
   "upToDate": "最新です",
   "newVersion": "バージョン %1 があります",
   "checkFailed": "確認できませんでした",
-  "updateAvailable": "バージョン %1 が利用できます。更新するにはターミナルで次を入力し、バーを再起動してください:"
+  "updateAvailable": "バージョン %1 が利用できます。更新するにはターミナルで次を入力し、バーを再起動してください:",
+  "screensavers": "スクリーンセーバー",
+  "viewCards": "カード",
+  "viewList": "リスト",
+  "minePick": "画像を選ぶ",
+  "saverOmarchy": "Omarchy スクリーンセーバー",
+  "saverBuiltIn": "Omarchy に付属。あなたのテキストを動かします。",
+  "saverPlugin": "プラグイン",
+  "saverUse": "このスクリーンセーバーを使う",
+  "saverOn": "使用中",
+  "saverPreview": "プレビュー",
+  "saverEmpty": "スクリーンセーバーがありません。ストアで探せます",
+  "saverFind": "ストアでスクリーンセーバーを探す",
+  "saverHint": "1 つ選ぶと、ほかのスクリーンセーバーはオフになります。"
 }
