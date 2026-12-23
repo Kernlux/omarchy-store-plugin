@@ -102,6 +102,19 @@ Panel {
     if (t.removable) a.push({ id: "remove", word: "mineRemove", done: false })   // last, never the highlighted one
     return a
   }
+  // ---- The panel's size: drag the grip in its corner. Wider = the panel; taller = more of the list or a bigger card.
+  readonly property var savedSize: Model.parseSize(hostWidget ? hostWidget.size : "")
+  property bool sizing: false
+  property real liveW: 0
+  property real liveH: 0
+  readonly property real unit: Style.space(100) / 100
+  readonly property real wideW: (sizing ? liveW : savedSize.w) * unit       // 0 = the usual width
+  readonly property real stretch: (sizing ? liveH : savedSize.h) * unit    // extra height for the open page
+  function sizeStart() { liveW = savedSize.w > 0 ? savedSize.w : 464; liveH = savedSize.h; sizing = true; panel.heightLive = false }
+  function sizeTo(w, h) { var p = Model.parseSize(Model.clampSize(w / unit, h / unit)); liveW = p.w; liveH = p.h }
+  function sizeEnd() { if (!sizing) return; var s = Model.clampSize(liveW, liveH); if (hostWidget) hostWidget.save("size", s === "464x0" ? "" : s); sizing = false; panel.heightLive = root.opened }
+  function sizeReset() { sizing = false; if (hostWidget) hostWidget.save("size", "") }
+
   // My themes has two tabs, Themes and Screensavers, and the themes show as cards to move through or as the list.
   property string mineTab: "themes"
   readonly property bool mineCards: (hostWidget ? hostWidget.mview : "") !== "list"
@@ -890,7 +903,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: filterInput
-    contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : Style.space(464))
+    contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : root.wideW > 0 ? root.wideW : Style.space(464))
     contentHeight: panel.fittedContentHeight(column.implicitHeight)
 
     Item {
@@ -2437,7 +2450,7 @@ Panel {
           visible: root.showUpdates && root.count > 0
           width: parent.width
           readonly property real rowHeight: Style.space(28)
-          height: Math.min(contentHeight, rowHeight * 10)
+          height: Math.min(contentHeight, rowHeight * Math.max(4, 10 + Math.floor(root.stretch / rowHeight)))
           clip: true
           boundsBehavior: Flickable.StopAtBounds
           interactive: contentHeight > height
@@ -2613,7 +2626,7 @@ Panel {
           visible: root.freshView && root.freshMenu !== ""
           width: parent.width
           readonly property real rowHeight: Style.space(30)
-          height: Math.min(contentHeight, rowHeight * 9)
+          height: Math.min(contentHeight, rowHeight * Math.max(4, 9 + Math.floor(root.stretch / rowHeight)))
           clip: true
           boundsBehavior: Flickable.StopAtBounds
           interactive: contentHeight > height
@@ -2820,7 +2833,8 @@ Panel {
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
           readonly property real rowHeight: Style.space(50)
-          height: Math.min(contentHeight, rowHeight * 7 + spacing * 6)
+          readonly property int fits: Math.max(3, 7 + Math.floor(root.stretch / (rowHeight + spacing)))   // a taller panel shows more whole rows
+          height: Math.min(contentHeight, rowHeight * fits + spacing * (fits - 1))
           spacing: Style.space(2)
           clip: true
           boundsBehavior: Flickable.StopAtBounds
@@ -2998,7 +3012,7 @@ Panel {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: Style.space(14)
-            height: Math.min(page.implicitHeight, Style.space(430))
+            height: Math.min(page.implicitHeight, Math.max(Style.space(240), Style.space(430) + root.stretch))
             contentWidth: width
             contentHeight: page.implicitHeight
             clip: true
@@ -3794,6 +3808,65 @@ Panel {
               font.pixelSize: Style.font.bodySmall
             }
           }
+        }
+      }
+
+      // The grip: drag it and the panel follows, wider or taller, while you drag. Twice = back to the usual size.
+      // It sits in the corner away from the bar. Big enough for a finger.
+      Item {
+        id: grip
+        readonly property bool below: !root.bar || root.bar.position !== "bottom"
+        visible: !root.showMenu
+        width: Style.space(24)
+        height: width
+        x: parent.width - width + panel.padding - Style.space(3)
+        y: below ? parent.height - height + panel.padding - Style.space(3) : -panel.padding + Style.space(3)
+        rotation: below ? 0 : -90
+
+        Repeater {
+          model: 3
+
+          Rectangle {
+            required property int index
+            readonly property real reach: Style.space(8) + index * Style.space(6)
+            x: grip.width - Style.space(6) - reach / 2 - width / 2 + Style.space(1)
+            y: grip.height - Style.space(6) - reach / 2 - height / 2 + Style.space(1)
+            width: reach * 1.42
+            height: Math.max(2, Style.space(2))
+            radius: height / 2
+            rotation: -45
+            color: gripArea.pressed || gripArea.containsMouse ? root.accent : root.fg
+            opacity: gripArea.pressed || gripArea.containsMouse ? 1 : 0.5
+          }
+        }
+
+        MouseArea {
+          id: gripArea
+          anchors.fill: parent
+          anchors.margins: -Style.space(6)
+          hoverEnabled: true
+          preventStealing: true
+          cursorShape: grip.below ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+          property real offX: 0
+          property real startY: 0
+          property real startH: 0
+          function spot(mouse) { return gripArea.mapToItem(null, mouse.x, mouse.y) }
+          onPressed: function(mouse) {
+            var g = spot(mouse)
+            root.sizeStart()
+            offX = panel.cardOrigin.x + panel.contentWidth - g.x
+            startY = g.y
+            startH = root.stretch
+          }
+          onPositionChanged: function(mouse) {
+            if (!pressed || !root.sizing) return
+            var g = spot(mouse), right = g.x + offX, side = panel.barPos === "left" || panel.barPos === "right"
+            var w = side ? (panel.barPos === "left" ? right - panel.cardOrigin.x : panel.contentWidth) : Model.widthForRight(right, panel.anchorScreenPos.x + panel.anchorW / 2, panel.margin)
+            root.sizeTo(Math.min(w, panel.availableCardWidth), startH + (grip.below ? 1 : -1) * (g.y - startY))
+          }
+          onReleased: root.sizeEnd()
+          onCanceled: root.sizeEnd()
+          onDoubleClicked: root.sizeReset()
         }
       }
     }

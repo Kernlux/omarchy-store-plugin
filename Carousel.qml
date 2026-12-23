@@ -16,7 +16,8 @@ Item {
   signal moved(int index)
   signal picked(string key, string id)       // id "main" for a tap on the picture or the first button
 
-  readonly property real cardWidth: Math.round(width * 0.72)
+  // a wider panel shows more of the neighbours; a taller one makes the card itself bigger
+  readonly property real cardWidth: Math.round(Math.min(width * 0.72, Math.max(Style.space(230), Style.space(334) + (store ? store.stretch : 0))))
   readonly property real pictureSide: cardWidth - Style.space(12)
   readonly property real pictureHeight: Math.round(pictureSide * 0.92)
   readonly property real cardHeight: pictureHeight + Style.space(104)

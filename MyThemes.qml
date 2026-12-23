@@ -269,7 +269,7 @@ Item {
     id: cards
     visible: !mine.onSavers && !mine.asCards && mine.list.length > 0
     width: parent.width
-    height: Math.min(contentHeight, (mine.cardHeight + mine.gap) * 3 - mine.gap)
+    height: Math.min(contentHeight, Math.max(mine.cardHeight, (mine.cardHeight + mine.gap) * 3 - mine.gap + mine.store.stretch))
     clip: true
     spacing: mine.gap
     boundsBehavior: Flickable.StopAtBounds
@@ -567,7 +567,7 @@ Item {
       readonly property real tall: Math.round(side * 9 / 16)
       visible: mine.open !== null && mine.open.walls.length > 0
       width: parent.width
-      height: Math.min(contentHeight, (tall + Style.space(6)) * 3 - Style.space(6))
+      height: Math.min(contentHeight, Math.max(tall, (tall + Style.space(6)) * 3 - Style.space(6) + mine.store.stretch))
       contentHeight: thumbGrid.height
       clip: true
       boundsBehavior: Flickable.StopAtBounds

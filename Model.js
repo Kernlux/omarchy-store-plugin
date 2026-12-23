@@ -1168,6 +1168,23 @@ function saverScript() {
     + 'else omarchy-plugin-enable "$c" >/dev/null; fi'
 }
 function saverId(id) { return typeof id === "string" && id !== SAVER_OWN && ID_RE.test(id) ? id : "" }
+// The size the person dragged the panel to: "<width>x<extra height>" in the shell's own units. "" = as it comes.
+// The width is the panel's; the extra height is given to whatever list or card the open page has.
+var SIZE_W = [380, 1600], SIZE_H = [-160, 1400]
+function sizePref(v) {
+  var m = typeof v === "string" ? /^(\d{3,4})x(-?\d{1,4})$/.exec(v) : null
+  if (v === "") return ""
+  if (!m) return null
+  var w = Number(m[1]), h = Number(m[2])
+  return w >= SIZE_W[0] && w <= SIZE_W[1] && h >= SIZE_H[0] && h <= SIZE_H[1] ? w + "x" + h : null
+}
+function parseSize(v) { var s = sizePref(v), p = s ? s.split("x") : null; return p ? { w: Number(p[0]), h: Number(p[1]) } : { w: 0, h: 0 } }
+function clampSize(w, h) { return Math.round(Math.max(SIZE_W[0], Math.min(SIZE_W[1], w))) + "x" + Math.round(Math.max(SIZE_H[0], Math.min(SIZE_H[1], h))) }
+// Where the panel's right edge has to be for a width, with a bar on top or below: the panel hangs centred under the
+// bar button (centre c) until it meets the screen's margin m, then grows away from it. Returns the width whose right
+// edge is at "right".
+function widthForRight(right, c, m) { var w = 2 * (right - c); return c - w / 2 < m ? right - m : w }
+
 // My themes: cards you move through sideways, or the list. "" = cards.
 function viewPref(v) { return v === "list" ? "list" : v === "" || v === "cards" ? "" : null }
 
