@@ -144,7 +144,7 @@ t("pictures are files only, never the network: the plugin's own, and in My theme
   assert(!/Image \{[^}]*source: [^\n]*(http|\+)/.test(qml)); same(qml.match(/readonly property string file: [^\n]+/g).sort(), ["readonly property string file: Model.previewFile(root.previews, root.entry)", "readonly property string file: Model.shotFile(root.shots, root.entry)"])
   // every other picture goes through Logo, whose file comes from Model.iconFile / Model.previewFile
   same([...new Set(qml.match(/\n\s+file: [^\n]+/g).map((s) => s.trim()))].sort(), ["file: root.entryFile(like.modelData)", "file: root.entryFile(pick.modelData)", "file: root.entryFile(root.entry)", "file: root.entryFile(row.modelData)"])
-  assert(qml.includes("function entryFile(e) { return Model.iconFile(icons, e) || Model.previewFile(previews, e) }")) })
+  assert(qml.includes("function entryFile(e) { return Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e) }")) })
 t("previews: themes only, ids from the shipped list; every shipped file is a listed JPEG", () => { const ix = M.parseIconIndex(read("assets/previews/index.json"))
   same([M.previewFile(ix, { kind: "theme", id: "tokyo-night" }), M.previewFile(ix, { kind: "app", id: "tokyo-night" }), M.previewFile(ix, { kind: "theme", id: "../x" }), M.previewFile(ix, { kind: "theme", id: "no-such-theme-here" }), M.previewFile(null, { kind: "theme", id: "tokyo-night" })], ["assets/previews/tokyo-night.jpg", "", "", "", ""])
   const ids = JSON.parse(read("assets/previews/index.json")), files = fs.readdirSync(path.join(dir, "assets/previews")).filter((f) => f !== "index.json").sort(); same(files, ids.map((i) => i + ".jpg").sort()); assert(ids.length > 300)
@@ -170,7 +170,7 @@ t("icons added beyond the store's own: each has its source and its app's licence
   assert(keys.length > 300); for (const k of keys) { assert(ids.has(k), k); const v = src[k]; assert(["flathub", "arch-package", "repository"].includes(v.from) && typeof v.origin === "string" && v.origin.length > 1 && typeof v.license === "string" && v.license.length > 1, k) } })
 t("no shipped file outside the code has a name that looks like an installer (the marketplace's scanner stops on one)", () => {
   const bad = []; for (const f of fs.readdirSync(path.join(dir, "assets"), { recursive: true })) if (/install|setup/i.test(path.basename(String(f)))) bad.push(f)
-  same(bad, []); for (const f of ["snapshot-icons.py", "snapshot-icons-extra.py", "snapshot-previews.py", "snapshot-shots.py"]) assert(read("tools/" + f).includes('ID_RE = re.compile(r"^(?!.*(?:install|setup))[a-z0-9]'), f) })
+  same(bad, []); for (const f of ["snapshot-icons.py", "snapshot-icons-extra.py", "snapshot-previews.py", "snapshot-shots.py", "snapshot-plugin-icons.py"]) assert(read("tools/" + f).includes('ID_RE = re.compile(r"^(?!.*(?:install|setup))[a-z0-9]'), f) })
 t("after an update: the version on disk is read from the plugin's own manifest, and a notice asks for one shell restart", () => {
   same([M.manifestVersion(read("manifest.json")), M.manifestVersion('{"version":"9.9.9"}'), M.manifestVersion('{"version":"<b>1.0.0</b>"}'), M.manifestVersion('{"version":7}'), M.manifestVersion("["), M.manifestVersion("x".repeat(9000)), M.manifestVersion(null)], [M.VERSION, "9.9.9", "", "", "", "", ""])
   same([M.restartNeeded(M.VERSION), M.restartNeeded("9.9.9"), M.restartNeeded(""), M.restartNeeded(null)], [false, true, false, false])
@@ -209,6 +209,14 @@ t("developer link: a click on the developer's name lists everything by them, by 
   const l = [mk("app", "a1", "x", "acme", 1), mk("app", "a2", "acme", "", 5), mk("app", "a3", "acme", "", 9), mk("theme", "t1", "", "acme", 0), mk("theme", "t2", "other", "acme", 0), mk("plugin", "p1", "acme", "", 0)]
   same(M.byDeveloper(l, "ACME", 400).map((e) => e.id), ["a3", "a2", "t1", "p1"]); same(M.byDeveloper([l[0], l[3]], "Acme", 400).map((e) => e.id), ["a1", "t1"]); same(M.byDeveloper(l, "", 400), []); same(M.byDeveloper(null, "x", 400), [])
   assert(qml.includes('onClicked: if (root.entry) root.openDeveloper(root.entry.by)') && qml.includes('filterInput.text = q') && M.VERSION === JSON.parse(read("manifest.json")).version) })
+t("plugin icons: our own plugins show the store's icon, every shipped file is listed, nothing else is in the folder", () => {
+  const ids = JSON.parse(read("assets/plugin-icons/index.json")), files = fs.readdirSync(path.join(dir, "assets/plugin-icons")).filter((f) => f !== "index.json").sort()
+  same(files, ids.map((i) => i + ".png").sort()); assert(ids.includes("omarchy-store") && ids.includes("omarchy-store-screensaver"))
+  const ix = M.parseIconIndex(read("assets/plugin-icons/index.json"))
+  same([M.pluginIconFile(ix, { kind: "plugin", id: "omarchy-store" }), M.pluginIconFile(ix, { kind: "app", id: "omarchy-store" }), M.pluginIconFile(ix, { kind: "plugin", id: "nope" }), M.pluginIconFile(ix, { kind: "plugin", id: "../x" }), M.pluginIconFile({}, { kind: "plugin", id: "omarchy-store" })], ["assets/plugin-icons/omarchy-store.png", "", "", "", ""])
+  assert(qml.includes('Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e)')) })
+t("this plugin's own page in the plugin list shows the version that is running, not the one in the shipped list", () => {
+  const me = M.parsePlugins(read("assets/plugins.json")).items.find((e) => e.id === "omarchy-store"); assert(me && me.version === M.VERSION, me && me.version) })
 t("letter for an entry without an icon", () => same(["btop", " zed", "", null, "<b>", "émile"].map(M.initial), ["B", "Z", "?", "?", "<", "É"]))
 t("web addresses: the store, and the store's own community pages; nothing else", () => same([...new Set(code.match(/https?:\/\/[^\s"';]+/g))].sort(), ["https://discord.gg/zC5P7VtcZH", "https://omarchystore.com/", "https://omarchystore.com/about/", "https://omarchystore.com/catalog.json", "https://omarchystore.com/contact/", "https://omarchystore.com/developers/", "https://omarchystore.com/get-desktop/", "https://omarchystore.com/legal/", "https://omarchystore.com/submit/", "https://raw.githubusercontent.com/Kernlux/omarchy-store-plugin/main/manifest.json", "https://t.me/omarchystore", "https://www.tiktok.com/@omarchy.store", "https://www.youtube.com/@OmarchyStore", "https://x.com/omarchystore"]))
 t("links: only the fixed list", () => { same(["submit", "discord", "nope", "__proto__", "constructor", "", null, "https://evil.example/"].map(M.linkUrl), ["https://omarchystore.com/submit/", "https://discord.gg/zC5P7VtcZH", "", "", "", "", "", ""])
@@ -443,7 +451,7 @@ t("opening is quick: clean text is only measured, an app's long text waits for i
   same([M.stamp("abc"), M.stamp(""), M.stamp(null)], ["3:abc:abc", "", ""]); assert(M.stamp("x".repeat(500) + "1") !== M.stamp("x".repeat(500) + "2") && M.stamp("x".repeat(500)) !== M.stamp("x".repeat(501)))
   assert(qml.includes('if (had && had.mark === mark) return had.result') && qml.includes('if (r.valid && r === baseCatalog && catalog !== null) { catalogState = "ready"; return }'))
   assert(!/catalog = null|baseCatalog = null;/.test(qml), "the catalog is kept between openings")
-  same(qml.match(/active: root\.opened && !root\.warm\n/g).length, 6) })
+  same(qml.match(/active: root\.opened && !root\.warm\n/g).length, 7) })
 t("no sentence in any word list is long enough to be cut", () => { for (const f of fs.readdirSync(path.join(dir, "i18n"))) { const o = JSON.parse(read("i18n/" + f))
   for (const k in o) for (const v of typeof o[k] === "string" ? [o[k]] : Object.values(o[k])) assert(v.length <= M.MAX_WORD - 40, f + " " + k + " is " + v.length + " long") } })
 t("My themes: every theme folder and its pictures by one fixed read-only listing; names are checked, nothing is opened", () => {

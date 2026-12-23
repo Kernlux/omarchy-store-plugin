@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.8.4"
+var VERSION = "1.8.5"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -454,6 +454,12 @@ function iconFile(icons, entry) {
   return "assets/icons/" + entry.id + ".png"
 }
 
+// The same for a plugin the store has an icon for (assets/plugin-icons/).
+function pluginIconFile(icons, entry) {
+  if (!icons || !entry || entry.kind !== "plugin" || typeof entry.id !== "string" || !ID_RE.test(entry.id) || icons["i:" + entry.id] !== true) return ""
+  return "assets/plugin-icons/" + entry.id + ".png"
+}
+
 // The letter drawn on an entry without an icon.
 function initial(name) {
   var s = clean(name, 60)
@@ -478,6 +484,7 @@ function parsePlugins(text) {
     var name = clean(c.n, 60)
     if (name === "") continue
     var cat = typeof c.c === "string" && names["c:" + c.c] ? c.c : "other", summary = clean(c.d, 200), by = clean(c.a, 60), v = clean(c.v, 24)
+    if (c.id === "omarchy-store" && by === "Kernlux Development Labs") v = VERSION            // this plugin's own page: the version that is running
     seen["p:" + c.id] = true; counts["c:" + cat] = (counts["c:" + cat] || 0) + 1
     out.items.push({ kind: "plugin", id: c.id, name: name, summary: summary, about: summary, by: by, license: clean(c.l, 40),
                      version: /^[0-9A-Za-z][0-9A-Za-z._+~-]{0,23}$/.test(v) ? v : "", colors: [], verified: c.ok === true, when: arrived("plugin", c), pop: popularity("plugin", c),

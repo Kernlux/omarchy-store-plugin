@@ -167,7 +167,8 @@ Panel {
     cursor = 0
   }
   readonly property var similar: entry && catalog ? Model.similar(catalog.items, entry, 5) : []
-  function entryFile(e) { return Model.iconFile(icons, e) || Model.previewFile(previews, e) }
+  property var pluginIcons: ({})            // ids of the plugin icons shipped with this plugin
+  function entryFile(e) { return Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e) }
 
   readonly property int count: hostWidget ? hostWidget.count : 0
   readonly property var updates: hostWidget ? hostWidget.updates : []
@@ -256,7 +257,7 @@ Panel {
     reset()
     group = ""
     show = ""; shelf = "featured"; refreshHelp = false; refreshState = ""; refreshing = false
-    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 6; if (!warm) shippedReads = 0 }
+    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 7; if (!warm) shippedReads = 0 }
     else {
       if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)
       // What was read stays until the shell restarts, so the next opening is instant. Every opening still reads
@@ -655,6 +656,17 @@ Panel {
         path: Qt.resolvedUrl("assets/icons/index.json").toString().replace(/^file:\/\//, "")
         printErrors: false
         onLoaded: { root.icons = Model.parseIconIndex(text()); root.shippedReads++ }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/plugin-icons/index.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.pluginIcons = Model.parseIconIndex(text()); root.shippedReads++ }
       }
     }
   }

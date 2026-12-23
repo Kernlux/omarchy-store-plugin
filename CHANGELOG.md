@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.5 (22 December 2026)
+
+- Plugins the store has an icon for show it (the Omarchy Store bar plugin and the Omarchy Store Screensaver), instead
+  of a letter.
+
 ## 1.8.4 (22 December 2026)
 
 - On an app, theme or plugin page the developer's name is a link: one click lists everything by that developer, the
