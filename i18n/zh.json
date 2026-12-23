@@ -138,5 +138,16 @@
   "saverPreview": "预览",
   "saverEmpty": "未安装屏幕保护程序：可在商店中查找",
   "saverFind": "在商店中查找屏幕保护程序",
-  "saverHint": "选择一个后，其他屏幕保护程序会被关闭。"
+  "saverHint": "选择一个后，其他屏幕保护程序会被关闭。",
+  "discover": "发现",
+  "apps": "应用",
+  "get": "获取",
+  "view": "查看",
+  "themeOfWeek": "本周主题",
+  "layout": "布局",
+  "layoutRows": "列表",
+  "layoutTiles": "图标",
+  "layoutCards": "彩色卡片",
+  "pickLayout": "选择应用的显示方式",
+  "pickLayoutNote": "可随时在设置中更改。"
 }

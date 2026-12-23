@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0 (test build, not released)
+
+- Discover: the mini store opens on a Discover page that follows the store's own: the featured cards with the
+  store's labels, Trending, the Essentials, New Apps, themes (the theme of the week first), what you looked at last.
+  Tabs: Discover, Apps, Themes, Plugins, My themes, Saved.
+- Real logos, big: every card, row and big card shows the app's own logo on one kind of tile (56 to 96 px), then the
+  name and one line. Apps without a logo go to the end of a shelf or category and are never featured.
+- Three layouts, your choice: Rows, Tiles or Colour cards (each card in its logo's own measured colour). Asked once
+  at the first opening with a picture of each, changed any time in Settings. Rows when nothing is chosen.
+- Every shelf is moved through sideways: arrows, a drag or a swipe, a sideways wheel (or Shift + wheel), the arrow
+  keys. The whole list is reachable from the shelf; "See all" still opens the full list. As many cards show as the
+  panel is wide, live while the panel is dragged; the next card fades out at the edge.
+- Apps: one shelf per category.
+- New shipped data, made when the plugin is released (nothing is fetched): the logos prepared for the tiles, each
+  logo's colour, and what the store's Discover page shows.
+
 ## 1.9.0 (23 December 2026)
 
 - My themes: large, nearly square cards you move through to the left and right (swipe, wheel, arrow keys, arrows).

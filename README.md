@@ -21,6 +21,13 @@ A mini Omarchy Store under a bar button.
 - **Screenshots:** an app's page shows a screenshot when the store has one (copies shipped with this plugin).
 - **Apply a theme:** the page of a theme that is already on your computer has "Apply to desktop". It hands the
   theme's folder name to Omarchy's own `omarchy-theme-set`; themes you do not have are installed through the store.
+- **Discover:** the mini store opens on a Discover page like the store's own (featured cards, Trending, Essentials,
+  New Apps, themes), with tabs for Apps (one shelf per category), Themes, Plugins, My themes and Saved. What Discover
+  shows is a copy made when this plugin was released; the plugin does not fetch it.
+- **Real logos, three layouts:** every app shows its own logo on a tile. Choose how apps are shown: Rows, Tiles or
+  Colour cards (Settings, and asked once at the first opening). Apps without a logo come last.
+- **Shelves you move through sideways:** arrows, drag or swipe, a sideways wheel (or Shift + wheel) and the arrow
+  keys reach every entry of a shelf; "See all" opens the full list. A wider panel shows more cards.
 - **Your size:** drag the small grip in the panel's lower corner and the panel follows while you drag: wider shows
   more cards side by side, taller shows more rows or a bigger card. Click the grip twice for the usual size. The size
   is kept on this computer with the plugin's other choices (two numbers in Omarchy's own bar settings); the shell

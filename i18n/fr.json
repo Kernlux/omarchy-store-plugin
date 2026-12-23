@@ -140,5 +140,16 @@
   "saverPreview": "Aperçu",
   "saverEmpty": "Aucun économiseur d'écran installé : trouvez-en dans la boutique",
   "saverFind": "Trouver des économiseurs d'écran dans la boutique",
-  "saverHint": "En choisir un désactive les autres économiseurs d'écran."
+  "saverHint": "En choisir un désactive les autres économiseurs d'écran.",
+  "discover": "Découvrir",
+  "apps": "Applis",
+  "get": "OBTENIR",
+  "view": "Voir",
+  "themeOfWeek": "Thème de la semaine",
+  "layout": "Disposition",
+  "layoutRows": "Lignes",
+  "layoutTiles": "Tuiles",
+  "layoutCards": "Cartes en couleur",
+  "pickLayout": "Choisissez comment afficher les applis",
+  "pickLayoutNote": "Vous pouvez le changer à tout moment dans les Réglages."
 }

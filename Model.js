@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.9.0"
+var VERSION = "2.0.0"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -1286,4 +1286,131 @@ function parseDates(text) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return out
   for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k) && ID_RE.test(k) && typeof o[k] === "string" && DATE_RE.test(o[k]) && dayParts(o[k]) && n++ < MAX_ITEMS) out["t:" + k] = o[k]
   return out
+}
+
+// ---- 2.0: three layouts, logo tiles, Discover ----
+// How app shelves and lists are drawn: rows (logo, name, one line), tiles (the logos), cards (a card in the logo's colour).
+var LAYOUTS = ["rows", "tiles", "cards"]
+function layoutPref(v) { return v === "" ? "" : LAYOUTS.indexOf(v) !== -1 ? v : null }
+function layoutOf(v) { return LAYOUTS.indexOf(v) !== -1 ? v : "rows" }
+// The picture of a layout in the first-opening chooser: one of three fixed files of this plugin.
+function layoutPicture(v) { return v === "tiles" ? "assets/layouts/tiles.png" : v === "cards" ? "assets/layouts/cards.png" : "assets/layouts/rows.png" }
+
+// assets/icon-colors.json: the measured main colour of an app's logo, { id: "rrggbb" }.
+function parseColors(text) {
+  var out = {}, o, k
+  if (typeof text !== "string" || text.length === 0 || text.length > 256 * 1024) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object" || Array.isArray(o)) return out
+  for (k in o) if (ID_RE.test(k) && typeof o[k] === "string" && /^[0-9a-f]{6}$/.test(o[k])) out["c:" + k] = "#" + o[k]
+  return out
+}
+function logoColor(colors, entry) {
+  var c = colors && entry && entry.kind === "app" && typeof entry.id === "string" ? colors["c:" + entry.id] : ""
+  return typeof c === "string" ? c : ""
+}
+
+// assets/icons-big/index.json: every shipped logo has a copy prepared for the logo tiles; "full" lists the logos that
+// are a full square of their own (shown edge to edge, without a plate).
+function parseBig(text) {
+  var out = { ready: false, full: {} }, o, i
+  if (typeof text !== "string" || text.length === 0 || text.length > 256 * 1024) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || !Array.isArray(o.full)) return out
+  for (i = 0; i < o.full.length && i < 6000; i++) if (typeof o.full[i] === "string" && ID_RE.test(o.full[i])) out.full["i:" + o.full[i]] = true
+  out.ready = true
+  return out
+}
+function bigIconFile(big, icons, entry) {
+  var f = iconFile(icons, entry)
+  return f !== "" && big && big.ready === true ? "assets/icons-big/" + entry.id + ".png" : f
+}
+function isFullLogo(big, entry) { return !!(big && entry && entry.kind === "app" && typeof entry.id === "string" && big.full["i:" + entry.id] === true) }
+
+// assets/discover.json: what the store shows on its own Discover page (a copy made when this plugin was released).
+function parseDiscover(text) {
+  var out = { hero: [], trending: { title: "", ids: [] }, collections: [], week: "" }, o, i, h, k
+  function ids(list, max) { var r = [], j; if (Array.isArray(list)) for (j = 0; j < list.length && r.length < max; j++) { var v = list[j] && typeof list[j] === "object" ? list[j].id : list[j]; if (typeof v === "string" && ID_RE.test(v)) r.push(v) } return r }
+  if (typeof text !== "string" || text.length === 0 || text.length > 64 * 1024) return out
+  try { o = JSON.parse(text) } catch (e) { return out }
+  if (!o || typeof o !== "object") return out
+  if (Array.isArray(o.hero)) for (i = 0; i < o.hero.length && out.hero.length < 10; i++) {
+    h = o.hero[i]
+    if (h && typeof h.id === "string" && ID_RE.test(h.id)) out.hero.push({ id: h.id, label: clean(h.label, 40), headline: clean(h.headline, 90) })
+  }
+  if (o.trending && typeof o.trending === "object") out.trending = { title: clean(o.trending.title, 40), ids: ids(o.trending.items, 40) }
+  if (Array.isArray(o.collections)) for (i = 0; i < o.collections.length && out.collections.length < 8; i++) {
+    k = o.collections[i]
+    if (k && typeof k === "object") out.collections.push({ title: clean(k.title, 40), ids: ids(k.apps, 40) })
+  }
+  if (typeof o.themeOfWeek === "string" && ID_RE.test(o.themeOfWeek)) out.week = o.themeOfWeek
+  return out
+}
+
+// Logos first: entries with a real logo lead in their own order, the others follow at the end; nothing twice (by
+// name), nothing that an earlier shelf of the page already shows (taken: a map of keys, filled here).
+function logosFirst(list, icons, taken) {
+  var have = [], rest = [], seen = {}, i, e, k
+  if (!Array.isArray(list)) return have
+  for (i = 0; i < list.length; i++) {
+    e = list[i]; k = keyOf(e)
+    if (k === "" || seen[e.nameLow] === true || (taken && taken[k] === true)) continue
+    seen[e.nameLow] = true
+    ;(iconFile(icons, e) !== "" ? have : rest).push(e)
+  }
+  if (taken) for (i = 0; i < have.length; i++) taken[keyOf(have[i])] = true
+  return have.concat(rest)
+}
+// A whole list with its logos leading: the same entries in the same order, those without a logo moved to the end.
+function logosLead(list, icons) {
+  var have = [], rest = [], i
+  if (!Array.isArray(list)) return have
+  for (i = 0; i < list.length; i++) (iconFile(icons, list[i]) !== "" ? have : rest).push(list[i])
+  return rest.length === 0 ? list : have.concat(rest)
+}
+function logoCount(list, icons) { var n = 0, i; if (Array.isArray(list)) for (i = 0; i < list.length; i++) if (iconFile(icons, list[i]) !== "") n++; return n }
+
+// The shelves of the Discover page, top to bottom like the store's own: the featured cards (with the store's label and
+// headline), trending, the first collection, new apps, themes (the theme of the week first). An app shows once on
+// the page; an app without a logo is never featured and never leads a shelf.
+function discoverPage(disc, catalog, icons, previews) {
+  var out = { heroes: [], trending: { title: "", list: [] }, essentials: { title: "", list: [] }, fresh: [], themes: [], week: "" }
+  var byId = {}, taken = {}, items, i, e, list, themes = [], week = null
+  if (!catalog || !Array.isArray(catalog.items)) return out
+  items = catalog.items
+  for (i = 0; i < items.length; i++) if (items[i].kind === "app") byId["a:" + items[i].id] = items[i]
+  function pick(ids) { var r = [], j; for (j = 0; j < ids.length; j++) if (byId["a:" + ids[j]]) r.push(byId["a:" + ids[j]]); return r }
+  if (disc && Array.isArray(disc.hero)) for (i = 0; i < disc.hero.length; i++) {
+    e = byId["a:" + disc.hero[i].id]
+    if (e && iconFile(icons, e) !== "" && taken[keyOf(e)] !== true) { taken[keyOf(e)] = true; out.heroes.push({ e: e, label: disc.hero[i].label, headline: disc.hero[i].headline }) }
+  }
+  if (out.heroes.length === 0) {   // no Discover data: the catalogue's own featured picks
+    list = featuredPicks(catalog.featured, icons)
+    for (i = 0; i < list.length && out.heroes.length < 5; i++) if (iconFile(icons, list[i]) !== "") { taken[keyOf(list[i])] = true; out.heroes.push({ e: list[i], label: "", headline: "" }) }
+  }
+  if (disc && disc.trending) out.trending = { title: disc.trending.title, list: logosFirst(pick(disc.trending.ids), icons, taken) }
+  if (disc && disc.collections && disc.collections[0]) out.essentials = { title: disc.collections[0].title, list: logosFirst(pick(disc.collections[0].ids), icons, taken) }
+  list = []
+  if (Array.isArray(catalog.fresh)) for (i = 0; i < catalog.fresh.length; i++) if (catalog.fresh[i].kind === "app") list.push(catalog.fresh[i])
+  out.fresh = logosFirst(list, icons, taken)
+  list = sortItems(items.filter(function(t) { return t.kind === "theme" }), "popular")
+  for (i = 0; i < list.length; i++) {
+    if (previewFile(previews, list[i]) === "") continue
+    if (week === null && disc && disc.week !== "" && (list[i].id === disc.week || list[i].id.indexOf(disc.week + "-") === 0)) week = list[i]
+    else if (themes.length < 60) themes.push(list[i])
+  }
+  out.themes = week ? [week].concat(themes) : themes
+  out.week = week ? week.id : ""
+  return out
+}
+
+// How many cards of at least `min` fit a shelf `width` wide, and how wide each is. When the shelf holds more than
+// fit, a strip of the next card (`peek`) shows at the edge: the hint that it goes on.
+function shelfFit(width, min, gap, peek, count) {
+  var n, w
+  if (!(width > 0) || !(min > 0)) return { n: 1, w: 0 }
+  n = Math.max(1, Math.floor((width + gap) / (min + gap)))
+  if (count > n) { n = Math.max(1, Math.floor((width - peek) / (min + gap))); w = Math.floor((width - peek - n * gap) / n) }
+  else w = Math.floor((width - (n - 1) * gap) / n)
+  return { n: n, w: Math.max(1, w) }
 }

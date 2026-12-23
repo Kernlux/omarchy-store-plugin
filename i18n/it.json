@@ -140,5 +140,16 @@
   "saverPreview": "Anteprima",
   "saverEmpty": "Nessun salvaschermo installato: trovane altri nello store",
   "saverFind": "Trova salvaschermo nello store",
-  "saverHint": "Scegliendone uno, gli altri salvaschermo vengono spenti."
+  "saverHint": "Scegliendone uno, gli altri salvaschermo vengono spenti.",
+  "discover": "Scopri",
+  "apps": "App",
+  "get": "OTTIENI",
+  "view": "Vedi",
+  "themeOfWeek": "Tema della settimana",
+  "layout": "Layout",
+  "layoutRows": "Righe",
+  "layoutTiles": "Riquadri",
+  "layoutCards": "Schede a colori",
+  "pickLayout": "Scegli come mostrare le app",
+  "pickLayoutNote": "Puoi cambiarlo quando vuoi nelle Impostazioni."
 }

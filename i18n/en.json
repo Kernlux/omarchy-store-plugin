@@ -140,5 +140,16 @@
   "saverPreview": "Preview",
   "saverEmpty": "No screensavers installed: find more in the store",
   "saverFind": "Find screensavers in the store",
-  "saverHint": "Choosing one turns the other screensavers off."
+  "saverHint": "Choosing one turns the other screensavers off.",
+  "discover": "Discover",
+  "apps": "Apps",
+  "get": "GET",
+  "view": "View",
+  "themeOfWeek": "Theme of the week",
+  "layout": "Layout",
+  "layoutRows": "Rows",
+  "layoutTiles": "Tiles",
+  "layoutCards": "Colour cards",
+  "pickLayout": "Pick how apps are shown",
+  "pickLayoutNote": "You can change it any time in Settings."
 }

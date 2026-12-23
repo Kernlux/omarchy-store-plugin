@@ -138,5 +138,16 @@
   "saverPreview": "プレビュー",
   "saverEmpty": "スクリーンセーバーがありません。ストアで探せます",
   "saverFind": "ストアでスクリーンセーバーを探す",
-  "saverHint": "1 つ選ぶと、ほかのスクリーンセーバーはオフになります。"
+  "saverHint": "1 つ選ぶと、ほかのスクリーンセーバーはオフになります。",
+  "discover": "見つける",
+  "apps": "アプリ",
+  "get": "入手",
+  "view": "表示",
+  "themeOfWeek": "今週のテーマ",
+  "layout": "レイアウト",
+  "layoutRows": "行",
+  "layoutTiles": "タイル",
+  "layoutCards": "カラーカード",
+  "pickLayout": "アプリの表示方法を選ぶ",
+  "pickLayoutNote": "設定からいつでも変更できます。"
 }

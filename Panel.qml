@@ -208,6 +208,36 @@ Panel {
   }
   readonly property var similar: entry && catalog ? Model.similar(catalog.items, entry, 5) : []
   property var pluginIcons: ({})            // ids of the plugin icons shipped with this plugin
+  // 2.0: the logo tiles, the three layouts and the Discover page
+  property var big: Model.parseBig("")       // the logos prepared for the tiles, shipped with this plugin
+  property var colors: ({})                 // the measured colour of each logo, shipped with this plugin
+  property var disc: Model.parseDiscover("") // what the store's Discover page showed when this plugin was released
+  readonly property string layout: Model.layoutOf(hostWidget ? hostWidget.layout : "")
+  function setLayout(id) { if (hostWidget) hostWidget.save("layout", id) }
+  function layoutName(id) { return id === "tiles" ? tr("layoutTiles") : id === "cards" ? tr("layoutCards") : tr("layoutRows") }
+  readonly property var discover: catalog ? Model.discoverPage(disc, catalog, icons, previews) : null
+  function bigFile(e) { return Model.bigIconFile(big, icons, e) }
+  function fullLogo(e) { return Model.isFullLogo(big, e) }
+  function pictureOf(e) { var f = e && e.kind === "theme" ? Model.previewFile(previews, e) : Model.shotFile(shots, e); return f === "" ? "" : Qt.resolvedUrl(f) }
+  // A card's colour comes from its logo: the same hue, only darker (paler on a light look), so it never turns to mud.
+  function tone(e) { var c = Model.logoColor(colors, e); return c !== "" ? Qt.color(c) : accent }
+  function cardA(e) { var c = tone(e); return light ? Qt.hsva(c.hsvHue, Math.min(c.hsvSaturation, 0.30), 0.98, 1) : Qt.hsva(c.hsvHue, Math.min(Math.max(c.hsvSaturation, 0.55), 0.80), 0.56, 1) }
+  function cardB(e) { var c = tone(e); return light ? Qt.hsva(c.hsvHue, Math.min(c.hsvSaturation, 0.12), 1, 1) : Qt.hsva(c.hsvHue, Math.min(Math.max(c.hsvSaturation, 0.55), 0.85), 0.26, 1) }
+  // The full list behind a shelf of the Discover page.
+  function openList(title, items) {
+    sectionList = items
+    freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""
+    sectionTitle = title
+    section = "shelf"
+    cursor = 0
+  }
+  function discoverLoaderItem() { return discoverLoader.item }
+  function openPlugins() { goHome(); group = "plugins"; cursor = 0 }
+  readonly property bool discoverOn: front && group === "" && catalog !== null
+  // A category of apps is a grid of tiles or cards in those layouts; rows (and every mixed list) stay a list.
+  readonly property bool gridOn: layout !== "rows" && section !== "" && query === "" && !showHelp && shown.length > 0 && shown[0].kind === "app"
+  readonly property int gridCols: gridOn ? Model.shelfFit(column.width, layout === "tiles" ? Style.space(88) : Style.space(196), layout === "tiles" ? Style.space(12) : Style.space(10), 0, 0).n : 1
+
   function entryFile(e) { return Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e) }
 
   readonly property int count: hostWidget ? hostWidget.count : 0
@@ -297,7 +327,7 @@ Panel {
     reset()
     group = ""
     show = ""; shelf = "featured"; refreshHelp = false; refreshState = ""; refreshing = false
-    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 7; if (!warm) shippedReads = 0 }
+    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 10; if (!warm) shippedReads = 0 }
     else {
       if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)
       // What was read stays until the shell restarts, so the next opening is instant. Every opening still reads
@@ -355,7 +385,8 @@ Panel {
     var s = sections[index]
     if (!s) return
     if (s.id === "plugins") { group = "plugins"; cursor = 0; return }
-    sectionList = s.id === "featured" ? featuredItems : Model.sectionItems(catalog, s.id)
+    // a category opens with its logos leading; New Apps stays newest first
+    sectionList = s.id === "featured" ? featuredItems : s.id === "new" || s.id === "themes" ? Model.sectionItems(catalog, s.id) : Model.logosLead(Model.sectionItems(catalog, s.id), icons)
     freshAll = s.id === "new" ? sectionList : []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""
     sectionTitle = sectionName(s)
     section = s.id
@@ -391,8 +422,10 @@ Panel {
     } else if (entry) {
       action = Math.max(0, Math.min(actions.length - 1, action + dx + dy))
     } else if (listing) {
-      if (dx < 0 && query === "") { back(); return }
-      if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy))
+      if (dx < 0 && query === "" && !(gridOn && cursor % gridCols > 0)) { back(); return }
+      if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy * gridCols + (gridOn ? dx : 0)))
+    } else if (discoverOn) {
+      if (discoverLoader.item) discoverLoader.item.move(dx, dy)
     } else if (sections.length > 0) {
       cursor = Math.max(0, Math.min(sections.length - 1, cursor + dx + dy * 2))
     }
@@ -415,6 +448,7 @@ Panel {
     if (showHelp && !entry) { if (shown[index]) { cursor = index; action = 0; entry = shown[index] } return }
     if (showUpdates) { launch("updates"); return }
     if (entry) { run(actions[action]); return }
+    if (discoverOn) { if (discoverLoader.item) discoverLoader.item.activate(); return }
     if (!listing) { openSection(index); return }
     if (shown[index]) { cursor = index; action = 0; entry = shown[index] }
   }
@@ -746,6 +780,37 @@ Panel {
         path: Qt.resolvedUrl("assets/icon-tones.json").toString().replace(/^file:\/\//, "")
         printErrors: false
         onLoaded: { root.tones = Model.parseTones(text()); root.shippedReads++ }
+      }
+    }
+  }
+
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/icons-big/index.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.big = Model.parseBig(text()); root.shippedReads++ }
+      }
+    }
+  }
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/icon-colors.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.colors = Model.parseColors(text()); root.shippedReads++ }
+      }
+    }
+  }
+  Loader {
+    active: root.opened && !root.warm
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("assets/discover.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: { root.disc = Model.parseDiscover(text()); root.shippedReads++ }
       }
     }
   }
@@ -1435,9 +1500,18 @@ Panel {
         }
 
         // Front page: a strip of things to open at once: the store's picks, what you saved, what you looked at last
+        // Front page: Discover and Apps, every shelf moved through sideways
+        Loader {
+          id: discoverLoader
+          width: parent.width
+          active: root.catalog !== null
+          visible: root.discoverOn
+          sourceComponent: Component { Discover { store: root } }
+        }
+
         Column {
           id: shelfBlock
-          visible: root.front && root.group === "" && root.catalog !== null
+          visible: false
           width: parent.width
           spacing: Style.space(6)
 
@@ -1618,7 +1692,7 @@ Panel {
         }
 
         Text {
-          visible: root.front && root.group === "" && root.sections.length > 0
+          visible: root.front && root.group !== "" && root.sections.length > 0
           leftPadding: Style.space(2)
           textFormat: Text.PlainText
           text: root.tr("categories")
@@ -1632,7 +1706,7 @@ Panel {
         // Front page: the store's categories
         Grid {
           id: grid
-          visible: root.front && root.sections.length > 0
+          visible: root.front && root.group !== "" && root.sections.length > 0
           width: parent.width
           columns: 2
           spacing: Style.space(6)
@@ -1721,7 +1795,7 @@ Panel {
 
         // My themes: the themes on this computer, and the picture each one starts with
         Item {
-          visible: root.front && root.group === "" && root.themes.known && root.catalog !== null
+          visible: false
           width: parent.width
           height: Style.space(38)
 
@@ -2075,6 +2149,57 @@ Panel {
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   onClicked: if (root.hostWidget) { root.hostWidget.save("glass", shadePill.modelData); root.hostWidget.setLook("glass") }
+                }
+              }
+            }
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("layout")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? Model.LAYOUTS : []
+
+              Item {
+                id: layoutPill
+                required property string modelData
+                readonly property bool on: root.layout === modelData
+                width: layoutPillText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: layoutPill.on ? root.glow(0.22) : root.tint(layoutPillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: layoutPill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: layoutPillText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: root.layoutName(layoutPill.modelData)
+                  color: layoutPill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: layoutPillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: root.setLayout(layoutPill.modelData)
                 }
               }
             }
@@ -2831,11 +2956,11 @@ Panel {
         // Apps, themes and plugins: a click opens the entry's page here in the mini store; the heart saves it
         ListView {
           id: list
-          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && (root.sortOpen || root.showOpen))
+          visible: (root.listing || root.showHelp) && !root.entry && !root.showUpdates && root.shown.length > 0 && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && (root.sortOpen || root.showOpen)) && !root.gridOn
           width: parent.width
           // Whole rows only: seven fit, the rest scroll.
-          readonly property real rowHeight: Style.space(50)
-          readonly property int fits: Math.max(3, 7 + Math.floor(root.stretch / (rowHeight + spacing)))   // a taller panel shows more whole rows
+          readonly property real rowHeight: Style.space(64)
+          readonly property int fits: Math.max(3, 6 + Math.floor(root.stretch / (rowHeight + spacing)))   // a taller panel shows more whole rows
           height: Math.min(contentHeight, rowHeight * fits + spacing * (fits - 1))
           spacing: Style.space(2)
           clip: true
@@ -2891,11 +3016,21 @@ Panel {
               accent: root.accent
               family: root.family
               corner: root.radius
-              width: row.modelData.kind === "theme" && file !== "" ? Style.space(60) : Style.space(34)
-              height: Style.space(34)
+              visible: !rowTile.visible
+              width: row.modelData.kind === "theme" && file !== "" ? Style.space(84) : Style.space(50)
+              height: Style.space(50)
               anchors.left: parent.left
               anchors.leftMargin: root.glass ? Style.space(8) : Style.space(24)
               anchors.verticalCenter: parent.verticalCenter
+            }
+            // an app with a logo: the same logo tile as everywhere else
+            LogoTile {
+              id: rowTile
+              visible: root.bigFile(row.modelData) !== ""
+              anchors.fill: rowLogo
+              store: root
+              e: row.modelData
+              side: Style.space(50)
             }
 
             Column {
@@ -2992,6 +3127,52 @@ Panel {
         }
 
         // An entry's page: what it is (it scrolls when long), then what you can do with it (always in view)
+        // A category of apps in the Tiles or Colour cards layout: the same list as a grid, whole cards per row
+        Item {
+          visible: root.gridOn && !root.entry && !root.showUpdates && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && (root.sortOpen || root.showOpen))
+          width: parent.width
+          height: tileGrid.height
+
+          GridView {
+            id: tileGrid
+            x: -gap / 2
+            width: parent.width + gap
+            readonly property bool tiles: root.layout === "tiles"
+            readonly property real gap: tiles ? Style.space(12) : Style.space(10)
+            readonly property real tall: tiles ? Style.space(122) : Style.space(146)
+            readonly property int lines: Math.max(2, (tiles ? 4 : 3) + Math.floor(root.stretch / (tall + gap)))   // a taller panel shows more whole rows
+            cellWidth: Math.floor(width / root.gridCols)
+            cellHeight: tall + gap
+            height: Math.min(contentHeight, cellHeight * lines)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            model: parent.visible ? root.shown : []
+            currentIndex: root.cursor
+            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
+
+            delegate: Item {
+              id: gridCell
+              required property var modelData
+              required property int index
+              width: tileGrid.cellWidth
+              height: tileGrid.cellHeight
+
+              Card {
+                x: tileGrid.gap / 2
+                width: parent.width - tileGrid.gap
+                height: tileGrid.tall
+                store: root
+                mode: root.layout
+                e: gridCell.modelData
+                tagged: false
+                hot: root.cursor === gridCell.index
+                onPicked: root.activate(gridCell.index)
+              }
+            }
+          }
+        }
+
         Item {
           id: pageCard
           visible: root.entry !== null
@@ -3040,10 +3221,19 @@ Panel {
                   accent: root.accent
                   family: root.family
                   corner: root.radius
-                  width: Style.space(56)
-                  height: Style.space(56)
+                  visible: !pageTile.visible
+                  width: Style.space(96)
+                  height: Style.space(96)
                   anchors.left: parent.left
                   anchors.verticalCenter: parent.verticalCenter
+                }
+                LogoTile {
+                  id: pageTile
+                  visible: root.bigFile(root.entry) !== ""
+                  anchors.fill: pageLogo
+                  store: root
+                  e: root.entry
+                  side: Style.space(96)
                 }
 
                 Column {
