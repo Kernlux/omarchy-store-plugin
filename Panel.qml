@@ -487,6 +487,22 @@ Panel {
     return e.method === "aur" ? root.tr("safeAur") : e.method === "omarchy" ? root.tr("safeOmarchy") : Model.official(e) ? root.tr("safeArch") : ""
   }
 
+  // A click on the developer's name on a page: everything by that developer, like the developer page of the store.
+  function openDeveloper(name) {
+    var q = Model.devQuery(name)
+    if (q === "") return
+    goHome()
+    filterInput.text = q
+    cursor = 0
+  }
+  // The facts line in three parts, so the developer's name can be clicked: before it, the name, after it.
+  function factsParts(e) {
+    var pre = [e.kind === "theme" ? root.tr("themes") : e.kind === "plugin" ? root.tr("plugins") + ": " + e.tag : e.tag].filter(function(s) { return s !== "" }), post = []
+    if (e.license !== "") post.push(e.license)
+    if (e.version !== "") post.push(e.version)
+    if (e.kind === "plugin") post.push(e.verified ? root.tr("verified") : root.tr("unverified"))
+    return { pre: pre.join("  \u00b7  "), by: e.by !== "" ? root.tr("by").arg(e.by) : "", post: post.join("  \u00b7  ") }
+  }
   function facts(e) {
     var out = [e.kind === "theme" ? root.tr("themes") : e.kind === "plugin" ? root.tr("plugins") + ": " + e.tag : e.tag]
     if (e.by !== "") out.push(root.tr("by").arg(e.by))
@@ -2969,14 +2985,52 @@ Panel {
                     font.bold: true
                   }
 
-                  Text {
+                  // Category · by <developer> · licence · version. The developer's name is a link to everything by them.
+                  Flow {
+                    id: factsFlow
+                    readonly property var parts: root.entry ? root.factsParts(root.entry) : ({ pre: "", by: "", post: "" })
                     width: parent.width
-                    textFormat: Text.PlainText
-                    text: root.entry ? root.facts(root.entry) : ""
-                    wrapMode: Text.WordWrap
-                    color: root.accent
-                    font.family: root.family
-                    font.pixelSize: Style.font.bodySmall
+                    spacing: 0
+
+                    Text {
+                      visible: text !== ""
+                      textFormat: Text.PlainText
+                      text: factsFlow.parts.pre === "" ? "" : factsFlow.parts.pre + (factsFlow.parts.by !== "" || factsFlow.parts.post !== "" ? "  \u00b7  " : "")
+                      color: root.accent
+                      font.family: root.family
+                      font.pixelSize: Style.font.bodySmall
+                    }
+
+                    Text {
+                      id: byText
+                      visible: text !== ""
+                      width: Math.min(implicitWidth, factsFlow.width)
+                      elide: Text.ElideRight
+                      textFormat: Text.PlainText
+                      text: factsFlow.parts.by
+                      color: byArea.containsMouse ? root.fg : root.accent
+                      font.family: root.family
+                      font.pixelSize: Style.font.bodySmall
+                      font.underline: true
+
+                      MouseArea {
+                        id: byArea
+                        anchors.fill: parent
+                        anchors.margins: -Style.space(3)
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (root.entry) root.openDeveloper(root.entry.by)
+                      }
+                    }
+
+                    Text {
+                      visible: factsFlow.parts.post !== ""
+                      textFormat: Text.PlainText
+                      text: (factsFlow.parts.pre !== "" || factsFlow.parts.by !== "" ? "  \u00b7  " : "") + factsFlow.parts.post
+                      color: root.accent
+                      font.family: root.family
+                      font.pixelSize: Style.font.bodySmall
+                    }
                   }
                 }
 

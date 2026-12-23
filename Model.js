@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.8.3"
+var VERSION = "1.8.4"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -154,6 +154,31 @@ function sortItems(list, mode) {
 // A theme's folder name on this computer (~/.config/omarchy/themes/<name>), as the catalog gives it.
 var THEME_RE = /^[a-z0-9][a-z0-9-]{0,63}$/
 
+// A developer's name as the store's own address for it: lower case, every run of other characters one "-".
+// The store's page is omarchystore.com/developer/<slug>/; the same rule here, so both show the same entries.
+function devSlug(name) {
+  var s = (typeof name === "string" ? name : "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+  return s === "" ? "unknown" : s.slice(0, 80)
+}
+function ownerOf(repo) { var s = typeof repo === "string" ? repo : "", n = s.indexOf("/"); return n > 0 && n < 80 ? devSlug(s.slice(0, n)) : "" }
+// What the search line holds after a click on a developer's name: "by:<name>".
+function devQuery(name) { var n = clean(name, 60); return n === "" ? "" : "by:" + n }
+// Everything by one developer, as the store lists it: apps under that developer name (or, when there are none,
+// apps whose source repository belongs to that name), themes by that author (or repository owner), plugins by that
+// author. Most popular first, then by name.
+function byDeveloper(items, name, limit) {
+  var slug = devSlug(name), apps = [], owned = [], rest = [], i, it
+  if (!Array.isArray(items) || clean(name, 60) === "") return []
+  for (i = 0; i < items.length; i++) {
+    it = items[i]
+    if (it.kind === "app") { if (it.dev === slug) apps.push(it); else if (it.own === slug) owned.push(it) }
+    else if (it.dev === slug || (it.kind === "theme" && it.dev === "" && it.own === slug)) rest.push(it)
+  }
+  var out = (apps.length > 0 ? apps : owned).concat(rest)
+  out.sort(function(a, b) { return (a.kind === b.kind ? 0 : a.kind === "app" ? -1 : b.kind === "app" ? 1 : a.kind === "theme" ? -1 : 1) || (b.pop || 0) - (a.pop || 0) || (a.nameLow < b.nameLow ? -1 : a.nameLow > b.nameLow ? 1 : 0) })
+  return out.slice(0, limit > 0 ? limit : 400)
+}
+
 function item(kind, o, tag) {
   if (!o || typeof o !== "object" || typeof o.id !== "string" || !ID_RE.test(o.id)) return null
   var name = clean(o.name, 60)
@@ -170,6 +195,7 @@ function item(kind, o, tag) {
            added: "", when: arrived(kind, o), pop: popularity(kind, o), pkgs: from.pkgs, method: from.method, repo: from.repo, pkg: from.pkg, size: from.size, updated: from.updated,
            tag: tag, cat: kind === "theme" ? "themes" : (typeof o.category === "string" ? o.category : ""),
            install: kind === "theme" && typeof o.install_name === "string" && THEME_RE.test(o.install_name) ? o.install_name : "",
+           dev: by === "" ? "" : devSlug(by), own: ownerOf(kind === "app" ? o.github : o.repo),
            nameLow: name.toLowerCase(), low: (name + " " + o.id + " " + summary + " " + tag + " " + by).toLowerCase() }
   if (kind === "app" && typeof o.description === "string" && o.description !== "") later(it, o.description)
   return it
@@ -277,6 +303,7 @@ function glyph(id) { return GLYPHS.hasOwnProperty(id) ? GLYPHS[id] : "\u{F0570}"
 function search(items, query, limit) {
   var q = clean(query, 64).toLowerCase()
   if (q === "" || !Array.isArray(items)) return []
+  if (q.indexOf("by:") === 0) return byDeveloper(items, q.slice(3), limit)       // a click on a developer's name
   var words = q.split(" "), hits = [], i, j, it, ok, score
   for (i = 0; i < items.length; i++) {
     it = items[i]; ok = true
@@ -454,7 +481,7 @@ function parsePlugins(text) {
     seen["p:" + c.id] = true; counts["c:" + cat] = (counts["c:" + cat] || 0) + 1
     out.items.push({ kind: "plugin", id: c.id, name: name, summary: summary, about: summary, by: by, license: clean(c.l, 40),
                      version: /^[0-9A-Za-z][0-9A-Za-z._+~-]{0,23}$/.test(v) ? v : "", colors: [], verified: c.ok === true, when: arrived("plugin", c), pop: popularity("plugin", c),
-                     tag: names["c:" + cat] || "", cat: "plugin:" + cat, nameLow: name.toLowerCase(), low: (name + " " + c.id + " " + summary + " " + by).toLowerCase() })
+                     tag: names["c:" + cat] || "", cat: "plugin:" + cat, dev: by === "" ? "" : devSlug(by), own: "", nameLow: name.toLowerCase(), low: (name + " " + c.id + " " + summary + " " + by).toLowerCase() })
   }
   if (Array.isArray(o.categories)) for (i = 0; i < o.categories.length && i < 100; i++) {
     c = o.categories[i]

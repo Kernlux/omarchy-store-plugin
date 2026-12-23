@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.4 (22 December 2026)
+
+- On an app, theme or plugin page the developer's name is a link: one click lists everything by that developer, the
+  same entries as the developer page of the store. The search line then reads `by:<name>`; you can type that too.
+
 ## 1.8.3 (22 December 2026)
 
 - The version is on the front page, under Installed, with **Check for update** beside it: one click reads the
