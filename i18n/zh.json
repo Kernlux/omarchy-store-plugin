@@ -145,8 +145,8 @@
   "view": "查看",
   "themeOfWeek": "本周主题",
   "layout": "布局",
-  "layoutRows": "列表",
-  "layoutTiles": "图标",
+  "layoutRows": "行",
+  "layoutTiles": "磁贴",
   "layoutCards": "彩色卡片",
   "pickLayout": "选择应用的显示方式",
   "pickLayoutNote": "可随时在设置中更改。"

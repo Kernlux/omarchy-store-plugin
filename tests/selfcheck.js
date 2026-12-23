@@ -562,6 +562,8 @@ t("My themes: every theme folder and its pictures by one fixed read-only listing
   assert(panel.includes('else if (id === "remove" && t.removable) mineAsk = true') && panel.includes('if (!yes || !t || !t.removable || !host) return') && same(panel.match(/host\.removeTheme\(/g).length, 1) === undefined)
   assert(mt.includes('model: ["cancel", "mineRemoveYes"]') && mt.includes('onClicked: mine.store.mineAnswer(answer.index === 1)') && /if \(t\.removable\) a\.push\(\{ id: "remove"[^\n]*\n\s*return a/.test(panel))
   same([M.themeTitle("tokyo-night"), M.themeTitle("my_theme"), M.themeTitle("<b>"), M.themeTitle(null), M.wallLabel("10-lcr-5.jpg"), M.wallLabel("x y (2).webp")], ["Tokyo Night", "My Theme", "<b>", "", "Lcr 5", "X Y (2)"]) })
+t("i18n: in every language the three layout names differ from each other and from the List toggle, and no %-placeholder is lost", () => { const en = JSON.parse(read("i18n/en.json")), ph = (v) => (JSON.stringify(v).match(/%\d/g) || []).filter((x, i, l) => l.indexOf(x) === i).sort().join()
+  for (const f of fs.readdirSync(path.join(dir, "i18n"))) { const o = JSON.parse(read("i18n/" + f)); same(new Set([o.layoutRows, o.layoutTiles, o.layoutCards, o.viewList, o.viewCards]).size, 5, f); for (const k in en) same(ph(o[k]), ph(en[k]), f + " " + k) } })
 t("i18n catalogs: same keys as en, every used key exists", () => { const en = JSON.parse(read("i18n/en.json")), keys = Object.keys(en).sort()
   for (const f of fs.readdirSync(path.join(dir, "i18n"))) same(Object.keys(JSON.parse(read("i18n/" + f))).sort(), keys)
   for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?|mine\.store\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])
