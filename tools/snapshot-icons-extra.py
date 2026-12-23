@@ -16,7 +16,9 @@ Needs Pillow; SVG icons need rsvg-convert; the arch step needs pacman and bsdtar
 import concurrent.futures, io, json, os, re, shutil, subprocess, sys, tempfile, urllib.request
 from PIL import Image
 
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
+# A picture file named like an installer ("install", "setup") stops the Omarchy marketplace's scanner, whatever is in
+# it, so an entry with such an id ships no picture and shows its letter instead.
+ID_RE = re.compile(r"^(?!.*(?:install|setup))[a-z0-9][a-z0-9._+-]{0,63}$")
 FLATHUB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
 ICON_URL_RE = re.compile(r"^https://dl\.flathub\.org/[A-Za-z0-9._~%/@+-]+\.png$")
 PKG_RE = re.compile(r"^[a-z0-9@_+][a-z0-9@._+-]{0,80}$")

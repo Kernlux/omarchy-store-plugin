@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 (22 December 2026)
+
+- No shipped picture has a file name that looks like an installer ("install", "setup"): the Omarchy marketplace's
+  scanner stops on such a name whatever the file holds. One app icon was affected and is left out.
+
 ## 1.8.0 (22 December 2026)
 
 - **My themes.** One row on the front page opens every theme that is on your computer, yours and the ones that come
@@ -14,7 +19,7 @@
 - **Apply to desktop** on the page of a theme that is already on your computer.
 - **Refresh**, only when the Omarchy Store desktop app is not installed: one download of the store's catalog, started
   by your click (https, one fixed address, data only). With the desktop app the catalog updates by itself every day.
-- **App icons:** 1,611 apps now show their own icon (706 before). Each added icon is the app's own published icon;
+- **App icons:** 1,610 apps now show their own icon (706 before). Each added icon is the app's own published icon;
   its source and licence are recorded in `assets/icon-sources.json`.
 - **Opens quickly:** what was read stays in memory until the shell restarts, and the long plugin list is read only
   when it is needed.

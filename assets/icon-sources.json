@@ -3474,11 +3474,6 @@
 "license": "MPL-2.0",
 "origin": "app.zen_browser.zen"
 },
-"zeroinstall": {
-"from": "repository",
-"license": "LGPL-2.1-only",
-"origin": "github.com/0install/0install"
-},
 "zestbay": {
 "from": "arch-package",
 "license": "MIT",

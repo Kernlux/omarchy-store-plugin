@@ -8,7 +8,9 @@ second run fetches only what is new. Needs Pillow."""
 import concurrent.futures, hashlib, io, json, os, re, shutil, sys, urllib.request
 from PIL import Image
 
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
+# A picture file named like an installer ("install", "setup") stops the Omarchy marketplace's scanner, whatever is in
+# it, so an entry with such an id ships no picture and shows its letter instead.
+ID_RE = re.compile(r"^(?!.*(?:install|setup))[a-z0-9][a-z0-9._+-]{0,63}$")
 URL_RE = re.compile(r"^https://dl\.flathub\.org/[A-Za-z0-9._~%/@+-]+\.(png|jpg|jpeg|webp)$")
 W, MAX_H, MIN_H, MAX_BYTES = 440, 300, 150, 12 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 40_000_000

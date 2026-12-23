@@ -6,7 +6,9 @@ Needs Pillow; SVG icons also need rsvg-convert (skipped without it)."""
 import io, json, os, re, shutil, subprocess, sys
 from PIL import Image
 
-ID_RE = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
+# A picture file named like an installer ("install", "setup") stops the Omarchy marketplace's scanner, whatever is in
+# it, so an entry with such an id ships no picture and shows its letter instead.
+ID_RE = re.compile(r"^(?!.*(?:install|setup))[a-z0-9][a-z0-9._+-]{0,63}$")
 SIDE = 64
 
 def load(path):
