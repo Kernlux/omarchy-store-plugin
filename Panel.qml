@@ -214,7 +214,7 @@ Panel {
   property var disc: Model.parseDiscover("") // what the store's Discover page showed when this plugin was released
   readonly property string layout: Model.layoutOf(hostWidget ? hostWidget.layout : "")
   function setLayout(id) { if (hostWidget) hostWidget.save("layout", id) }
-  function layoutName(id) { return id === "tiles" ? tr("layoutTiles") : id === "cards" ? tr("layoutCards") : tr("layoutRows") }
+  function layoutName(id) { return id === "rows" ? tr("layoutRows") : id === "cards" ? tr("layoutCards") : tr("layoutTiles") }
   readonly property var discover: catalog ? Model.discoverPage(disc, catalog, icons, previews) : null
   function bigFile(e) { return Model.bigIconFile(big, icons, e) }
   function fullLogo(e) { return Model.isFullLogo(big, e) }

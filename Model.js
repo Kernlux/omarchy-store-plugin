@@ -1292,9 +1292,9 @@ function parseDates(text) {
 // How app shelves and lists are drawn: rows (logo, name, one line), tiles (the logos), cards (a card in the logo's colour).
 var LAYOUTS = ["rows", "tiles", "cards"]
 function layoutPref(v) { return v === "" ? "" : LAYOUTS.indexOf(v) !== -1 ? v : null }
-function layoutOf(v) { return LAYOUTS.indexOf(v) !== -1 ? v : "rows" }
+function layoutOf(v) { return LAYOUTS.indexOf(v) !== -1 ? v : "tiles" }   // nothing chosen: Tiles
 // The picture of a layout in the first-opening chooser: one of three fixed files of this plugin.
-function layoutPicture(v) { return v === "tiles" ? "assets/layouts/tiles.png" : v === "cards" ? "assets/layouts/cards.png" : "assets/layouts/rows.png" }
+function layoutPicture(v) { return v === "rows" ? "assets/layouts/rows.png" : v === "cards" ? "assets/layouts/cards.png" : "assets/layouts/tiles.png" }
 
 // assets/icon-colors.json: the measured main colour of an app's logo, { id: "rrggbb" }.
 function parseColors(text) {
