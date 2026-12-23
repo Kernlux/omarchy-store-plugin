@@ -236,7 +236,7 @@ Panel {
   readonly property bool discoverOn: front && group === "" && catalog !== null
   // A category of apps is a grid of tiles or cards in those layouts; rows (and every mixed list) stay a list.
   readonly property bool gridOn: layout !== "rows" && section !== "" && query === "" && !showHelp && shown.length > 0 && shown[0].kind === "app"
-  readonly property int gridCols: gridOn ? Model.shelfFit(column.width, layout === "tiles" ? Style.space(88) : Style.space(196), layout === "tiles" ? Style.space(12) : Style.space(10), 0, 0).n : 1
+  readonly property int gridCols: gridOn ? Model.shelfFit(column.width, layout === "tiles" ? Style.space(86) : Style.space(180), layout === "tiles" ? Style.space(12) : Style.space(10), 0, 0).n : 1
 
   function entryFile(e) { return Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e) }
 
