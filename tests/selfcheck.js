@@ -567,10 +567,10 @@ t("i18n catalogs: same keys as en, every used key exists", () => { const en = JS
   for (const m of qml.matchAll(/(?:strings\.tn?|root\.trn?|mine\.store\.trn?)\("([^"]+)"/g)) assert(m[1] in en, m[1])
   for (const m of qml.matchAll(/word: (?:[^\n]*? \? )?"([A-Za-z]+)"(?: : "([A-Za-z]+)")?/g)) for (const k of [m[1], m[2]]) assert(k === undefined || k in en, k)
   const used = new Set([...qml.matchAll(/(?:strings\.tn?|root\.trn?)\("([^"]+)"/g)].map((m) => m[1])); for (const k of keys) assert(used.has(k) || qml.includes(`"${k}"`), "unused key " + k) })
-t("2.0 layouts: three fixed choices, Tiles when nothing is chosen, anything else refused; the chooser's pictures are three fixed files", () => {
+t("2.0 layouts: three fixed choices, Colour cards when nothing is chosen, anything else refused; the chooser's pictures are three fixed files", () => {
   same(M.LAYOUTS, ["rows", "tiles", "cards"]); same([M.layoutPref("rows"), M.layoutPref("tiles"), M.layoutPref("cards"), M.layoutPref(""), M.layoutPref("grid"), M.layoutPref("<b>"), M.layoutPref(7), M.layoutPref(null)], ["rows", "tiles", "cards", "", null, null, null, null])
-  same([M.layoutOf(""), M.layoutOf("cards"), M.layoutOf("../x"), M.layoutOf(undefined)], ["tiles", "cards", "tiles", "tiles"])
-  same([M.layoutPicture("rows"), M.layoutPicture("tiles"), M.layoutPicture("cards"), M.layoutPicture("../../etc/passwd")], ["assets/layouts/rows.png", "assets/layouts/tiles.png", "assets/layouts/cards.png", "assets/layouts/tiles.png"])
+  same([M.layoutOf(""), M.layoutOf("rows"), M.layoutOf("../x"), M.layoutOf(undefined)], ["cards", "rows", "cards", "cards"])
+  same([M.layoutPicture("rows"), M.layoutPicture("tiles"), M.layoutPicture("cards"), M.layoutPicture("../../etc/passwd")], ["assets/layouts/rows.png", "assets/layouts/tiles.png", "assets/layouts/cards.png", "assets/layouts/cards.png"])
   for (const l of M.LAYOUTS) { assert(fs.statSync(path.join(dir, M.layoutPicture(l))).size > 1000, l); assert(("layout" + l[0].toUpperCase() + l.slice(1)) in JSON.parse(read("i18n/en.json"))) }
   assert(read("BarWidget.qml").includes('readonly property string layout: Model.layoutPref(prefs.layout) || ""') && qml.includes('function setLayout(id) { if (hostWidget) hostWidget.save("layout", id) }')) })
 t("2.0 logo tiles: only a shipped logo gets a tile, from the plugin's own folder; colours are checked hex; hostile files give nothing", () => {

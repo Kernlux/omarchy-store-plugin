@@ -8,7 +8,7 @@
 - Real logos, big: every card, row and big card shows the app's own logo on one kind of tile (56 to 96 px), then the
   name and one line. Apps without a logo go to the end of a shelf or category and are never featured.
 - Three layouts, your choice: Rows, Tiles or Colour cards (each card in its logo's own measured colour). Asked once
-  at the first opening with a picture of each, changed any time in Settings. Tiles when nothing is chosen.
+  at the first opening with a picture of each, changed any time in Settings. Colour cards when nothing is chosen.
 - Every shelf is moved through sideways: arrows, a drag or a swipe, a sideways wheel (or Shift + wheel), the arrow
   keys. The whole list is reachable from the shelf; "See all" still opens the full list. As many cards show as the
   panel is wide, live while the panel is dragged; the next card fades out at the edge.

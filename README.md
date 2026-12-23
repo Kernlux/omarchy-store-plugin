@@ -25,7 +25,7 @@ A mini Omarchy Store under a bar button.
   New Apps, themes), with tabs for Apps (one shelf per category), Themes, Plugins, My themes and Saved. What Discover
   shows is a copy made when this plugin was released; the plugin does not fetch it.
 - **Real logos, three layouts:** every app shows its own logo on a tile. Choose how apps are shown: Rows, Tiles or
-  Colour cards (Settings, and asked once at the first opening; Tiles until you choose). Apps without a logo come last.
+  Colour cards (Settings, and asked once at the first opening; Colour cards until you choose). Apps without a logo come last.
 - **Shelves you move through sideways:** arrows, drag or swipe, a sideways wheel (or Shift + wheel) and the arrow
   keys reach every entry of a shelf; "See all" opens the full list. A wider panel shows more cards.
 - **Your size:** drag the small grip in the panel's lower corner and the panel follows while you drag: wider shows
