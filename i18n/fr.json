@@ -115,5 +115,6 @@
   "mineHint": "Omarchy retient l'image choisie pour chaque thème et démarre avec elle la prochaine fois.",
   "mineAbout": "Page du store",
   "mineEmpty": "Aucun thème trouvé sur cet ordinateur.",
-  "mineVideo": "Vidéo"
+  "mineVideo": "Vidéo",
+  "restartNeeded": "La version %1 est installée, mais la barre utilise encore l'ancienne. Redémarrez le shell une fois pour terminer la mise à jour :"
 }

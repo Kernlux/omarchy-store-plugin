@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.2 (22 December 2026)
+
+- After an update the mini store now says that a newer version is installed and that the shell needs one restart
+  (`omarchy restart shell`). The bar keeps running the code it started with, so an updated plugin used to go on
+  showing the old version with no hint why.
+
 ## 1.8.1 (22 December 2026)
 
 - No shipped picture has a file name that looks like an installer ("install", "setup"): the Omarchy marketplace's

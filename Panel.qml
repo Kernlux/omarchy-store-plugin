@@ -495,6 +495,19 @@ Panel {
     }
   }
 
+  // This plugin's own manifest as it is on disk now: newer than the running code right after an update
+  property string diskVersion: ""
+  Loader {
+    active: root.opened
+    sourceComponent: Component {
+      FileView {
+        path: Qt.resolvedUrl("manifest.json").toString().replace(/^file:\/\//, "")
+        printErrors: false
+        onLoaded: root.diskVersion = Model.manifestVersion(text())
+      }
+    }
+  }
+
   // My themes: the theme folders and the names of their picture files, listed once each time that page is opened
   Loader {
     active: root.opened && root.showMine
@@ -1139,6 +1152,35 @@ Panel {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.openUpdates()
+          }
+        }
+
+        // After an update: the new files are on disk, the bar still runs the old code until the shell restarts
+        Item {
+          visible: root.front && root.group === "" && Model.restartNeeded(root.diskVersion)
+          width: parent.width
+          height: restartText.implicitHeight + Style.space(18)
+
+          Rectangle {
+            anchors.fill: parent
+            radius: root.radius
+            color: root.glow(0.18)
+            border.width: 1
+            border.color: root.glow(0.5)
+          }
+
+          Text {
+            id: restartText
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: Style.space(12)
+            anchors.verticalCenter: parent.verticalCenter
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            text: root.tr("restartNeeded").arg(root.diskVersion) + "\nomarchy restart shell"
+            color: root.fg
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
           }
         }
 

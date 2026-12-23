@@ -115,5 +115,6 @@
   "mineHint": "Omarchy remembers the picture you choose for each theme and starts with it next time.",
   "mineAbout": "Store page",
   "mineEmpty": "No themes found on this computer.",
-  "mineVideo": "Video"
+  "mineVideo": "Video",
+  "restartNeeded": "Version %1 is installed, but the bar is still running the old one. Restart the shell once to finish the update:"
 }

@@ -93,7 +93,9 @@ The command shows what it is about to add and asks where on the bar to put it. T
 developed: `omarchy plugin add https://codeberg.org/kernlux/omarchy-store-plugin.git --enable` installs the same
 plugin from there.
 
-Update later with `omarchy plugin update kernlux.omarchy-store`.
+Update later with `omarchy plugin update kernlux.omarchy-store`, then restart the shell once with
+`omarchy restart shell`: the bar keeps running the code it started with, so until that restart it still shows the
+old version. From 1.8.2 on, the mini store says so itself when newer files are waiting.
 
 ## Dependencies
 

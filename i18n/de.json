@@ -115,5 +115,6 @@
   "mineHint": "Omarchy merkt sich für jedes Theme das gewählte Bild und startet beim nächsten Mal damit.",
   "mineAbout": "Store-Seite",
   "mineEmpty": "Auf diesem Computer wurden keine Themes gefunden.",
-  "mineVideo": "Video"
+  "mineVideo": "Video",
+  "restartNeeded": "Version %1 ist installiert, aber die Leiste läuft noch mit der alten. Starte die Shell einmal neu, um das Update abzuschließen:"
 }

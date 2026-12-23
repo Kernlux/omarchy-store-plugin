@@ -113,5 +113,6 @@
   "mineHint": "Omarchy 会记住你为每个主题选的图片，下次从它开始。",
   "mineAbout": "商店页面",
   "mineEmpty": "这台电脑上没有找到主题。",
-  "mineVideo": "视频"
+  "mineVideo": "视频",
+  "restartNeeded": "版本 %1 已安装，但顶栏仍在运行旧版本。重启一次 shell 即可完成更新："
 }

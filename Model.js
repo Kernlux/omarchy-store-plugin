@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "1.8.1"
+var VERSION = "1.8.2"
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
 // input: only well-formed lines count, names and versions are checked, and everything is drawn as plain text.
@@ -526,6 +526,16 @@ function parseTranslations(text) {
 
 // Puts the parts together for the mini store: catalog + plugins, with translated names and texts where there are any.
 // Returns a new object; the English text stays searchable.
+// The version in this plugin's own manifest.json as it is on disk now. After an update the files are new while the
+// bar still runs the code it started with, so this can be newer than VERSION until the shell restarts.
+function manifestVersion(text) {
+  var o
+  if (typeof text !== "string" || text.length === 0 || text.length > 8000) return ""
+  try { o = JSON.parse(text) } catch (e) { return "" }
+  return o && typeof o === "object" && typeof o.version === "string" && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(o.version) ? o.version : ""
+}
+function restartNeeded(disk) { return typeof disk === "string" && disk !== "" && disk !== VERSION }
+
 // The number of plugins in the shipped list (assets/plugins-head.json), for the front page's tile: the long list
 // itself is only read when it is needed.
 function parsePluginHead(text) {
