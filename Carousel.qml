@@ -107,7 +107,7 @@ Item {
         Wall {
           anchors.fill: parent
           path: card.info ? card.info.pic : ""
-          wide: Math.round(reel.cardWidth * 1.5)
+          wide: Math.ceil(reel.cardWidth * 1.5 / 256) * 256      // in steps, so a picture is not loaded again for every pixel while the panel is dragged
         }
 
         // a screensaver made of text: the text itself, small
