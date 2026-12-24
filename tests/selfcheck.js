@@ -577,7 +577,7 @@ t("2.1 shelves: a shelf takes turns only while the mini store is open and showin
   const sh = read("Shelf.qml"), pn = read("Panel.qml")
   assert(sh.includes('readonly property bool turning: turns && slides_on && !stopped && visible && store !== null && store.opened && store.discoverOn') && sh.includes('onTurningChanged: arm()') && sh.includes('HoverHandler { id: over; onHoveredChanged: if (turnClock.running) turnClock.paused = hovered }'))
   assert(sh.includes('function slide(direction) { mine();') && sh.includes('function nudge(direction) { mine();') && sh.includes('onMovementStarted: shelf.mine()') && !/\bTimer \{/.test(sh + read("Discover.qml")))
-  assert(pn.includes('panel.fittedContentHeight(column.implicitHeight, root.roomH)') && pn.includes('hyprMon.lastIpcObject.reserved') && !/hyprctl/.test(pn)) })
+  assert(pn.includes('panel.fittedContentHeight(column.implicitHeight, root.roomH)') && pn.includes('hyprMon.lastIpcObject.reserved') && pn.includes('margin: Style.gapsOut + (root.sideBar ? root.dockRoom : 0)') && !/hyprctl/.test(pn)) })
 t("2.1 one look: Colour cards, whatever an older version saved; no layout choice left in the panel", () => {
   same([M.layoutOf(""), M.layoutOf("rows"), M.layoutOf("tiles"), M.layoutOf("../x"), M.layoutOf(undefined)], ["cards", "cards", "cards", "cards", "cards"])
   same([M.layoutPref("rows"), M.layoutPref(""), M.layoutPref("x")], ["rows", "", null]); assert(!/setLayout|layoutName|layoutPicture|pickLayout/.test(read("Panel.qml") + read("Discover.qml") + read("Model.js"))); assert(!fs.existsSync(path.join(dir, "assets/layouts"))) })

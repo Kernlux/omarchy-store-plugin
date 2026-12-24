@@ -49,7 +49,7 @@ Column {
   readonly property int per: shape === "rows" ? Math.max(1, Math.min(rows, count)) : 1
   readonly property int slides: Math.ceil(count / per)
   readonly property real gap: shape === "rows" ? Style.space(24) : shape === "tiles" ? Style.space(12) : Style.space(10)
-  readonly property real least: shape === "rows" ? Style.space(340) : shape === "tiles" ? Style.space(86) : shape === "cards" ? Style.space(180) : shape === "theme" ? Style.space(140) : Style.space(370)
+  readonly property real least: shape === "rows" ? Style.space(340) : shape === "tiles" ? Style.space(86) : shape === "cards" ? Style.space(170) : shape === "theme" ? Style.space(140) : Style.space(370)
   // how much of the next card shows at the edge: enough to see what it is (in rows, its whole logo)
   readonly property real peek: shape === "rows" ? Style.space(64) : shape === "tiles" ? Style.space(38) : Style.space(44)
   readonly property var fit: Model.shelfFit(width, least, gap, peek, slides)

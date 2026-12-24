@@ -121,7 +121,11 @@ Panel {
     if (panel.barPos === "bottom") b = Math.max(0, b - panel.barThickness)
     return Math.max(0, Math.min(b, Style.space(400)))
   }
-  readonly property real roomH: panel.availableCardHeight > 0 ? Math.max(Style.space(300), panel.availableCardHeight - dockRoom) : 0
+  // A bar at the side: the shell places the panel beside the button and only keeps its own margin to the screen
+  // edge, so the margin grows by the dock's space (see the panel below). A bar on top: the panel hangs from the bar
+  // and is simply not allowed to be taller than the room above the dock.
+  readonly property bool sideBar: panel.barPos === "left" || panel.barPos === "right"
+  readonly property real roomH: panel.availableCardHeight > 0 ? Math.max(Style.space(300), panel.availableCardHeight - (sideBar ? 0 : dockRoom)) : 0
   // What the open page may take: the room on the screen less everything around the page (header, search, footer).
   property real aroundH: Style.space(330)
   readonly property real fullPageH: roomH > 0 ? Math.max(Style.space(240), roomH - panel.verticalContentInset - aroundH) : Style.space(540)
@@ -989,6 +993,7 @@ Panel {
     focusTarget: filterInput
     contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : root.wideW > 0 ? root.wideW : Style.space(464))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, root.roomH)
+    margin: Style.gapsOut + (root.sideBar ? root.dockRoom : 0)
 
     Item {
       id: keys
