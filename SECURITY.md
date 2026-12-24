@@ -34,8 +34,12 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
   - on your click of "Check for update": one `curl` call for a 4 KiB data file with the newest version number (one
     fixed https address at raw.githubusercontent.com, no redirects, nothing saved). It is read as a version number
     and nothing else; no code is fetched, and nothing is installed;
-  - on your click of "Restart the bar now" (shown only after you updated the plugin yourself in a terminal):
-    `omarchy-restart-shell`. The plugin has no update function of its own: it never downloads or pulls code;
+  - on your click of "Update now" (shown only after "Check for update" found a newer version): Omarchy's own
+    floating terminal with one fixed line. It prints the commands and waits for Enter, runs Omarchy's own updater
+    (`omarchy plugin update kernlux.omarchy-store --yes`), waits for Enter again and runs `omarchy restart shell`.
+    Nothing runs before your Enter, nothing runs hidden, and no password is asked for;
+  - on your click of "Restart the bar now" (shown after the plugin was updated): `omarchy-restart-shell`. The
+    plugin never downloads or pulls code itself and never updates on its own;
   - on your second click of "Turn this plugin off" in the right-click menu (the first click only asks): Omarchy's
     own `omarchy-plugin-disable` with this plugin's own fixed id. No file is deleted and no setting is written by
     the plugin; `omarchy plugin enable kernlux.omarchy-store` turns it on again;

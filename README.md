@@ -218,10 +218,15 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   command, and only for a real folder among your own themes that is not in use.
 - On a click on "Check for update" on the front page, `curl` fetches one small data file: the manifest of the newest
   release (`raw.githubusercontent.com/Kernlux/omarchy-store-plugin/main/manifest.json`, https only, 4 KiB and 15 s at
-  most, no redirects, nothing written to disk), to read its version number. If it is newer, the mini store says so
-  and shows the command to type. Nothing is installed by the click.
-- On a click on "Restart the bar now", shown only after you updated the plugin yourself: `omarchy-restart-shell`.
-  The plugin never updates itself and never fetches code.
+  most, no redirects, nothing written to disk), to read its version number. If it is newer, the mini store says so,
+  shows the command and an **Update now** button. Nothing is installed by that click.
+- On a click on "Update now": Omarchy's own floating terminal (`omarchy-launch-floating-terminal-with-presentation`)
+  with one fixed line. The terminal prints what it is about to run and waits for Enter, then runs Omarchy's own
+  updater, `omarchy plugin update kernlux.omarchy-store --yes`, waits for Enter again and runs
+  `omarchy restart shell`. Ctrl+C at either question leaves without doing it. No password is asked for.
+- On a click on "Restart the bar now", shown after the plugin was updated: `omarchy-restart-shell`.
+  The plugin never updates itself on its own and never fetches code itself: an update happens only in that terminal,
+  by Omarchy's updater, after your Enter.
 - On the second click of "Turn this plugin off" (the first only asks), `omarchy-plugin-disable kernlux.omarchy-store`:
   Omarchy's own command, with this plugin's own fixed name. Nothing else is touched.
 - On a click on Refresh, and only when the desktop app is not installed, `curl` with one fixed address,

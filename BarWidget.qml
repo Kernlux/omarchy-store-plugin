@@ -31,6 +31,8 @@ BarWidget {
   function turnOff() { Commons.Util.execArgv(["omarchy-plugin-disable", Model.PLUGIN_ID]) }
   // After an update, on a click: Omarchy's own restart of the shell, so the bar runs the new files.
   function restartShell() { Commons.Util.execArgv(["omarchy-restart-shell"]) }
+  // "Update now": a visible terminal with one fixed line (Model.updateScript); it waits for Enter before it does anything
+  function updatePlugin() { Commons.Util.execArgv([Model.UPDATE_TERMINAL, Model.updateScript()]) }
   function closeForPopoutSwitch() { if (panelLoader.item) panelLoader.item.closeForPopoutSwitch() }
 
   function injectPanel() {

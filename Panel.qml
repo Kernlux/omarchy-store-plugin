@@ -1389,11 +1389,11 @@ Panel {
           }
         }
 
-        // "Check for update" found a newer release: say so and show the command. Nothing is installed from here.
+        // "Check for update" found a newer release: say so, show the command, and offer to run it in a visible terminal
         Item {
           visible: root.front && root.group === "" && root.checkState === "newer" && !Model.restartNeeded(root.diskVersion)
           width: parent.width
-          height: newText.implicitHeight + Style.space(18)
+          height: newText.implicitHeight + updateButton.implicitHeight + Style.space(24)
 
           Rectangle {
             anchors.fill: parent
@@ -1407,14 +1407,29 @@ Panel {
             id: newText
             anchors.left: parent.left
             anchors.right: parent.right
+            anchors.top: parent.top
             anchors.margins: Style.space(12)
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.topMargin: Style.space(9)
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             text: root.tr("updateAvailable").arg(root.newVersion) + "\n" + Model.UPDATE_HINT
             color: root.fg
             font.family: root.family
             font.pixelSize: Style.font.bodySmall
+          }
+
+          Button {
+            id: updateButton
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(6)
+            anchors.top: newText.bottom
+            anchors.topMargin: Style.space(4)
+            iconText: "\u{F01DA}"
+            text: root.tr("updateNow")
+            foreground: root.fg
+            accent: root.accent
+            fontFamily: root.family
+            onClicked: if (root.hostWidget) root.hostWidget.updatePlugin()
           }
         }
 

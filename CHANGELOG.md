@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (test build, not released)
+
+- **Update now.** When "Check for update" finds a newer version, a button opens a terminal that shows the update
+  command, waits for Enter, runs Omarchy's own updater for this plugin, and after one more Enter restarts the bar.
+  Nothing runs before your Enter and nothing runs hidden. The plugin still downloads no code itself.
+
 ## 2.0.0 (23 December 2026)
 
 - Discover: the mini store opens on a Discover page that follows the store's own: the featured cards with the

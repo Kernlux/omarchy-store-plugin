@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "2.0.0"
+var VERSION = "2.0.1"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -607,6 +607,16 @@ function versionAnswer(text, here) {
 }
 // Shown, never run: what the person types to update.
 var UPDATE_HINT = "omarchy plugin update " + PLUGIN_ID
+// "Update now": Omarchy's own floating terminal, and the one fixed line it runs there. The terminal says what it is
+// about to do and waits for Enter before the update and again before the restart; Ctrl+C at either leaves. Nothing
+// in the line comes from data, nothing is piped into a shell, and the plugin itself downloads nothing.
+var UPDATE_TERMINAL = "omarchy-launch-floating-terminal-with-presentation"
+function updateScript() {
+  return 'echo "Omarchy Store plugin: update"; echo; echo "This runs Omarchy\'s own updater for this plugin:"; echo "  ' + UPDATE_HINT + ' --yes"; echo "then, after one more Enter:"; echo "  omarchy restart shell"; echo; '
+    + 'read -r -p "Press Enter to update, or Ctrl+C to leave. " _; echo; '
+    + 'if ' + UPDATE_HINT + ' --yes; then echo; read -r -p "Press Enter to restart the bar, or Ctrl+C to do it later. " _; omarchy restart shell; '
+    + 'else echo; echo "The update did not work. Nothing was restarted."; false; fi'
+}
 function restartNeeded(disk) { return typeof disk === "string" && disk !== "" && disk !== VERSION }
 
 // The number of plugins in the shipped list (assets/plugins-head.json), for the front page's tile: the long list
