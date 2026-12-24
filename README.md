@@ -22,10 +22,16 @@ A mini Omarchy Store under a bar button.
 - **Discover:** the mini store opens on a Discover page like the store's own (featured cards, Trending, Essentials,
   New Apps, themes), with tabs for Apps (one shelf per category), Themes, Plugins, My themes and Saved. What Discover
   shows is a copy made when this plugin was released; the plugin does not fetch it.
-- **Real logos, three layouts:** every app shows its own logo on a tile. Choose how apps are shown: Rows, Tiles or
-  Colour cards (Settings, and asked once at the first opening; Colour cards until you choose). Apps without a logo come last.
-- **Shelves you move through sideways:** arrows, drag or swipe, a sideways wheel (or Shift + wheel) and the arrow
-  keys reach every entry of a shelf; "See all" opens the full list. A wider panel shows more cards.
+- **Real logos on colour cards:** every app shows its own logo on a card in that logo's own colour. Apps without a
+  logo come last.
+- **Shelves that take turns:** left alone, a shelf's cards fade out every few seconds and the next group fades in,
+  like the collections of the Omarchy theme marketplace. It waits while the pointer is over the shelf, runs only
+  while the mini store is open, and stops for good once you move the shelf yourself.
+- **The wheel:** over a shelf it moves that shelf sideways, one card a notch (arrows, a drag or a swipe and the
+  arrow keys do the same). Along the right edge it moves the page up and down, one shelf a notch.
+- **Opens at full height:** the page takes the room the screen has and shows whole shelves only. It stops above a
+  dock that keeps space free at the bottom of the screen.
+- **See all:** a category or the themes as large cards you move through sideways, the same way as My themes.
 - **Your size:** drag the small grip in the panel's lower corner and the panel follows while you drag: wider shows
   more cards side by side, taller shows more rows or a bigger card. Click the grip twice for the usual size. The size
   is kept on this computer with the plugin's other choices (two numbers in Omarchy's own bar settings); the shell
@@ -252,7 +258,9 @@ characters, only well-formed lines are counted, and everything is drawn as plain
   you click Refresh (see above): omarchystore.com, for the catalog. Everything else that touches the network is your
   browser, when you click a store page or one of the fixed More and Community links.
 - No pictures, scripts or code from the network. The one download is the catalog, which is data.
-- No timers and no polling. Nothing runs on a schedule.
+- No polling, and nothing runs while the mini store is closed. While it is open and showing Discover, the shelves
+  take turns every few seconds (an animation inside the panel; it reads and starts nothing, and it ends when the
+  panel closes).
 - No elevated privileges, no installers, no background services, no hooks.
 - Bar position: built and tested on the horizontal bar (top or bottom). On a vertical bar the icon centres itself
   in the bar; that layout has not been tested yet.

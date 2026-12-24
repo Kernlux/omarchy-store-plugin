@@ -146,11 +146,5 @@
   "apps": "Applis",
   "get": "OBTENIR",
   "view": "Voir",
-  "themeOfWeek": "Thème de la semaine",
-  "layout": "Disposition",
-  "layoutRows": "Lignes",
-  "layoutTiles": "Tuiles",
-  "layoutCards": "Cartes en couleur",
-  "pickLayout": "Choisissez comment afficher les applis",
-  "pickLayoutNote": "Vous pouvez le changer à tout moment dans les Réglages."
+  "themeOfWeek": "Thème de la semaine"
 }

@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -110,6 +111,23 @@ Panel {
   readonly property real unit: Style.space(100) / 100
   readonly property real wideW: (sizing ? liveW : savedSize.w) * unit       // 0 = the usual width
   readonly property real stretch: (sizing ? liveH : savedSize.h) * unit    // extra height for the open page
+  // ---- Room on the screen. The panel never reaches into the space a dock keeps free at the bottom (the compositor's
+  // own "reserved" numbers for this screen, which the shell already holds; nothing is run to get them).
+  readonly property var hyprMon: panel.screen ? Hyprland.monitorFor(panel.screen) : null
+  readonly property real dockRoom: {
+    var r = hyprMon && hyprMon.lastIpcObject ? hyprMon.lastIpcObject.reserved : null
+    if (!r || r.length < 4) return 0
+    var b = Number(r[3]) || 0
+    if (panel.barPos === "bottom") b = Math.max(0, b - panel.barThickness)
+    return Math.max(0, Math.min(b, Style.space(400)))
+  }
+  readonly property real roomH: panel.availableCardHeight > 0 ? Math.max(Style.space(300), panel.availableCardHeight - dockRoom) : 0
+  // What the open page may take: the room on the screen less everything around the page (header, search, footer).
+  property real aroundH: Style.space(330)
+  readonly property real fullPageH: roomH > 0 ? Math.max(Style.space(240), roomH - panel.verticalContentInset - aroundH) : Style.space(540)
+  readonly property real pageH: stretch < 0 ? Math.max(Style.space(240), Math.min(fullPageH, Style.space(540) + stretch)) : fullPageH
+  function remeasure() { var d = discoverLoader.item; if (d && root.discoverOn && root.opened) measureAround(d.pageNow) }
+  function measureAround(pageHeight) { var a = column.implicitHeight - pageHeight; if (a > 0 && Math.abs(a - aroundH) > 0.5) aroundH = a }
   // Newer shells ease the panel's height; while dragging it has to follow at once. Older shells have no such switch.
   function easeHeight(on) { if (panel.heightLive !== undefined) panel.heightLive = on }
   function sizeStart() { liveW = savedSize.w > 0 ? savedSize.w : 464; liveH = savedSize.h; sizing = true; easeHeight(false) }
@@ -213,8 +231,6 @@ Panel {
   property var colors: ({})                 // the measured colour of each logo, shipped with this plugin
   property var disc: Model.parseDiscover("") // what the store's Discover page showed when this plugin was released
   readonly property string layout: Model.layoutOf(hostWidget ? hostWidget.layout : "")
-  function setLayout(id) { if (hostWidget) hostWidget.save("layout", id) }
-  function layoutName(id) { return id === "rows" ? tr("layoutRows") : id === "tiles" ? tr("layoutTiles") : tr("layoutCards") }
   readonly property var discover: catalog ? Model.discoverPage(disc, catalog, icons, previews) : null
   function bigFile(e) { return Model.bigIconFile(big, icons, e) }
   function fullLogo(e) { return Model.isFullLogo(big, e) }
@@ -235,8 +251,9 @@ Panel {
   function openPlugins() { goHome(); group = "plugins"; cursor = 0 }
   readonly property bool discoverOn: front && group === "" && catalog !== null
   // A category of apps is a grid of tiles or cards in those layouts; rows (and every mixed list) stay a list.
-  readonly property bool gridOn: layout !== "rows" && section !== "" && query === "" && !showHelp && shown.length > 0 && shown[0].kind === "app"
-  readonly property int gridCols: gridOn ? Model.shelfFit(column.width, layout === "tiles" ? Style.space(86) : Style.space(180), layout === "tiles" ? Style.space(12) : Style.space(10), 0, 0).n : 1
+  readonly property bool gridOn: section !== "" && query === "" && !showHelp && shown.length > 0 && (shown[0].kind === "app" || shown[0].kind === "theme")
+  readonly property var seeCards: gridOn ? shown.map(function(e, i) { return { key: String(i), title: e.name, sub: e.summary || "", pic: e.kind === "app" ? "" : String(pictureOf(e)).replace(/^file:\/\//, ""), art: "", entry: e, tile: e.kind === "app", marked: false, markWord: "", buttons: [{ id: "main", word: e.kind === "app" ? "get" : "view", primary: true }] } }) : []
+  readonly property int gridCols: 1
 
   function entryFile(e) { return Model.iconFile(icons, e) || Model.pluginIconFile(pluginIcons, e) || Model.previewFile(previews, e) }
 
@@ -327,7 +344,7 @@ Panel {
     reset()
     group = ""
     show = ""; shelf = "featured"; refreshHelp = false; refreshState = ""; refreshing = false
-    if (opened) { recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 10; if (!warm) shippedReads = 0 }
+    if (opened) { Hyprland.refreshMonitors(); recent = hostWidget ? hostWidget.recent : ""; pluginsWanted = pluginsNeeded; pluginsKept = pluginsRead; warm = shippedReads >= 10; if (!warm) shippedReads = 0 }
     else {
       if (hostWidget && recent !== hostWidget.recent) hostWidget.save("recent", recent)
       // What was read stays until the shell restarts, so the next opening is instant. Every opening still reads
@@ -422,7 +439,7 @@ Panel {
     } else if (entry) {
       action = Math.max(0, Math.min(actions.length - 1, action + dx + dy))
     } else if (listing) {
-      if (dx < 0 && query === "" && !(gridOn && cursor % gridCols > 0)) { back(); return }
+      if (dx < 0 && query === "" && !(gridOn && cursor > 0)) { back(); return }
       if (shown.length > 0) cursor = Math.max(0, Math.min(shown.length - 1, cursor + dy * gridCols + (gridOn ? dx : 0)))
     } else if (discoverOn) {
       if (discoverLoader.item) discoverLoader.item.move(dx, dy)
@@ -971,7 +988,7 @@ Panel {
     open: root.opened
     focusTarget: filterInput
     contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : root.wideW > 0 ? root.wideW : Style.space(464))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight)
+    contentHeight: panel.fittedContentHeight(column.implicitHeight, root.roomH)
 
     Item {
       id: keys
@@ -1033,6 +1050,7 @@ Panel {
 
       Column {
         id: column
+        onImplicitHeightChanged: Qt.callLater(root.remeasure)
         width: parent.width
         spacing: Style.space(10)
 
@@ -2171,57 +2189,6 @@ Panel {
 
           Text {
             textFormat: Text.PlainText
-            text: root.tr("layout")
-            color: root.fg
-            opacity: 0.7
-            font.family: root.family
-            font.pixelSize: Style.font.bodySmall
-          }
-          Flow {
-            width: parent.width
-            spacing: Style.space(6)
-
-            Repeater {
-              model: root.showSettings ? Model.LAYOUTS : []
-
-              Item {
-                id: layoutPill
-                required property string modelData
-                readonly property bool on: root.layout === modelData
-                width: layoutPillText.implicitWidth + Style.space(22)
-                height: Style.space(28)
-
-                Rectangle {
-                  anchors.fill: parent
-                  radius: root.glass ? height / 2 : root.radius
-                  color: layoutPill.on ? root.glow(0.22) : root.tint(layoutPillArea.containsMouse ? 0.14 : 0.06)
-                  border.width: 1
-                  border.color: layoutPill.on ? root.glow(0.7) : root.tint(0.14)
-                }
-
-                Text {
-                  id: layoutPillText
-                  anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: root.layoutName(layoutPill.modelData)
-                  color: layoutPill.on ? root.accent : root.fg
-                  font.family: root.family
-                  font.pixelSize: Style.font.body
-                }
-
-                MouseArea {
-                  id: layoutPillArea
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: root.setLayout(layoutPill.modelData)
-                }
-              }
-            }
-          }
-
-          Text {
-            textFormat: Text.PlainText
             text: root.tr("theme")
             color: root.fg
             opacity: 0.7
@@ -3142,50 +3109,17 @@ Panel {
         }
 
         // An entry's page: what it is (it scrolls when long), then what you can do with it (always in view)
-        // A category of apps in the Tiles or Colour cards layout: the same list as a grid, whole cards per row
-        Item {
+        // "See all": a category of apps or the themes as large cards you move through sideways, like My themes:
+        // the wheel, a drag, the arrows or Left / Right; the card in the middle is the one you open.
+        Carousel {
+          id: seeReel
           visible: root.gridOn && !root.entry && !root.showUpdates && !(root.freshView && root.freshMenu !== "") && !(sortDrop.visible && (root.sortOpen || root.showOpen))
           width: parent.width
-          height: tileGrid.height
-
-          GridView {
-            id: tileGrid
-            x: -gap / 2
-            width: parent.width + gap
-            readonly property bool tiles: root.layout === "tiles"
-            readonly property real gap: tiles ? Style.space(12) : Style.space(10)
-            readonly property real tall: tiles ? Style.space(122) : Style.space(146)
-            readonly property int lines: Math.max(2, (tiles ? 4 : 3) + Math.floor(root.stretch / (tall + gap)))   // a taller panel shows more whole rows
-            cellWidth: Math.floor(width / root.gridCols)
-            cellHeight: tall + gap
-            height: Math.min(contentHeight, cellHeight * lines)
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
-            model: parent.visible ? root.shown : []
-            currentIndex: root.cursor
-            onCurrentIndexChanged: if (currentIndex >= 0) positionViewAtIndex(currentIndex, GridView.Contain)
-
-            delegate: Item {
-              id: gridCell
-              required property var modelData
-              required property int index
-              width: tileGrid.cellWidth
-              height: tileGrid.cellHeight
-
-              Card {
-                x: tileGrid.gap / 2
-                width: parent.width - tileGrid.gap
-                height: tileGrid.tall
-                store: root
-                mode: root.layout
-                e: gridCell.modelData
-                tagged: false
-                hot: root.cursor === gridCell.index
-                onPicked: root.activate(gridCell.index)
-              }
-            }
-          }
+          store: root
+          cards: visible ? root.seeCards : []
+          at: visible ? root.cursor : 0
+          onMoved: function(index) { if (visible) root.cursor = index }
+          onPicked: function(key, id) { root.activate(parseInt(key, 10)) }
         }
 
         Item {

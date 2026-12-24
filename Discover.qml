@@ -13,7 +13,7 @@ Column {
   property var current: null               // the shelf the keyboard is on
   readonly property var page: store ? store.discover : null
   readonly property var cats: tab === "apps" && store && store.catalog ? store.catalog.sections.filter(function(s) { return s.count > 0 && ["featured", "new", "themes", "plugins"].indexOf(s.id) === -1 }) : []
-  readonly property bool choosing: store !== null && store.hostWidget !== null && store.hostWidget.layout === ""
+  readonly property real pageNow: flick.height
   readonly property var tabs: ["discover", "apps", "themes", "plugins", "myThemes", "saved"]
   spacing: Style.space(12)
 
@@ -36,6 +36,13 @@ Column {
     if (i === -1) { current = s[0]; flick.reveal(current); return }
     if (dy !== 0) { current = s[Math.max(0, Math.min(s.length - 1, i + dy))]; flick.reveal(current) }
     else if (dx !== 0) current.step(dx)
+  }
+  // The page's height: as many whole shelves as the room holds, so nothing ends in half a card.
+  function whole(room, all) {
+    if (all <= room) return all
+    var s = shelves(), best = 0
+    for (var i = 0; i < s.length; i++) { var b = s[i].y + s[i].height; if (b <= room && b > best) best = b }
+    return best > 0 ? best : room
   }
   function activate() { if (current) current.pick(); else move(0, 1) }
   function sectionIndex(id) { var s = store.sections; for (var i = 0; i < s.length; i++) if (s[i].id === id) return i; return -1 }
@@ -79,96 +86,71 @@ Column {
     }
   }
 
-  // First opening: choose how apps are shown. The pictures are this plugin's own three layouts.
-  Loader {
-    width: parent.width
-    active: d.choosing
-    visible: active
-    sourceComponent: Component {
-      Item {
-        height: chooser.implicitHeight + Style.space(24)
-        Rectangle { anchors.fill: parent; radius: d.store.radius; color: d.store.tint(0.06); border.width: 1; border.color: d.store.glow(0.45) }
-        Column {
-          id: chooser
-          x: Style.space(12)
-          y: Style.space(12)
-          width: parent.width - Style.space(24)
-          spacing: Style.space(8)
-
-          Text { width: parent.width; textFormat: Text.PlainText; text: d.store.tr("pickLayout"); wrapMode: Text.WordWrap; color: d.store.fg; font.family: d.store.family; font.pixelSize: Style.font.body; font.bold: true }
-          Row {
-            id: choices
-            width: parent.width
-            spacing: Style.space(8)
-            Repeater {
-              model: Model.LAYOUTS
-              Item {
-                id: choice
-                required property string modelData
-                readonly property bool on: d.store.layout === modelData
-                width: (choices.width - 2 * choices.spacing) / 3
-                height: choicePic.height + Style.space(30)
-
-                Rectangle { anchors.fill: parent; radius: Style.space(6); color: d.store.tint(choiceArea.containsMouse ? 0.14 : 0.06); border.width: choice.on ? 2 : 1; border.color: choice.on ? d.store.accent : d.store.tint(0.16) }
-                Image {
-                  id: choicePic
-                  x: Style.space(4)
-                  y: Style.space(4)
-                  width: parent.width - Style.space(8)
-                  height: Math.round(width * 0.7)
-                  source: Qt.resolvedUrl(Model.layoutPicture(choice.modelData))
-                  sourceSize.width: 400
-                  fillMode: Image.PreserveAspectCrop
-                  verticalAlignment: Image.AlignTop
-                  asynchronous: true
-                }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: Style.space(6); textFormat: Text.PlainText; text: d.store.layoutName(choice.modelData); color: choice.on ? d.store.accent : d.store.fg; font.family: d.store.family; font.pixelSize: Style.font.bodySmall; font.bold: true }
-                MouseArea { id: choiceArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: d.store.setLayout(choice.modelData) }
-              }
-            }
-          }
-          Text { width: parent.width; textFormat: Text.PlainText; text: d.store.tr("pickLayoutNote"); wrapMode: Text.WordWrap; color: d.store.fg; opacity: 0.65; font.family: d.store.family; font.pixelSize: Style.font.bodySmall }
-        }
-      }
-    }
-  }
-
   Item {
     width: parent.width
     height: flick.height
 
-    // more below: the page fades out instead of ending in half a row
-    Rectangle {
-      z: 2
-      visible: flick.contentY < flick.contentHeight - flick.height - 1
-      anchors.bottom: parent.bottom
-      width: parent.width
-      height: Style.space(34)
-      gradient: Gradient {
-        GradientStop { position: 0; color: Qt.rgba(d.store.surface.r, d.store.surface.g, d.store.surface.b, 0) }
-        GradientStop { position: 1; color: Qt.rgba(d.store.surface.r, d.store.surface.g, d.store.surface.b, 0.92) }
+    // Along the right edge the wheel moves the page up and down (over a shelf it moves that shelf sideways); the
+    // slim bar there shows where you are and can be dragged.
+    Item {
+      z: 3
+      visible: flick.tall
+      anchors.right: parent.right
+      width: Style.space(10)
+      height: parent.height
+      Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Style.space(4); height: parent.height; radius: width / 2; color: d.store.tint(0.07) }
+      Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: Style.space(4)
+        radius: width / 2
+        color: d.store.tint(edgeArea.containsMouse || edgeArea.pressed ? 0.5 : 0.3)
+        height: Math.max(Style.space(28), parent.height * flick.height / Math.max(1, flick.contentHeight))
+        y: (parent.height - height) * Math.max(0, Math.min(1, flick.contentY / Math.max(1, flick.contentHeight - flick.height)))
+      }
+      MouseArea {
+        id: edgeArea
+        anchors.fill: parent
+        anchors.leftMargin: -Style.space(6)
+        hoverEnabled: true
+        function to(my) { flick.contentY = Math.max(0, Math.min(1, my / Math.max(1, height))) * Math.max(0, flick.contentHeight - flick.height) }
+        onPressed: function(mouse) { to(mouse.y) }
+        onPositionChanged: function(mouse) { if (pressed) to(mouse.y) }
+        onWheel: function(wheel) { flick.wheel(wheel.angleDelta.y); wheel.accepted = true }
       }
     }
 
     Flickable {
       id: flick
       width: parent.width
-      height: Math.min(body.implicitHeight, Math.max(Style.space(240), Style.space(540) + d.store.stretch))
+      height: d.whole(d.store.pageH, body.implicitHeight)
+      onHeightChanged: Qt.callLater(d.store.remeasure)
+      readonly property bool tall: contentHeight > height + 1
       contentWidth: width
       contentHeight: body.implicitHeight
       clip: true
       boundsBehavior: Flickable.StopAtBounds
       interactive: contentHeight > height
-      function wheel(dy) { contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY - dy * 0.7)) }
+      // one notch is one shelf, so a shelf is never left half in view
+      property real sum: 0
+      function wheel(dy) {
+        sum += dy
+        if (Math.abs(sum) < 120) return
+        var down = sum < 0, s = d.shelves(), i, to = contentY
+        sum = 0
+        if (down) { for (i = 0; i < s.length; i++) if (s[i].y > contentY + 1) { to = s[i].y; break } }
+        else { for (i = s.length - 1; i >= 0; i--) if (s[i].y < contentY - 1) { to = s[i].y; break } }
+        contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), to))
+      }
       function reveal(item) { if (!item) return; if (item.y < contentY) contentY = item.y; else if (item.y + item.height > contentY + height) contentY = Math.max(0, Math.min(contentHeight - height, item.y + item.height - height)) }
 
       Column {
         id: body
-        width: flick.width
+        width: flick.width - (flick.tall ? Style.space(14) : 0)
         spacing: Style.space(16)
 
         Shelf {
           id: heroShelf
+          order: 0
           visible: d.tab === "discover" && count > 0
           store: d.store
           kind: "hero"
@@ -178,10 +160,10 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openList(d.store.tr("featured"), heroes.map(function(h) { return h.e }))
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
         Shelf {
           id: trendShelf
+          order: 1
           visible: d.tab === "discover" && count > 0
           store: d.store
           title: d.page ? d.page.trending.title : ""
@@ -190,10 +172,10 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openList(title, list)
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
         Shelf {
           id: firstShelf
+          order: 2
           visible: d.tab === "discover" && count > 0
           store: d.store
           rows: 2
@@ -203,10 +185,10 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openList(title, list)
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
         Shelf {
           id: freshShelf
+          order: 3
           visible: d.tab === "discover" && count > 0
           store: d.store
           rows: 2
@@ -216,10 +198,10 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openSection(d.sectionIndex("new"))
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
         Shelf {
           id: themeShelf
+          order: 4
           visible: d.tab === "discover" && count > 0
           store: d.store
           kind: "theme"
@@ -230,10 +212,10 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openThemes()
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
         Shelf {
           id: recentShelf
+          order: 5
           visible: d.tab === "discover" && count > 0
           store: d.store
           rows: 2
@@ -243,7 +225,6 @@ Column {
           moreWord: d.store.tr("seeAll")
           onSeeAll: d.store.openShelf("recent")
           onPicked: function(e) { d.store.openEntry(e) }
-          onWheeled: function(dy) { flick.wheel(dy) }
         }
 
         // Apps: one shelf per category, the whole category reachable sideways, logos first
@@ -253,6 +234,8 @@ Column {
           Shelf {
             id: catShelf
             required property var modelData
+            required property int index
+            order: index
             store: d.store
             rows: 2
             tagged: false
@@ -262,7 +245,6 @@ Column {
             moreWord: d.store.tr("seeAll") + " " + modelData.count
             onSeeAll: d.store.openSection(d.sectionIndex(modelData.id))
             onPicked: function(e) { d.store.openEntry(e) }
-            onWheeled: function(dy) { flick.wheel(dy) }
           }
         }
       }

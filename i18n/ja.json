@@ -144,11 +144,5 @@
   "apps": "アプリ",
   "get": "入手",
   "view": "表示",
-  "themeOfWeek": "今週のテーマ",
-  "layout": "レイアウト",
-  "layoutRows": "行",
-  "layoutTiles": "タイル",
-  "layoutCards": "カラーカード",
-  "pickLayout": "アプリの表示方法を選ぶ",
-  "pickLayoutNote": "設定からいつでも変更できます。"
+  "themeOfWeek": "今週のテーマ"
 }

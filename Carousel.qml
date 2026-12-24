@@ -62,6 +62,7 @@ Item {
       required property int index
       readonly property var info: reel.cards[card.index] || null
       readonly property bool mid: ListView.isCurrentItem
+      readonly property bool tile: info !== null && info.tile === true && info.entry !== null && info.entry !== undefined
       width: reel.cardWidth
       height: reel.cardHeight
       opacity: card.mid ? 1 : 0.55
@@ -95,8 +96,16 @@ Item {
           color: reel.store.tint(0.07)
         }
 
+        // an app: its own colour behind its real logo (the logo stays in front of a screenshot, too)
+        Rectangle {
+          visible: card.tile
+          anchors.fill: parent
+          radius: Style.space(4)
+          gradient: Gradient { GradientStop { position: 0; color: card.tile ? reel.store.cardA(card.info.entry) : "transparent" } GradientStop { position: 1; color: card.tile ? reel.store.cardB(card.info.entry) : "transparent" } }
+        }
+
         Logo {
-          visible: card.info !== null && card.info.pic === "" && card.info.art === ""
+          visible: card.info !== null && card.info.pic === "" && card.info.art === "" && !card.tile
           anchors.fill: parent
           entry: card.info ? card.info.entry : null
           glass: false
@@ -108,6 +117,16 @@ Item {
           anchors.fill: parent
           path: card.info ? card.info.pic : ""
           wide: Math.ceil(reel.cardWidth * 1.5 / 256) * 256      // in steps, so a picture is not loaded again for every pixel while the panel is dragged
+        }
+
+        LogoTile {
+          visible: card.tile
+          z: 2
+          store: reel.store
+          e: card.tile ? card.info.entry : null
+          side: card.info !== null && card.info.pic !== "" ? Style.space(60) : Math.round(Math.min(Style.space(128), reel.pictureSide * 0.42))
+          x: card.info !== null && card.info.pic !== "" ? Style.space(10) : Math.round((parent.width - width) / 2)
+          y: card.info !== null && card.info.pic !== "" ? parent.height - height - Style.space(10) : Math.round((parent.height - height) / 2)
         }
 
         // a screensaver made of text: the text itself, small

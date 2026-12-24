@@ -2,10 +2,13 @@ import QtQuick
 import qs.Commons
 import "Model.js" as Model
 
-// A shelf you move through sideways: every entry of its list is reachable right here with the arrows, a drag or a
-// swipe, a sideways wheel (or Shift + wheel) and the arrow keys; "See all" still opens the full list. As many cards
-// show as the panel's width holds, a strip of the next one marks that it goes on, and only the cards on screen (and
-// their neighbours) exist, however long the list is.
+// A shelf you move through sideways: every entry of its list is reachable right here with the wheel, the arrows, a
+// drag or a swipe and the arrow keys; "See all" opens the full list. As many cards show as the panel's width holds, a
+// strip of the next one marks that it goes on, and only the cards on screen (and their neighbours) exist, however
+// long the list is.
+// Left alone, a shelf takes turns like the collections of the Omarchy theme marketplace: every few seconds the cards
+// fade out and the next group fades in, on a loop. It waits while the pointer is over the shelf, it runs only while
+// the mini store is open and this shelf is shown, and it ends for good once the person moves the shelf themselves.
 Column {
   id: shelf
 
@@ -22,7 +25,24 @@ Column {
   property string moreWord: ""
   signal seeAll()
   signal picked(var e)
-  signal wheeled(real dy)           // an up/down wheel over the shelf belongs to the page
+  property int order: 0             // staggers the turns, so the shelves do not all change in the same moment
+  property bool turns: kind !== "hero"
+  property bool stopped: false      // the person moved this shelf: it stays where they put it
+  property real clock: 0            // 0..1 through the current turn
+  readonly property bool turning: turns && slides_on && !stopped && visible && store !== null && store.opened && store.discoverOn
+  onTurningChanged: arm()
+  function arm() { fade.stop(); reel.opacity = 1; if (turning) { turnClock.restart(); turnClock.paused = over.hovered } else { turnClock.stop(); clock = 0 } }
+  function mine() { if (!stopped) stopped = true }
+  NumberAnimation { id: turnClock; target: shelf; property: "clock"; from: 0; to: 1; duration: 8000 + (shelf.order % 4) * 1300; onFinished: if (shelf.turning) fade.start() }
+  SequentialAnimation {
+    id: fade
+    NumberAnimation { target: reel; property: "opacity"; to: 0; duration: 320; easing.type: Easing.InQuad }
+    ScriptAction { script: { var n = reel.first + shelf.fit.n; reel.contentX = n >= shelf.slides ? 0 : Math.min(reel.farthest, n * reel.pitch) } }
+    NumberAnimation { target: reel; property: "opacity"; to: 1; duration: 460; easing.type: Easing.OutQuad }
+    ScriptAction { script: if (shelf.turning) { turnClock.restart(); turnClock.paused = over.hovered } }
+  }
+  HoverHandler { id: over; onHoveredChanged: if (turnClock.running) turnClock.paused = hovered }
+  Connections { target: shelf.store; function onOpenedChanged() { if (shelf.store.opened) { shelf.stopped = false; reel.contentX = 0; shelf.arm() } } }
 
   readonly property string shape: kind === "app" ? store.layout : kind
   readonly property int count: kind === "hero" ? heroes.length : list.length
@@ -37,8 +57,9 @@ Column {
   readonly property real cardH: shape === "rows" ? rowH * per : shape === "tiles" ? Style.space(122) : shape === "cards" ? Style.space(146) : shape === "theme" ? Math.round(fit.w * 0.6) + Style.space(40) : Style.space(144)
   readonly property bool slides_on: slides > fit.n
   function entry(i) { return kind === "hero" ? (heroes[i] ? heroes[i].e : null) : (list[i] || null) }
-  function slide(direction) { reel.go(reel.first + direction * fit.n) }
-  function step(d) { at = Math.max(0, Math.min(count - 1, at + d)); reel.show(Math.floor(at / per)) }
+  function slide(direction) { mine(); reel.go(reel.first + direction * fit.n) }
+  function nudge(direction) { mine(); reel.go(reel.first + direction) }
+  function step(d) { mine(); at = Math.max(0, Math.min(count - 1, at + d)); reel.show(Math.floor(at / per)) }
   function pick() { var e = entry(at); if (e) shelf.picked(e) }
 
   width: parent ? parent.width : 0
@@ -109,6 +130,7 @@ Column {
       boundsBehavior: Flickable.StopAtBounds
       snapMode: ListView.SnapToItem
       interactive: shelf.slides_on
+      onMovementStarted: shelf.mine()
       cacheBuffer: Math.max(0, Math.round(shelf.fit.w))
       model: shelf.slides
       readonly property real pitch: shelf.fit.w + shelf.gap
@@ -160,14 +182,16 @@ Column {
         }
       }
 
-      // The wheel: sideways (or with Shift) moves the shelf, up and down belongs to the page.
+      // The wheel over a shelf moves that shelf: one notch (or one sideways swipe) is one card. A shelf that shows
+      // everything it has leaves the wheel to the page.
       MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.NoButton
+        property real sum: 0
         onWheel: function(wheel) {
-          var side = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : (wheel.modifiers & Qt.ShiftModifier) ? wheel.angleDelta.y : 0
-          if (side !== 0 && shelf.slides_on) shelf.slide(side < 0 ? 1 : -1)
-          else shelf.wheeled(wheel.angleDelta.y)
+          if (!shelf.slides_on) { wheel.accepted = false; return }
+          sum += Math.abs(wheel.angleDelta.x) > Math.abs(wheel.angleDelta.y) ? wheel.angleDelta.x : wheel.angleDelta.y
+          if (sum <= -120) { sum = 0; shelf.nudge(1) } else if (sum >= 120) { sum = 0; shelf.nudge(-1) }
           wheel.accepted = true
         }
       }
@@ -179,6 +203,8 @@ Column {
     width: parent.width
     height: Style.space(3)
     Rectangle { anchors.fill: parent; radius: height / 2; color: shelf.store.tint(0.08) }
+    // the turn running: when the line is full, the next group fades in
+    Rectangle { visible: shelf.turning && shelf.clock > 0; height: parent.height; radius: height / 2; width: parent.width * shelf.clock; color: shelf.store.accent; opacity: 0.28 }
     Rectangle {
       height: parent.height
       radius: height / 2

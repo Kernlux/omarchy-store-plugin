@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0 (test build, not released)
+
+- One look: Colour cards. The layout choice and the first-opening question are gone.
+- Shelves take turns: left alone, the cards fade out every few seconds and the next group fades in, like the
+  collections of the Omarchy theme marketplace. Not Featured. It waits under the pointer, runs only while the mini
+  store is open, and stops once you move the shelf yourself.
+- The wheel over a shelf moves that shelf sideways; along the right edge it moves the page up and down.
+- Opens at full height with whole shelves only, and stops above a dock.
+- See all: a category or the themes as large cards you move through sideways, like My themes.
+
 ## 2.0.1 (23 December 2026)
 
 - **Update now.** When "Check for update" finds a newer version, a button opens a terminal that shows the update

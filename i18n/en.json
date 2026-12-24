@@ -146,11 +146,5 @@
   "apps": "Apps",
   "get": "GET",
   "view": "View",
-  "themeOfWeek": "Theme of the week",
-  "layout": "Layout",
-  "layoutRows": "Rows",
-  "layoutTiles": "Tiles",
-  "layoutCards": "Colour cards",
-  "pickLayout": "Pick how apps are shown",
-  "pickLayoutNote": "You can change it any time in Settings."
+  "themeOfWeek": "Theme of the week"
 }

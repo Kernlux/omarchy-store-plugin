@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "2.0.1"
+var VERSION = "2.1.0"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -1302,9 +1302,8 @@ function parseDates(text) {
 // How app shelves and lists are drawn: rows (logo, name, one line), tiles (the logos), cards (a card in the logo's colour).
 var LAYOUTS = ["rows", "tiles", "cards"]
 function layoutPref(v) { return v === "" ? "" : LAYOUTS.indexOf(v) !== -1 ? v : null }
-function layoutOf(v) { return LAYOUTS.indexOf(v) !== -1 ? v : "cards" }   // nothing chosen: Colour cards
+function layoutOf(v) { return "cards" }   // 2.1: one look, Colour cards; an older saved choice is ignored
 // The picture of a layout in the first-opening chooser: one of three fixed files of this plugin.
-function layoutPicture(v) { return v === "rows" ? "assets/layouts/rows.png" : v === "tiles" ? "assets/layouts/tiles.png" : "assets/layouts/cards.png" }
 
 // assets/icon-colors.json: the measured main colour of an app's logo, { id: "rrggbb" }.
 function parseColors(text) {
