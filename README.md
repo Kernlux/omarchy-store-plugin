@@ -5,7 +5,7 @@ Omarchy, from the bar.
 
 By Kernlux Development Labs. An independent community project, not affiliated with Omarchy or 37signals.
 
-![The mini store: Discover, the Apps tab and See all](preview.png)
+![The mini store: Discover, the Mini view and See all](preview.png)
 
 ## What it does
 
