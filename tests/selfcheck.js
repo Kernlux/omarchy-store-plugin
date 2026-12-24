@@ -260,8 +260,8 @@ t("my themes: cards to move through sideways and the list both stay, only the mi
   assert(/id: themeReel/.test(mine) && /id: saverReel/.test(mine) && /id: cards\s*visible: !mine\.onSavers && !mine\.asCards/.test(mine) && /if \(id === "pick" \|\| t\.current\) mine\.store\.openMineTheme\(key\)/.test(mine))
   same([M.viewPref("list"), M.viewPref("cards"), M.viewPref(""), M.viewPref("x"), M.viewPref(3)], ["list", "", "", null, null]) })
 t("the panel's size: dragged with the grip, kept within bounds, saved only as two checked numbers", () => {
-  same([M.sizePref("620x180"), M.sizePref(""), M.sizePref("379x0"), M.sizePref("1601x0"), M.sizePref("620x1401"), M.sizePref("620x-161"), M.sizePref("620x-160"), M.sizePref("<b>"), M.sizePref("620x1;id"), M.sizePref(620)], ["620x180", "", null, null, null, null, "620x-160", null, null, null])
-  same([M.parseSize("620x180"), M.parseSize("x"), M.clampSize(99999, -99999), M.clampSize(500.4, 20.6)], [{ w: 620, h: 180 }, { w: 0, h: 0 }, "1600x-160", "500x21"])
+  same([M.sizePref("620x180"), M.sizePref(""), M.sizePref("379x0"), M.sizePref("1601x0"), M.sizePref("620x1401"), M.sizePref("620x-901"), M.sizePref("620x-900"), M.sizePref("<b>"), M.sizePref("620x1;id"), M.sizePref(620)], ["620x180", "", null, null, null, null, "620x-900", null, null, null])
+  same([M.parseSize("620x180"), M.parseSize("x"), M.clampSize(99999, -99999), M.clampSize(500.4, 20.6)], [{ w: 620, h: 180 }, { w: 0, h: 0 }, "1600x-900", "500x21"])
   same([M.widthForRight(900, 700, 10), M.widthForRight(900, 300, 10), M.widthForRight(600, 300, 10)], [400, 890, 590])   // centred under the button; at the screen's margin it grows away from it
   assert(/contentWidth: panel\.fittedContentWidth\(root\.showMenu \? Style\.space\(350\) : root\.wideW > 0 \? root\.wideW : Style\.space\(464\)\)/.test(qml), "the shell still caps the width to the screen")
   assert(/id: gripArea/.test(qml) && /onReleased: root\.sizeEnd\(\)/.test(qml) && /onDoubleClicked: root\.sizeReset\(\)/.test(qml) && /hostWidget\.save\("size", s === "464x0" \? "" : s\)/.test(qml))

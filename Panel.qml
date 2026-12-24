@@ -130,7 +130,9 @@ Panel {
   // What the open page may take: the room on the screen less everything around the page (header, search, footer).
   property real aroundH: Style.space(330)
   readonly property real fullPageH: roomH > 0 ? Math.max(Style.space(240), roomH - panel.verticalContentInset - aroundH) : Style.space(540)
-  readonly property real pageH: stretch < 0 ? Math.max(Style.space(240), Math.min(fullPageH, Style.space(540) + stretch)) : fullPageH
+  // Discover opens at the full room. Dragging the grip up makes it shorter, and it follows the hand; it cannot grow
+  // past the room (the dock, the screen edge).
+  readonly property real pageH: Math.max(Style.space(240), fullPageH + Math.min(0, stretch))
   function remeasure() { var d = discoverLoader.item; if (d && root.discoverOn && root.opened) measureAround(d.pageNow) }
   function measureAround(pageHeight) { var a = column.implicitHeight - pageHeight; if (a > 0 && Math.abs(a - aroundH) > 0.5) aroundH = a }
   // Newer shells ease the panel's height; while dragging it has to follow at once. Older shells have no such switch.
@@ -4046,14 +4048,15 @@ Panel {
             root.sizeStart()
             offX = (grip.atLeft ? panel.cardOrigin.x : panel.cardOrigin.x + panel.contentWidth) - g.x
             startY = g.y
-            startH = root.stretch
+            startH = root.discoverOn ? Math.min(0, root.stretch) : root.stretch
           }
           onPositionChanged: function(mouse) {
             if (!pressed || !root.sizing) return
             var g = spot(mouse), edge = g.x + offX, c = panel.anchorScreenPos.x + panel.anchorW / 2, far = panel.screenW
             var w = panel.barPos === "left" ? edge - panel.cardOrigin.x : panel.barPos === "right" ? panel.cardOrigin.x + panel.contentWidth - edge
               : grip.atLeft ? Model.widthForRight(far - edge, far - c, panel.margin) : Model.widthForRight(edge, c, panel.margin)
-            root.sizeTo(Math.min(w, panel.availableCardWidth), startH + (grip.below ? 1 : -1) * (g.y - startY))
+            var h = startH + (grip.below ? 1 : -1) * (g.y - startY)
+            root.sizeTo(Math.min(w, panel.availableCardWidth), root.discoverOn ? Math.min(0, h) : h)
           }
           onReleased: root.sizeEnd()
           onCanceled: root.sizeEnd()

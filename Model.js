@@ -1180,7 +1180,7 @@ function saverScript() {
 function saverId(id) { return typeof id === "string" && id !== SAVER_OWN && ID_RE.test(id) ? id : "" }
 // The size the person dragged the panel to: "<width>x<extra height>" in the shell's own units. "" = as it comes.
 // The width is the panel's; the extra height is given to whatever list or card the open page has.
-var SIZE_W = [380, 1600], SIZE_H = [-160, 1400]
+var SIZE_W = [380, 1600], SIZE_H = [-900, 1400]
 function sizePref(v) {
   var m = typeof v === "string" ? /^(\d{3,4})x(-?\d{1,4})$/.exec(v) : null
   if (v === "") return ""
