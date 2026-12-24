@@ -10,7 +10,7 @@ Report a problem privately to security@kernlux.com. Please do not open a public 
   It is saved in `~/.cache/omarchy-store-plugin/` and then read through the same size limit and checks as every
   other catalog; anything that is not a valid catalog is ignored. No pictures or scripts are ever fetched. A store
   page opens in your own browser only when you click it.
-- Privileges: none. It never asks for your password or admin rights. No hooks, no services, no timers, nothing on a schedule.
+- Privileges: none. It never asks for your password or admin rights. No hooks, no services, and nothing runs while the mini store is closed (while it is open, the shelves take turns every few seconds: an animation inside the panel that starts nothing).
 - Processes it starts:
   - `pacman -Qu` (read-only) when the widget loads, when you open the mini store, and when pacman's log changes;
   - on your click, the Omarchy Store desktop app (or your browser at omarchystore.com when the app is not installed);
