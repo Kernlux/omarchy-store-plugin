@@ -4047,12 +4047,13 @@ Panel {
           function spot(mouse) { return gripArea.mapToItem(null, mouse.x, mouse.y) }
           onPressed: function(mouse) {
             var g = spot(mouse)
+            // Discover: start from the height it shows right now (whole shelves), read before the drag begins, so
+            // nothing jumps on the first move
+            var dsc = root.discoverOn ? discoverLoader.item : null, shown = dsc ? dsc.pageNow : 0
             root.sizeStart()
             offX = (grip.atLeft ? panel.cardOrigin.x : panel.cardOrigin.x + panel.contentWidth) - g.x
             startY = g.y
-            // Discover: start from the height it shows right now (whole shelves), so nothing jumps on the first move
-            var dsc = root.discoverOn ? discoverLoader.item : null
-            startH = dsc ? Math.min(0, dsc.pageNow - root.fullPageH) : root.stretch
+            startH = dsc ? Math.min(0, shown - root.fullPageH) : root.stretch
             if (dsc) root.liveH = Math.round(startH / root.unit)
           }
           onPositionChanged: function(mouse) {
