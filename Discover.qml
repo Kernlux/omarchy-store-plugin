@@ -96,23 +96,24 @@ Column {
       z: 3
       visible: flick.tall
       anchors.right: parent.right
-      width: Style.space(10)
+      width: Style.space(12)
       height: parent.height
-      Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Style.space(4); height: parent.height; radius: width / 2; color: d.store.tint(0.07) }
+      Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: Style.space(8); height: parent.height; radius: width / 2; color: d.store.tint(0.12) }
       Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Style.space(4)
+        width: Style.space(8)
         radius: width / 2
-        color: d.store.tint(edgeArea.containsMouse || edgeArea.pressed ? 0.5 : 0.3)
+        color: d.store.accent
+        opacity: edgeArea.containsMouse || edgeArea.pressed ? 1 : 0.75
         height: Math.max(Style.space(28), parent.height * flick.height / Math.max(1, flick.contentHeight))
         y: (parent.height - height) * Math.max(0, Math.min(1, flick.contentY / Math.max(1, flick.contentHeight - flick.height)))
       }
       MouseArea {
         id: edgeArea
         anchors.fill: parent
-        anchors.leftMargin: -Style.space(6)
+        anchors.leftMargin: -Style.space(8)
         hoverEnabled: true
-        function to(my) { flick.contentY = Math.max(0, Math.min(1, my / Math.max(1, height))) * Math.max(0, flick.contentHeight - flick.height) }
+        function to(my) { pageGlide.stop(); flick.contentY = Math.max(0, Math.min(1, my / Math.max(1, height))) * Math.max(0, flick.contentHeight - flick.height) }
         onPressed: function(mouse) { to(mouse.y) }
         onPositionChanged: function(mouse) { if (pressed) to(mouse.y) }
         onWheel: function(wheel) { flick.wheel(wheel.angleDelta.y); wheel.accepted = true }
@@ -130,22 +131,37 @@ Column {
       clip: true
       boundsBehavior: Flickable.StopAtBounds
       interactive: contentHeight > height
-      // one notch is one shelf, so a shelf is never left half in view
+      // One notch is one shelf, so a shelf is never left half in view. The page glides there, and a notch that
+      // arrives while it glides is dropped, so a fast wheel cannot throw the page to the end.
       property real sum: 0
+      NumberAnimation { id: pageGlide; target: flick; property: "contentY"; duration: 260; easing.type: Easing.OutCubic }
       function wheel(dy) {
+        if (pageGlide.running) { sum = 0; return }
         sum += dy
         if (Math.abs(sum) < 120) return
         var down = sum < 0, s = d.shelves(), i, to = contentY
         sum = 0
         if (down) { for (i = 0; i < s.length; i++) if (s[i].y > contentY + 1) { to = s[i].y; break } }
         else { for (i = s.length - 1; i >= 0; i--) if (s[i].y < contentY - 1) { to = s[i].y; break } }
-        contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), to))
+        to = Math.max(0, Math.min(Math.max(0, contentHeight - height), to))
+        if (Math.abs(to - contentY) < 1) return
+        pageGlide.from = contentY; pageGlide.to = to; pageGlide.start()
       }
       function reveal(item) { if (!item) return; if (item.y < contentY) contentY = item.y; else if (item.y + item.height > contentY + height) contentY = Math.max(0, Math.min(contentHeight - height, item.y + item.height - height)) }
 
+      // Every wheel turn on the page that a shelf did not take for itself comes here: the page never moves by
+      // loose pixels.
+      MouseArea {
+        z: -1
+        width: flick.width
+        height: Math.max(flick.height, body.implicitHeight)
+        acceptedButtons: Qt.NoButton
+        onWheel: function(wheel) { flick.wheel(wheel.angleDelta.y); wheel.accepted = true }
+      }
+
       Column {
         id: body
-        width: flick.width - (flick.tall ? Style.space(14) : 0)
+        width: flick.width - (flick.tall ? Style.space(22) : 0)
         spacing: Style.space(16)
 
         Shelf {

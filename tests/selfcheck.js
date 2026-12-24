@@ -576,7 +576,7 @@ t("i18n catalogs: same keys as en, every used key exists", () => { const en = JS
 t("2.1 shelves: a shelf takes turns only while the mini store is open and showing Discover, waits under the pointer and ends once the person moves it; no Timer; the panel keeps clear of the dock's reserved space", () => {
   const sh = read("Shelf.qml"), pn = read("Panel.qml")
   assert(sh.includes('readonly property bool turning: turns && slides_on && !stopped && visible && store !== null && store.opened && store.discoverOn') && sh.includes('onTurningChanged: arm()') && sh.includes('HoverHandler { id: over; onHoveredChanged: if (turnClock.running) turnClock.paused = hovered }'))
-  assert(sh.includes('function slide(direction) { mine();') && sh.includes('function nudge(direction) { mine();') && sh.includes('onMovementStarted: shelf.mine()') && !/\bTimer \{/.test(sh + read("Discover.qml")))
+  assert(sh.includes('function slide(direction) { mine();') && sh.includes('function nudge(direction) { mine();') && sh.includes('onActiveChanged: { if (active) { shelf.mine();') && !/\bTimer \{/.test(sh + read("Discover.qml")))
   assert(pn.includes('panel.fittedContentHeight(column.implicitHeight, root.roomH)') && pn.includes('hyprMon.lastIpcObject.reserved') && pn.includes('margin: Style.gapsOut + (root.sideBar ? root.dockRoom : 0)') && !/hyprctl/.test(pn)) })
 t("2.1 pin: only the shell's own step-aside mode, only where the shell has it, off until clicked; Featured takes turns too", () => {
   const pn = read("Panel.qml"), sh = read("Shelf.qml")
@@ -613,6 +613,6 @@ t("2.0 shelves: whole cards only at every width, a strip of the next one when th
 t("2.0 pages: the new files are drawing only (no process, no timer, no command, no file read), every text is plain text, a shelf builds only the cards on screen", () => {
   for (const f of ["Discover.qml", "Shelf.qml", "Card.qml", "LogoTile.qml", "GetPill.qml"]) { const s = read(f).replace(/(^|\s)\/\/.*$/mg, "")
     assert(!/\bProcess\b|\bTimer\b|execArgv|\.run\(|FileView|BoundedFile|XMLHttpRequest|http/.test(s), f); same((s.match(/\bText \{/g) || []).length, (s.match(/textFormat: Text\.PlainText/g) || []).length) }
-  const sh = read("Shelf.qml"); assert(/ListView \{\s*id: reel/.test(sh) && /model: shelf\.slides\n/.test(sh) && sh.includes("cacheBuffer: Math.max(0, Math.round(shelf.fit.w))") && sh.includes("readonly property var fit: Model.shelfFit(width, least, gap, peek, slides)"))
+  const sh = read("Shelf.qml"); assert(!/ListView/.test(sh) && sh.includes("readonly property int cells: Math.min(shelf.slides, shelf.fit.n + 2)") && sh.includes("model: reel.cells") && sh.includes("x: slot * reel.pitch - reel.pos") && sh.includes("glide.to = first * pitch") && sh.includes("readonly property var fit: Model.shelfFit(width, least, gap, peek, slides)"))
   assert(read("Card.qml").includes("onClicked: card.picked()") && read("Discover.qml").includes('readonly property var tabs: ["discover", "apps", "themes", "plugins", "myThemes", "saved"]')) })
 console.log(`\n${n} checks passed`)

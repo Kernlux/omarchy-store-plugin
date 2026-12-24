@@ -37,12 +37,12 @@ Column {
   SequentialAnimation {
     id: fade
     NumberAnimation { target: reel; property: "opacity"; to: 0; duration: 320; easing.type: Easing.InQuad }
-    ScriptAction { script: { var n = reel.first + shelf.fit.n; reel.contentX = n >= shelf.slides ? 0 : Math.min(reel.farthest, n * reel.pitch) } }
+    ScriptAction { script: reel.jump(reel.first >= reel.last ? 0 : reel.first + shelf.fit.n) }
     NumberAnimation { target: reel; property: "opacity"; to: 1; duration: 460; easing.type: Easing.OutQuad }
     ScriptAction { script: if (shelf.turning) { turnClock.restart(); turnClock.paused = over.hovered } }
   }
   HoverHandler { id: over; onHoveredChanged: if (turnClock.running) turnClock.paused = hovered }
-  Connections { target: shelf.store; function onOpenedChanged() { if (shelf.store.opened) { shelf.stopped = false; reel.contentX = 0; shelf.arm() } } }
+  Connections { target: shelf.store; function onOpenedChanged() { if (shelf.store.opened) { shelf.stopped = false; reel.jump(0); shelf.arm() } } }
 
   readonly property string shape: kind === "app" ? store.layout : kind
   readonly property int count: kind === "hero" ? heroes.length : list.length
@@ -105,7 +105,7 @@ Column {
         Item {
           id: arrow
           required property int modelData
-          readonly property bool can: modelData < 0 ? reel.contentX > 1 : reel.contentX < reel.farthest - 1
+          readonly property bool can: modelData < 0 ? reel.first > 0 : reel.first < reel.last
           width: Style.space(26)
           height: Style.space(24)
           opacity: can ? 1 : 0.3
@@ -121,49 +121,67 @@ Column {
     width: parent.width
     height: shelf.cardH
 
-    ListView {
+    // The strip of cards. It always rests with a card exactly at the left edge (position = card number x card
+    // width), so the shelves line up under each other; only the cards on screen exist, and they are reused as the
+    // strip moves.
+    Item {
       id: reel
       anchors.fill: parent
-      orientation: ListView.Horizontal
-      spacing: shelf.gap
       clip: true
-      boundsBehavior: Flickable.StopAtBounds
-      snapMode: ListView.SnapToItem
-      interactive: shelf.slides_on
-      onMovementStarted: shelf.mine()
-      cacheBuffer: Math.max(0, Math.round(shelf.fit.w))
-      model: shelf.slides
       readonly property real pitch: shelf.fit.w + shelf.gap
-      readonly property real farthest: Math.max(0, shelf.slides * pitch - shelf.gap - width)
-      readonly property int first: pitch > 0 ? Math.round(contentX / pitch) : 0
-      function go(i) { glide.stop(); glide.from = contentX; glide.to = Math.max(0, Math.min(farthest, Math.max(0, i) * pitch)); glide.start() }
+      readonly property int last: Math.max(0, shelf.slides - shelf.fit.n)
+      readonly property real farthest: last * pitch
+      readonly property int cells: Math.min(shelf.slides, shelf.fit.n + 2)
+      readonly property int base: pitch > 0 ? Math.floor(pos / pitch) : 0
+      property int first: 0     // the card at the left edge
+      property real pos: 0      // where the strip is, in pixels
+      function go(i) { first = Math.max(0, Math.min(last, i)); glide.stop(); glide.from = pos; glide.to = first * pitch; glide.start() }
+      function jump(i) { glide.stop(); first = Math.max(0, Math.min(last, i)); pos = first * pitch }
       function show(i) { if (i < first) go(i); else if (i >= first + shelf.fit.n) go(i - shelf.fit.n + 1) }
-      NumberAnimation { id: glide; target: reel; property: "contentX"; duration: 220; easing.type: Easing.OutCubic }
+      onPitchChanged: jump(first)
+      onLastChanged: jump(first)
+      NumberAnimation { id: glide; target: reel; property: "pos"; duration: 240; easing.type: Easing.OutCubic }
 
-      delegate: Item {
-        id: cell
-        required property int index
-        width: shelf.fit.w
-        height: shelf.cardH
+      // a drag or a swipe moves the strip with the finger and lets go on a whole card
+      DragHandler {
+        target: null
+        yAxis.enabled: false
+        enabled: shelf.slides_on
+        property real from: 0
+        onActiveChanged: { if (active) { shelf.mine(); glide.stop(); from = reel.pos } else reel.go(Math.round(reel.pos / Math.max(1, reel.pitch))) }
+        onActiveTranslationChanged: if (active) reel.pos = Math.max(0, Math.min(reel.farthest, from - activeTranslation.x))
+      }
 
-        Repeater {
-          model: shelf.per
-          Card {
-            required property int index
-            readonly property int n: cell.index * shelf.per + index
-            y: index * shelf.rowH
-            width: cell.width
-            height: shelf.shape === "rows" ? shelf.rowH : cell.height
-            visible: e !== null
-            store: shelf.store
-            mode: shelf.shape
-            e: shelf.entry(n)
-            hot: shelf.hot && shelf.at === n
-            tagged: shelf.tagged
-            label: shelf.kind === "hero" && shelf.heroes[n] ? shelf.heroes[n].label : ""
-            headline: shelf.kind === "hero" && shelf.heroes[n] ? shelf.heroes[n].headline : ""
-            week: shelf.kind === "theme" && e !== null && e.id === shelf.week
-            onPicked: shelf.picked(e)
+      Repeater {
+        model: reel.cells
+        Item {
+          id: cell
+          required property int index
+          readonly property int slot: reel.cells > 0 ? reel.base + (((index - reel.base) % reel.cells) + reel.cells) % reel.cells : index
+          x: slot * reel.pitch - reel.pos
+          visible: slot < shelf.slides
+          width: shelf.fit.w
+          height: shelf.cardH
+
+          Repeater {
+            model: shelf.per
+            Card {
+              required property int index
+              readonly property int n: cell.slot * shelf.per + index
+              y: index * shelf.rowH
+              width: cell.width
+              height: shelf.shape === "rows" ? shelf.rowH : cell.height
+              visible: e !== null
+              store: shelf.store
+              mode: shelf.shape
+              e: shelf.entry(n)
+              hot: shelf.hot && shelf.at === n
+              tagged: shelf.tagged
+              label: shelf.kind === "hero" && shelf.heroes[n] ? shelf.heroes[n].label : ""
+              headline: shelf.kind === "hero" && shelf.heroes[n] ? shelf.heroes[n].headline : ""
+              week: shelf.kind === "theme" && e !== null && e.id === shelf.week
+              onPicked: shelf.picked(e)
+            }
           }
         }
       }
@@ -171,7 +189,7 @@ Column {
 
       // the card at the edge fades out: it is the next one, not a cut-off one
       Rectangle {
-        visible: shelf.slides_on && reel.contentX < reel.farthest - 1
+        visible: shelf.slides_on && reel.first < reel.last
         anchors.right: parent.right
         width: shelf.peek
         height: parent.height
@@ -210,7 +228,7 @@ Column {
       radius: height / 2
       color: shelf.store.tint(0.35)
       width: Math.max(Style.space(24), parent.width * Math.min(1, shelf.fit.n / Math.max(1, shelf.slides)))
-      x: reel.farthest > 0 ? (parent.width - width) * Math.max(0, Math.min(1, reel.contentX / reel.farthest)) : 0
+      x: reel.farthest > 0 ? (parent.width - width) * Math.max(0, Math.min(1, reel.pos / reel.farthest)) : 0
     }
   }
 }
