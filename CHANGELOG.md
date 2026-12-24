@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 (test build, not released)
+## 2.0.0 (23 December 2026)
 
 - Discover: the mini store opens on a Discover page that follows the store's own: the featured cards with the
   store's labels, Trending, the Essentials, New Apps, themes (the theme of the week first), what you looked at last.

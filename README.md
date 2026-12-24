@@ -5,14 +5,12 @@ Omarchy, from the bar.
 
 By Kernlux Development Labs. An independent community project, not affiliated with Omarchy or 37signals.
 
-![The mini store: its front page and an app page](preview.png)
+![The mini store in its three layouts: Colour cards, Tiles and Rows](preview.png)
 
 ## What it does
 
 A mini Omarchy Store under a bar button.
 
-- **Front page:** a strip with three tabs (Featured, Saved, Recently viewed) to open something at once, then every
-  category of the Omarchy Store catalog with its number of apps; click one to list what is in it.
 - **Saved:** a heart on every app, theme and plugin (in lists and on its page) keeps it in your Saved list.
 - **Recently viewed:** the last twelve pages you opened.
 - **Show:** a second drop-down beside Sort narrows a list to what is installed or not installed, to Arch's official
@@ -38,7 +36,7 @@ A mini Omarchy Store under a bar button.
   Screensavers, shows Omarchy's own screensaver and every screensaver plugin on the computer the same way; choosing
   one turns it on and the others off. Omarchy has no single "which screensaver" setting, so this uses its plugin
   switch and its screensaver switch. "List" brings back the list of themes.
-- **My themes:** one row on the front page opens every theme that is on your computer, yours and the ones that
+- **My themes:** the My themes tab opens every theme that is on your computer, yours and the ones that
   come with Omarchy, as picture cards with the one in use marked. Click a theme to see all of its pictures and
   choose the one it starts with: "Use this picture" for the theme in use, "Apply with this picture" for any other.
   Omarchy itself remembers that picture for the theme. A theme you installed yourself also has "Remove theme",
