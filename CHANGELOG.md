@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 (23 December 2026)
+
+- A narrow panel: the Omarchy Store wordmark gets smaller in proportion and no longer runs under the header
+  buttons.
+
 ## 2.1.0 (23 December 2026)
 
 - One look: Colour cards. The layout choice and the first-opening question are gone.

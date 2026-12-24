@@ -1074,9 +1074,13 @@ Panel {
 
         // Header: the official Omarchy Store wordmark, and the look switch
         Item {
+          id: headRow
           visible: !root.showMenu
           width: parent.width
           height: Style.space(26)
+          // What is left for the wordmark beside the buttons: in a narrow panel it gets smaller, in proportion,
+          // and never runs under them.
+          readonly property real room: Math.max(Style.space(60), width - headTools.width - Style.space(10))
 
           // Dark looks: the official lockup. Light looks: the official icon and light-background wordmark on a glass pill.
           Image {
@@ -1084,8 +1088,8 @@ Panel {
             visible: !root.light
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            height: Style.space(24)
-            width: Math.round(height * 480 / 71)
+            width: Math.min(Math.round(Style.space(24) * 480 / 71), Math.round(headRow.room))
+            height: Math.round(width * 71 / 480)
             source: Qt.resolvedUrl("assets/lockup.png")
             sourceSize.height: Style.space(48)
             fillMode: Image.PreserveAspectFit
@@ -1122,8 +1126,8 @@ Panel {
 
               Image {
                 anchors.verticalCenter: parent.verticalCenter
-                height: Style.space(10)
-                width: Math.round(height * 1002 / 80)
+                width: Math.min(Math.round(Style.space(10) * 1002 / 80), Math.max(Style.space(30), Math.round(headRow.room - Style.space(45))))
+                height: Math.round(width * 80 / 1002)
                 source: Qt.resolvedUrl("assets/wordmark-light.png")
                 sourceSize.height: Style.space(40)
                 fillMode: Image.PreserveAspectFit
@@ -1143,6 +1147,7 @@ Panel {
           }
 
           Row {
+            id: headTools
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             spacing: Style.space(4)

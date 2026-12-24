@@ -582,6 +582,9 @@ t("2.1 pin: only the shell's own step-aside mode, only where the shell has it, o
   const pn = read("Panel.qml"), sh = read("Shelf.qml")
   assert(pn.includes('property bool pinned: false') && pn.includes('readonly property bool canPin: "yielding" in panel') && pn.includes('Binding { target: panel; property: "yielding"; value: root.pinned && root.opened; when: root.canPin }'))
   assert(pn.includes('visible: root.canPin') && pn.includes('onClicked: root.pinned = !root.pinned') && sh.includes('property bool turns: true')) })
+t("2.1.1 header: the wordmark keeps its proportions and takes only the room beside the buttons", () => {
+  const pn = read("Panel.qml")
+  assert(pn.includes('readonly property real room: Math.max(Style.space(60), width - headTools.width - Style.space(10))') && pn.includes('width: Math.min(Math.round(Style.space(24) * 480 / 71), Math.round(headRow.room))') && pn.includes('height: Math.round(width * 71 / 480)') && pn.includes('id: headTools')) })
 t("2.1 one look: Colour cards, whatever an older version saved; no layout choice left in the panel", () => {
   same([M.layoutOf(""), M.layoutOf("rows"), M.layoutOf("tiles"), M.layoutOf("../x"), M.layoutOf(undefined)], ["cards", "cards", "cards", "cards", "cards"])
   same([M.layoutPref("rows"), M.layoutPref(""), M.layoutPref("x")], ["rows", "", null]); assert(!/setLayout|layoutName|layoutPicture|pickLayout/.test(read("Panel.qml") + read("Discover.qml") + read("Model.js"))); assert(!fs.existsSync(path.join(dir, "assets/layouts"))) })
