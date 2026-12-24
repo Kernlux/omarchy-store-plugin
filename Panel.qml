@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -333,6 +334,12 @@ Panel {
 
   function open() { root.controller.show() }
   function close() { root.controller.hide() }
+  // The pin: the mini store stays open while you work in other windows. It uses the shell's own "step aside" mode of
+  // a panel (only the card takes clicks, a click elsewhere reaches the window under it and closes nothing). Shells
+  // without that mode show no pin. The bar button, Escape or the pin itself close it as always.
+  property bool pinned: false
+  readonly property bool canPin: "yielding" in panel
+  Binding { target: panel; property: "yielding"; value: root.pinned && root.opened; when: root.canPin }
 
   function reset() { section = ""; sectionTitle = ""; sectionList = []; freshAll = []; freshCat = ""; freshDay = ""; freshCatName = ""; freshMenu = ""; sortOpen = false; showOpen = false; show = ""; cursor = 0 }
 
@@ -994,6 +1001,8 @@ Panel {
     contentWidth: panel.fittedContentWidth(root.showMenu ? Style.space(350) : root.wideW > 0 ? root.wideW : Style.space(464))
     contentHeight: panel.fittedContentHeight(column.implicitHeight, root.roomH)
     margin: Style.gapsOut + (root.sideBar ? root.dockRoom : 0)
+    // pinned, the panel takes the keyboard when it is clicked and gives it back with a click elsewhere
+    WlrLayershell.keyboardFocus: !panel.open ? WlrKeyboardFocus.None : root.pinned && root.canPin ? WlrKeyboardFocus.OnDemand : panel.focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive
 
     Item {
       id: keys
@@ -1203,6 +1212,39 @@ Panel {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: { if (root.showHelp) root.goHome(); else root.openHelp() }
+              }
+            }
+
+            // Pin: keep the mini store open
+            Item {
+              visible: root.canPin
+              width: Style.space(26)
+              height: Style.space(24)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: root.glass ? height / 2 : root.radius
+                color: root.pinned ? root.glow(0.22) : root.tint(pinArea.containsMouse ? 0.12 : 0.05)
+                border.width: 1
+                border.color: root.pinned ? root.glow(0.7) : root.tint(0.14)
+              }
+
+              Text {
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: root.pinned ? "\u{F0403}" : "\u{F0931}"
+                color: root.pinned ? root.accent : root.fg
+                opacity: root.pinned ? 1 : 0.7
+                font.family: root.iconFamily
+                font.pixelSize: Style.font.icon
+              }
+
+              MouseArea {
+                id: pinArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.pinned = !root.pinned
               }
             }
 

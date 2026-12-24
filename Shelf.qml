@@ -26,7 +26,7 @@ Column {
   signal seeAll()
   signal picked(var e)
   property int order: 0             // staggers the turns, so the shelves do not all change in the same moment
-  property bool turns: kind !== "hero"
+  property bool turns: true
   property bool stopped: false      // the person moved this shelf: it stays where they put it
   property real clock: 0            // 0..1 through the current turn
   readonly property bool turning: turns && slides_on && !stopped && visible && store !== null && store.opened && store.discoverOn

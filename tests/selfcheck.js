@@ -578,6 +578,10 @@ t("2.1 shelves: a shelf takes turns only while the mini store is open and showin
   assert(sh.includes('readonly property bool turning: turns && slides_on && !stopped && visible && store !== null && store.opened && store.discoverOn') && sh.includes('onTurningChanged: arm()') && sh.includes('HoverHandler { id: over; onHoveredChanged: if (turnClock.running) turnClock.paused = hovered }'))
   assert(sh.includes('function slide(direction) { mine();') && sh.includes('function nudge(direction) { mine();') && sh.includes('onMovementStarted: shelf.mine()') && !/\bTimer \{/.test(sh + read("Discover.qml")))
   assert(pn.includes('panel.fittedContentHeight(column.implicitHeight, root.roomH)') && pn.includes('hyprMon.lastIpcObject.reserved') && pn.includes('margin: Style.gapsOut + (root.sideBar ? root.dockRoom : 0)') && !/hyprctl/.test(pn)) })
+t("2.1 pin: only the shell's own step-aside mode, only where the shell has it, off until clicked; Featured takes turns too", () => {
+  const pn = read("Panel.qml"), sh = read("Shelf.qml")
+  assert(pn.includes('property bool pinned: false') && pn.includes('readonly property bool canPin: "yielding" in panel') && pn.includes('Binding { target: panel; property: "yielding"; value: root.pinned && root.opened; when: root.canPin }'))
+  assert(pn.includes('visible: root.canPin') && pn.includes('onClicked: root.pinned = !root.pinned') && sh.includes('property bool turns: true')) })
 t("2.1 one look: Colour cards, whatever an older version saved; no layout choice left in the panel", () => {
   same([M.layoutOf(""), M.layoutOf("rows"), M.layoutOf("tiles"), M.layoutOf("../x"), M.layoutOf(undefined)], ["cards", "cards", "cards", "cards", "cards"])
   same([M.layoutPref("rows"), M.layoutPref(""), M.layoutPref("x")], ["rows", "", null]); assert(!/setLayout|layoutName|layoutPicture|pickLayout/.test(read("Panel.qml") + read("Discover.qml") + read("Model.js"))); assert(!fs.existsSync(path.join(dir, "assets/layouts"))) })
