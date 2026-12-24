@@ -4050,7 +4050,10 @@ Panel {
             root.sizeStart()
             offX = (grip.atLeft ? panel.cardOrigin.x : panel.cardOrigin.x + panel.contentWidth) - g.x
             startY = g.y
-            startH = root.discoverOn ? Math.min(0, root.stretch) : root.stretch
+            // Discover: start from the height it shows right now (whole shelves), so nothing jumps on the first move
+            var dsc = root.discoverOn ? discoverLoader.item : null
+            startH = dsc ? Math.min(0, dsc.pageNow - root.fullPageH) : root.stretch
+            if (dsc) root.liveH = Math.round(startH / root.unit)
           }
           onPositionChanged: function(mouse) {
             if (!pressed || !root.sizing) return
