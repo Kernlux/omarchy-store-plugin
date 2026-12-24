@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (test build, not released)
+## 2.1.0 (23 December 2026)
 
 - One look: Colour cards. The layout choice and the first-opening question are gone.
 - Shelves take turns: left alone, the cards fade out every few seconds and the next group fades in, like the
@@ -9,6 +9,10 @@
 - The wheel over a shelf moves that shelf sideways; along the right edge it moves the page up and down.
 - Opens at full height with whole shelves only, and stops above a dock.
 - See all: a category or the themes as large cards you move through sideways, like My themes.
+- Shelves always rest on a whole card, so they line up under each other; the page glides one shelf a notch; the
+  scroll bar at the right edge is wider and in the accent colour.
+- The corner grip follows the hand: Discover opens at the full room and the grip makes it shorter or wider. The
+  page height is no longer measured while dragging, which made the panel jump.
 - A pin in the header keeps the mini store open while you work in other windows (on Omarchy versions whose panels
   can step aside; older ones show no pin). Pinned, a click elsewhere closes nothing; the bar button closes it.
 

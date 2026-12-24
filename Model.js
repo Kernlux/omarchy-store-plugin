@@ -1303,7 +1303,6 @@ function parseDates(text) {
 var LAYOUTS = ["rows", "tiles", "cards"]
 function layoutPref(v) { return v === "" ? "" : LAYOUTS.indexOf(v) !== -1 ? v : null }
 function layoutOf(v) { return "cards" }   // 2.1: one look, Colour cards; an older saved choice is ignored
-// The picture of a layout in the first-opening chooser: one of three fixed files of this plugin.
 
 // assets/icon-colors.json: the measured main colour of an app's logo, { id: "rrggbb" }.
 function parseColors(text) {
