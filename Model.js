@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "2.2.1"
+var VERSION = "2.2.2"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other

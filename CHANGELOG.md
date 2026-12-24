@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 (24 December 2026)
+
+- New pictures of the plugin as it is now: Discover, the Mini view, See all, the Apps tab. No change to how it works.
+
 ## 2.2.1 (23 December 2026)
 
 - A small Mini switch on the front, under "Open Omarchy Store" (the same choice as Settings, View).
