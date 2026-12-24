@@ -125,7 +125,6 @@ Column {
       width: parent.width
       // whole shelves at rest; while the grip is dragged it follows the hand
       height: d.store.sizing ? Math.min(body.implicitHeight, d.store.pageH) : d.whole(d.store.pageH, body.implicitHeight)
-      onHeightChanged: Qt.callLater(d.store.remeasure)
       readonly property bool tall: contentHeight > height + 1
       contentWidth: width
       contentHeight: body.implicitHeight

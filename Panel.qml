@@ -133,13 +133,15 @@ Panel {
   // Discover opens at the full room. Dragging the grip up makes it shorter, and it follows the hand; it cannot grow
   // past the room (the dock, the screen edge).
   readonly property real pageH: Math.max(Style.space(240), fullPageH + Math.min(0, stretch))
-  function remeasure() { var d = discoverLoader.item; if (d && root.discoverOn && root.opened) measureAround(d.pageNow) }
+  // Measured only when the layout has settled (the column reports its new height), never while the grip is dragged:
+  // a measurement taken mid-change would be wrong and make the panel jump.
+  function remeasure() { var d = discoverLoader.item; if (d && root.discoverOn && root.opened && !root.sizing) measureAround(d.pageNow) }
   function measureAround(pageHeight) { var a = column.implicitHeight - pageHeight; if (a > 0 && Math.abs(a - aroundH) > 0.5) aroundH = a }
   // Newer shells ease the panel's height; while dragging it has to follow at once. Older shells have no such switch.
   function easeHeight(on) { if (panel.heightLive !== undefined) panel.heightLive = on }
   function sizeStart() { liveW = savedSize.w > 0 ? savedSize.w : 464; liveH = savedSize.h; sizing = true; easeHeight(false) }
   function sizeTo(w, h) { var p = Model.parseSize(Model.clampSize(w / unit, h / unit)); liveW = p.w; liveH = p.h }
-  function sizeEnd() { if (!sizing) return; var s = Model.clampSize(liveW, liveH); if (hostWidget) hostWidget.save("size", s === "464x0" ? "" : s); sizing = false; easeHeight(root.opened) }
+  function sizeEnd() { if (!sizing) return; var s = Model.clampSize(liveW, liveH); if (hostWidget) hostWidget.save("size", s === "464x0" ? "" : s); sizing = false; easeHeight(root.opened); Qt.callLater(root.remeasure) }
   function sizeReset() { sizing = false; if (hostWidget) hostWidget.save("size", "") }
 
   // My themes has two tabs, Themes and Screensavers, and the themes show as cards to move through or as the list.
