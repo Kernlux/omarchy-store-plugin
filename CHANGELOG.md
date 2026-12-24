@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.1 (test build, not released)
+## 2.0.1 (23 December 2026)
 
 - **Update now.** When "Check for update" finds a newer version, a button opens a terminal that shows the update
   command, waits for Enter, runs Omarchy's own updater for this plugin, and after one more Enter restarts the bar.
