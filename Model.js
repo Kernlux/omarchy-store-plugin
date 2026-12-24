@@ -1,6 +1,6 @@
 .pragma library
 // Shown in the widget's Settings page; the self-check keeps it equal to manifest.json.
-var VERSION = "2.1.1"
+var VERSION = "2.2.0"
 var PLUGIN_ID = "kernlux.omarchy-store"   // as in manifest.json: the name Omarchy's own enable and disable commands take
 
 // Pending updates: the output of `pacman -Qu`, one "name old -> new" line per package. Untrusted like any other
@@ -1301,6 +1301,8 @@ function parseDates(text) {
 // ---- 2.0: three layouts, logo tiles, Discover ----
 // How app shelves and lists are drawn: rows (logo, name, one line), tiles (the logos), cards (a card in the logo's colour).
 var LAYOUTS = ["rows", "tiles", "cards"]
+// The mini view: "" (the full store) or "on".
+function miniPref(v) { return v === "" || v === "on" ? v : null }
 function layoutPref(v) { return v === "" ? "" : LAYOUTS.indexOf(v) !== -1 ? v : null }
 function layoutOf(v) { return "cards" }   // 2.1: one look, Colour cards; an older saved choice is ignored
 

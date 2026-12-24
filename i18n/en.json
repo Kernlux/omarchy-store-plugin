@@ -146,5 +146,8 @@
   "apps": "Apps",
   "get": "GET",
   "view": "View",
-  "themeOfWeek": "Theme of the week"
+  "themeOfWeek": "Theme of the week",
+  "viewFull": "Full",
+  "viewMini": "Mini",
+  "viewMode": "View"
 }

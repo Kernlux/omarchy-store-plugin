@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 (23 December 2026)
+
+- Mini view (Settings, View: Full or Mini): the small store without the big pictures, as it was in 1.8: a strip of
+  picks with small logos (Featured, Saved, Recently viewed), the categories, and plain lists. Off by default;
+  remembered.
+
 ## 2.1.1 (23 December 2026)
 
 - A narrow panel: the Omarchy Store wordmark gets smaller in proportion and no longer runs under the header

@@ -146,5 +146,8 @@
   "apps": "Apps",
   "get": "LADEN",
   "view": "Ansehen",
-  "themeOfWeek": "Theme der Woche"
+  "themeOfWeek": "Theme der Woche",
+  "viewFull": "Voll",
+  "viewMini": "Mini",
+  "viewMode": "Ansicht"
 }

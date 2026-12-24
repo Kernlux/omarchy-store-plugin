@@ -72,10 +72,11 @@ BarWidget {
   readonly property string lang: Model.lang(prefs.lang)
   readonly property string mview: Model.viewPref(prefs.mview) || ""
   readonly property string size: Model.sizePref(prefs.size) || ""
+  readonly property string mini: Model.miniPref(prefs.mini) || ""   // "on" = the mini view without big pictures
   readonly property string layout: Model.layoutPref(prefs.layout) || ""   // "" = not chosen yet: Colour cards, and the picker shows
 
   function save(key, value) {
-    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : key === "mview" ? Model.viewPref(value) : key === "size" ? Model.sizePref(value) : key === "layout" ? Model.layoutPref(value) : null
+    var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : key === "mview" ? Model.viewPref(value) : key === "size" ? Model.sizePref(value) : key === "layout" ? Model.layoutPref(value) : key === "mini" ? Model.miniPref(value) : null
     if (checked === null) return
     var next = Object.assign({}, local)
     next[key] = checked

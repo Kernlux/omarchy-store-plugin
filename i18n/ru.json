@@ -150,5 +150,8 @@
   "apps": "Приложения",
   "get": "ПОЛУЧИТЬ",
   "view": "Открыть",
-  "themeOfWeek": "Тема недели"
+  "themeOfWeek": "Тема недели",
+  "viewFull": "Полный",
+  "viewMini": "Мини",
+  "viewMode": "Вид"
 }

@@ -144,5 +144,8 @@
   "apps": "应用",
   "get": "获取",
   "view": "查看",
-  "themeOfWeek": "本周主题"
+  "themeOfWeek": "本周主题",
+  "viewFull": "完整",
+  "viewMini": "迷你",
+  "viewMode": "视图"
 }

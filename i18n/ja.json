@@ -144,5 +144,8 @@
   "apps": "アプリ",
   "get": "入手",
   "view": "表示",
-  "themeOfWeek": "今週のテーマ"
+  "themeOfWeek": "今週のテーマ",
+  "viewFull": "フル",
+  "viewMini": "ミニ",
+  "viewMode": "表示"
 }

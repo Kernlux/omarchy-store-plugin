@@ -304,7 +304,7 @@ t("files that are not the plugin's own are read with a size limit applied before
   assert(/onFailed: root\.applyCatalog\(""\)/.test(qml) && qml.includes('if (!Model.fresh(r)) { Qt.callLater(function() { if (root.opened && root.stage === "own") root.stage = "shipped" }); return }'))
   assert(M.parseCatalog("x".repeat(M.readLimit("catalog") + 1)).valid === false) })
 t("settings: checked values only, saved through the shell in one place", () => { same([...qml.matchAll(/updateEntryInline\(([^)]*)\)/g)].map((m) => m[1]), ["root.moduleName, entry"])
-  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : key === "mview" ? Model.viewPref(value) : key === "size" ? Model.sizePref(value) : key === "layout" ? Model.layoutPref(value) : null'))
+  assert(qml.includes('var checked = key === "look" ? Model.look(value) : key === "glass" ? Model.glassMode(value) : key === "wear" ? Model.wearPref(value) : key === "lang" ? Model.lang(value) : key === "sort" ? Model.sortMode(value) : key === "favs" ? Model.favsPref(value) : key === "recent" ? Model.recentPref(value) : key === "mview" ? Model.viewPref(value) : key === "size" ? Model.sizePref(value) : key === "layout" ? Model.layoutPref(value) : key === "mini" ? Model.miniPref(value) : null'))
   same(["dark", "white", "glass", "", null, "<b>", 7].map(M.glassMode), ["dark", "white", "glass", "glass", "glass", "glass", "glass"]); const w = "nord|#2e3440|#d8dee9|#81a1c1"; same([w, "", "nord", "nord|#2e3440|#d8dee9", "../x|#2e3440|#d8dee9|#81a1c1", "nord|red|#d8dee9|#81a1c1", w + "|x", null, 7].map(M.wearPref), [w, "", "", "", "", "", "", "", ""])
   same(M.parseWear(w), { id: "nord", background: "#2e3440", foreground: "#d8dee9", accent: "#81a1c1" }); assert.strictEqual(M.parseWear("x"), null) })
 t("wear: any catalog theme with colours; text colour from the ninth, else chosen to read", () => {
@@ -582,6 +582,11 @@ t("2.1 pin: only the shell's own step-aside mode, only where the shell has it, o
   const pn = read("Panel.qml"), sh = read("Shelf.qml")
   assert(pn.includes('property bool pinned: false') && pn.includes('readonly property bool canPin: "yielding" in panel') && pn.includes('Binding { target: panel; property: "yielding"; value: root.pinned && root.opened; when: root.canPin }'))
   assert(pn.includes('visible: root.canPin') && pn.includes('onClicked: root.pinned = !root.pinned') && sh.includes('property bool turns: true')) })
+t("2.2 mini view: one validated value, off by default; mini shows the picks strip and the categories and no Discover or big cards", () => {
+  same([M.miniPref(""), M.miniPref("on"), M.miniPref("off"), M.miniPref("<b>"), M.miniPref(1)], ["", "on", null, null, null])
+  const pn = read("Panel.qml"), bw = read("BarWidget.qml")
+  assert(pn.includes('readonly property bool mini: hostWidget !== null && hostWidget.mini === "on"') && pn.includes('readonly property bool discoverOn: !mini && front') && pn.includes('readonly property bool gridOn: !mini && section') && pn.includes('visible: root.mini && root.front && root.group === "" && root.catalog !== null'))
+  assert(bw.includes('key === "mini" ? Model.miniPref(value)') && pn.includes('root.hostWidget.save("mini", miniPill.modelData)')) })
 t("2.1.1 header: the wordmark keeps its proportions and takes only the room beside the buttons", () => {
   const pn = read("Panel.qml")
   assert(pn.includes('readonly property real room: Math.max(Style.space(60), width - headTools.width - Style.space(10))') && pn.includes('width: Math.min(Math.round(Style.space(24) * 480 / 71), Math.round(headRow.room))') && pn.includes('height: Math.round(width * 71 / 480)') && pn.includes('id: headTools')) })

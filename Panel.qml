@@ -258,9 +258,12 @@ Panel {
   }
   function discoverLoaderItem() { return discoverLoader.item }
   function openPlugins() { goHome(); group = "plugins"; cursor = 0 }
-  readonly property bool discoverOn: front && group === "" && catalog !== null
+  // Mini view: the small store without the big pictures (the picks strip, the categories, plain lists), for
+  // whoever wants a small panel. Chosen in Settings, remembered.
+  readonly property bool mini: hostWidget !== null && hostWidget.mini === "on"
+  readonly property bool discoverOn: !mini && front && group === "" && catalog !== null
   // A category of apps is a grid of tiles or cards in those layouts; rows (and every mixed list) stay a list.
-  readonly property bool gridOn: section !== "" && query === "" && !showHelp && shown.length > 0 && (shown[0].kind === "app" || shown[0].kind === "theme")
+  readonly property bool gridOn: !mini && section !== "" && query === "" && !showHelp && shown.length > 0 && (shown[0].kind === "app" || shown[0].kind === "theme")
   readonly property var seeCards: gridOn ? shown.map(function(e, i) { return { key: String(i), title: e.name, sub: e.summary || "", pic: e.kind === "app" ? "" : String(pictureOf(e)).replace(/^file:\/\//, ""), art: "", entry: e, tile: e.kind === "app", marked: false, markWord: "", buttons: [{ id: "main", word: e.kind === "app" ? "get" : "view", primary: true }] } }) : []
   readonly property int gridCols: 1
 
@@ -1588,7 +1591,6 @@ Panel {
           }
         }
 
-        // Front page: a strip of things to open at once: the store's picks, what you saved, what you looked at last
         // Front page: Discover and Apps, every shelf moved through sideways
         Loader {
           id: discoverLoader
@@ -1600,7 +1602,8 @@ Panel {
 
         Column {
           id: shelfBlock
-          visible: false
+          // the mini view's front page: the picks strip with small logos, no big pictures
+          visible: root.mini && root.front && root.group === "" && root.catalog !== null
           width: parent.width
           spacing: Style.space(6)
 
@@ -1781,7 +1784,7 @@ Panel {
         }
 
         Text {
-          visible: root.front && root.group !== "" && root.sections.length > 0
+          visible: root.front && (root.mini || root.group !== "") && root.sections.length > 0
           leftPadding: Style.space(2)
           textFormat: Text.PlainText
           text: root.tr("categories")
@@ -1795,7 +1798,7 @@ Panel {
         // Front page: the store's categories
         Grid {
           id: grid
-          visible: root.front && root.group !== "" && root.sections.length > 0
+          visible: root.front && (root.mini || root.group !== "") && root.sections.length > 0
           width: parent.width
           columns: 2
           spacing: Style.space(6)
@@ -2238,6 +2241,57 @@ Panel {
                   hoverEnabled: true
                   cursorShape: Qt.PointingHandCursor
                   onClicked: if (root.hostWidget) { root.hostWidget.save("glass", shadePill.modelData); root.hostWidget.setLook("glass") }
+                }
+              }
+            }
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            text: root.tr("viewMode")
+            color: root.fg
+            opacity: 0.7
+            font.family: root.family
+            font.pixelSize: Style.font.bodySmall
+          }
+          Flow {
+            width: parent.width
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.showSettings ? ["", "on"] : []
+
+              Item {
+                id: miniPill
+                required property var modelData
+                readonly property bool on: (modelData === "on") === root.mini
+                width: miniPillText.implicitWidth + Style.space(22)
+                height: Style.space(28)
+
+                Rectangle {
+                  anchors.fill: parent
+                  radius: root.glass ? height / 2 : root.radius
+                  color: miniPill.on ? root.glow(0.22) : root.tint(miniPillArea.containsMouse ? 0.14 : 0.06)
+                  border.width: 1
+                  border.color: miniPill.on ? root.glow(0.7) : root.tint(0.14)
+                }
+
+                Text {
+                  id: miniPillText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: root.tr(miniPill.modelData === "on" ? "viewMini" : "viewFull")
+                  color: miniPill.on ? root.accent : root.fg
+                  font.family: root.family
+                  font.pixelSize: Style.font.body
+                }
+
+                MouseArea {
+                  id: miniPillArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: if (root.hostWidget) root.hostWidget.save("mini", miniPill.modelData)
                 }
               }
             }
