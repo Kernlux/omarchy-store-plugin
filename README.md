@@ -32,7 +32,7 @@ A mini Omarchy Store under a bar button.
 - **Opens at full height:** the page takes the room the screen has and shows whole shelves only. It stops above a
   dock that keeps space free at the bottom of the screen.
 - **See all:** a category or the themes as large cards you move through sideways, the same way as My themes.
-- **Mini view:** Settings, View: Mini shows the small store without the big pictures: a strip of picks with small
+- **Mini view:** the small Mini switch under "Open Omarchy Store" (or Settings, View: Mini) shows the small store without the big pictures: a strip of picks with small
   logos, the categories and plain lists. Full is the default.
 - **Pin:** the pin in the header keeps the mini store open while you work in other windows; a click elsewhere then
   closes nothing. The bar button closes it. Older Omarchy versions without this panel mode show no pin.

@@ -4010,7 +4010,54 @@ Panel {
         Item {
           visible: !root.showMenu
           width: parent.width
-          height: versionLine.implicitHeight
+          height: Math.max(versionLine.implicitHeight, miniSwitch.height)
+
+          // Mini, right on the front: a small switch under "Open Omarchy Store" (the same choice as Settings, View).
+          Row {
+            id: miniSwitch
+            anchors.left: parent.left
+            anchors.leftMargin: grip.atLeft ? Style.space(22) : Style.space(2)   // clear of the grip
+            anchors.verticalCenter: parent.verticalCenter
+            height: Style.space(16)
+            spacing: Style.space(6)
+
+            Rectangle {
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(28)
+              height: Style.space(14)
+              radius: height / 2
+              color: root.mini ? root.glow(0.45) : root.tint(miniSwitchArea.containsMouse ? 0.2 : 0.12)
+              border.width: 1
+              border.color: root.mini ? root.glow(0.8) : root.tint(0.22)
+              Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Style.space(10)
+                height: width
+                radius: width / 2
+                x: root.mini ? parent.width - width - Style.space(2) : Style.space(2)
+                color: root.mini ? root.accent : root.fg
+                opacity: root.mini ? 1 : 0.7
+                Behavior on x { NumberAnimation { duration: 120 } }
+              }
+            }
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              textFormat: Text.PlainText
+              text: root.tr("viewMini")
+              color: root.mini ? root.accent : root.fg
+              opacity: root.mini || miniSwitchArea.containsMouse ? 1 : 0.7
+              font.family: root.family
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+          MouseArea {
+            id: miniSwitchArea
+            anchors.fill: miniSwitch
+            anchors.margins: -Style.space(5)
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: if (root.hostWidget) root.hostWidget.save("mini", root.mini ? "" : "on")
+          }
 
           Row {
             id: versionLine

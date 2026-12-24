@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 (23 December 2026)
+
+- A small Mini switch on the front, under "Open Omarchy Store" (the same choice as Settings, View).
+
 ## 2.2.0 (23 December 2026)
 
 - Mini view (Settings, View: Full or Mini): the small store without the big pictures, as it was in 1.8: a strip of

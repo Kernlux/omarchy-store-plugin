@@ -586,7 +586,7 @@ t("2.2 mini view: one validated value, off by default; mini shows the picks stri
   same([M.miniPref(""), M.miniPref("on"), M.miniPref("off"), M.miniPref("<b>"), M.miniPref(1)], ["", "on", null, null, null])
   const pn = read("Panel.qml"), bw = read("BarWidget.qml")
   assert(pn.includes('readonly property bool mini: hostWidget !== null && hostWidget.mini === "on"') && pn.includes('readonly property bool discoverOn: !mini && front') && pn.includes('readonly property bool gridOn: !mini && section') && pn.includes('visible: root.mini && root.front && root.group === "" && root.catalog !== null'))
-  assert(bw.includes('key === "mini" ? Model.miniPref(value)') && pn.includes('root.hostWidget.save("mini", miniPill.modelData)')) })
+  assert(bw.includes('key === "mini" ? Model.miniPref(value)') && pn.includes('root.hostWidget.save("mini", miniPill.modelData)') && pn.includes('root.hostWidget.save("mini", root.mini ? "" : "on")')) })
 t("2.1.1 header: the wordmark keeps its proportions and takes only the room beside the buttons", () => {
   const pn = read("Panel.qml")
   assert(pn.includes('readonly property real room: Math.max(Style.space(60), width - headTools.width - Style.space(10))') && pn.includes('width: Math.min(Math.round(Style.space(24) * 480 / 71), Math.round(headRow.room))') && pn.includes('height: Math.round(width * 71 / 480)') && pn.includes('id: headTools')) })
